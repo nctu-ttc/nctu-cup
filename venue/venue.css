@@ -112,3 +112,15 @@
   .vtl b { font-size: 13px; } .vtl span { font-size: 11px; }
 }
 .mst .mchk { border-style: solid; font-size: 12px; height: 26px; padding: 0 8px; }
+/* 事前準備：物品占大部分空間 */
+.vstage.wide { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+.vstage.wide .vflow1 { columns: 1; }
+.vstage.wide .vitems { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.vstage.wide .vitems h4 { grid-column: 1 / -1; }
+@media (max-width: 760px) { .vstage.wide { grid-template-columns: minmax(0, 1fr); } }
+.vcalc.ro { align-items: baseline; }
+.vcalc.ro b { font-size: 18px; color: var(--blue); text-align: right; }
+.mlay { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
+.mlay label { display: grid; gap: 4px; font-size: 13px; color: var(--muted, #667); }
+.mlay span { display: inline-flex; align-items: center; gap: 6px; color: #14233b; font-size: 14px; }
+.mlay input { width: 80px; height: 36px; padding: 4px 8px; box-sizing: border-box; }

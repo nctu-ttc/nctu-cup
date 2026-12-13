@@ -3,12 +3,14 @@
 // 只在讀寫時連線，開著這頁不佔資料庫同時連線名額。
 import { FIREBASE, ADMINS } from '../live/js/config.js';
 import { esc, icon, toast } from '../live/js/ui.js';
-import { FLOW, ITEMS, flowHtml, STAGES, stagesOf } from './flow.js';
+import { FLOW, ITEMS, flowHtml } from './flow.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = s => document.querySelector(s);
 const key = email => String(email || '').toLowerCase().replace(/\./g, ',');
 const base = new URL('../', import.meta.url).href;
+/** 第十三屆的圍布片數 */
+const LAYOUT = { long: 37, short: 14, aisle: 1 };
 const st = { ready: false, user: null, admin: false, data: null, loaded: false, error: '', flowOpen: false, preview: false };
 
 const [{ initializeApp }, db, au] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-database.js`), import(`${SDK}firebase-auth.js`)]);
@@ -56,7 +58,6 @@ function itemCard(x) {
       <label>時間<input data-f="when" value="${esc(x.when)}" maxlength="80"></label>
       <label>日期<input type="date" data-f="due" value="${esc(x.due)}"></label>
     </div>
-    <div class="mchecks mst">${STAGES.map(([id, t]) => { const on = stagesOf(x).includes(id); return `<label class="mchk ${on ? 'on' : ''}"><input type="checkbox" data-mst="${id}" data-sid="${esc(x.id)}" ${on ? 'checked' : ''}>${t}</label>`; }).join('')}</div>
     <label class="mnote">備註<textarea data-f="note" rows="${Math.min(6, Math.max(2, String(x.note || '').split('\n').length))}" maxlength="500">${esc(x.note)}</textarea></label>
     <div class="mchecks"><label class="mchk coach"><input type="checkbox" data-mcoach="${esc(x.id)}" ${x.coach ? 'checked' : ''}>教練會借</label>
       ${x.coach ? check(x, 'rem1', '已提醒教練') + check(x, 'rem2', '再次確認') : ''}${check(x, 'done', '完成')}</div>
@@ -85,6 +86,9 @@ function render() {
       <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn ghost sm ${st.preview ? '' : 'on'}" data-mprev="0">編輯</button><button class="btn ghost sm ${st.preview ? 'on' : ''}" data-mprev="1">預覽</button><span class="spacer"></span>
         ${d.flow ? '<button class="btn ghost sm" data-mflowreset>還原第十三屆內容</button>' : ''}<button class="btn sm" data-mflowsave>儲存</button></div>
       ${st.preview ? `<div class="vnote">${flowHtml(($('#mflow') || {}).value || flow)}</div>` : ''}<textarea id="mflow" rows="22" style="width:100%;font-size:14px;${st.preview ? 'display:none' : ''}" maxlength="8000">${esc(flow)}</textarea>` : ''}</div>
+    <div class="panel"><h2 style="margin-top:0">圍布與間距</h2>
+      <div class="mlay">${[['long', '一長條 8 桌'], ['short', '一橫排 3 桌'], ['aisle', '中間走道']].map(([k, t]) => `<label>${t}<span><input type="number" min="0" step="${k === 'aisle' ? 0.5 : 1}" id="ml_${k}" value="${(d.layout || {})[k] ?? LAYOUT[k]}">片</span></label>`).join('')}
+        <button class="btn sm" data-mlay>儲存</button></div></div>
     <div class="panel"><h2 style="margin-top:0">給下一屆的備註</h2>
       <textarea id="mmemo" rows="6" style="width:100%" maxlength="3000" placeholder="借還流程、聯絡窗口、今年遇到的問題">${esc(d.memo || '')}</textarea>
       <div class="row"><span class="spacer"></span><button class="btn sm" data-mmemo>儲存</button></div></div>`;
@@ -102,14 +106,6 @@ async function saveField(id, f, v) {
 document.addEventListener('change', async ev => {
   const t = ev.target, card = t.closest('[data-item]');
   if (card && t.dataset.f) { await saveField(card.dataset.item, t.dataset.f, t.value); if (t.dataset.f === 'due') render(); return; }
-  if (t.dataset.mst) {
-    const x = ((st.data || {}).items || {})[t.dataset.sid]; if (!x) return;
-    const set = new Set(stagesOf(x)); if (t.checked) set.add(t.dataset.mst); else set.delete(t.dataset.mst);
-    const v = STAGES.map(s0 => s0[0]).filter(k => set.has(k)).join(',');
-    if (!v) { t.checked = true; toast('至少要勾一個階段'); return; }
-    try { await once(() => db.set(R(`items/${t.dataset.sid}/st`), v)); x.st = v; } catch (e) { fail(e); }
-    render(); return;
-  }
   const id = t.dataset.id || t.dataset.mcoach; if (!id) return;
   const x = ((st.data || {}).items || {})[id]; if (!x) return;
   const f = t.dataset.mchk || 'coach', v = f === 'coach' ? (t.checked || null) : (t.checked ? Date.now() : null);
@@ -117,7 +113,7 @@ document.addEventListener('change', async ev => {
   render();
 });
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-signin],[data-signout],[data-madd],[data-mseed],[data-mdel],[data-mflow],[data-mflowsave],[data-mflowreset],[data-mmemo],[data-mprev]'); if (!t) return;
+  const t = ev.target.closest('[data-signin],[data-signout],[data-madd],[data-mseed],[data-mdel],[data-mflow],[data-mflowsave],[data-mflowreset],[data-mmemo],[data-mprev],[data-mlay]'); if (!t) return;
   ev.preventDefault();
   const d = t.dataset, data = st.data || {};
   if ('signin' in d) au.signInWithPopup(auth, new au.GoogleAuthProvider()).catch(err => toast(`登入失敗：${err.message}`));
@@ -142,6 +138,9 @@ document.addEventListener('click', async ev => {
   } else if ('mflowreset' in d) {
     if (!confirm('還原成第十三屆的內容？目前改過的內容會被取代。')) return;
     try { await once(() => db.set(R('flow'), null)); delete data.flow; delete data.flowDraft; toast('已還原'); render(); } catch (e) { fail(e); }
+  } else if ('mlay' in d) {
+    const v = {}; for (const k of ['long', 'short', 'aisle']) { const n = Number($(`#ml_${k}`).value); if (!(n >= 0) || (k !== 'aisle' && !(n > 0))) { toast('片數不正確'); return; } v[k] = n; }
+    try { await once(() => db.set(R('layout'), v)); data.layout = v; toast('已儲存，場佈地圖會用新的片數'); } catch (e) { fail(e); }
   } else if ('mmemo' in d) {
     const v = $('#mmemo').value.trim();
     try { await once(() => db.set(R('memo'), v || null)); data.memo = v; toast('已儲存'); } catch (e) { fail(e); }

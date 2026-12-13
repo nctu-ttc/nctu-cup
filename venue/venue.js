@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { icon } from '../live/js/ui.js';
-import { FLOW, flowCols, STAGES, stagesOf, stageOfTitle, esc } from './flow.js';
+import { FLOW, flowCols, STAGES, stageOfTitle, esc } from './flow.js';
 import { FIREBASE } from '../live/js/config.js';
 
 const base = new URL('../', import.meta.url).href;
@@ -13,11 +13,9 @@ $('#cams').insertAdjacentHTML('afterend', `<div class="pills"><button data-move=
 
 // ---------------- 參數：圍布片數 → 每桌範圍 ----------------
 // 第十三屆：一長條（8 桌）37 片、一橫排（三排球桌，不含走道）14 片、走道約一片寬
-const KEY = 'jdb-venue2';
+// 片數只有管理員能在場務管理改（資料庫 venue/layout），這裡只顯示
 const DEF = { panel: 1.4, long: 37, short: 14, aisle: 1 };
-let P = { ...DEF };
-try { P = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { /* 用預設 */ }
-P.panel = DEF.panel; // 一片圍布的長度只用來畫圖，畫面上一律以片為單位
+const P = { ...DEF }; // 一片圍布的長度只用來畫圖，畫面上一律以片為單位
 const T = { L: 2.74, W: 1.525, H: 0.76 }; // 球桌（公尺）
 const PER = 8, COLS = 3;
 const dims = () => {
@@ -31,10 +29,10 @@ const totalPanels = () => P.long * 5 + P.short * 2 + 4;
 function calcView() {
   const d = dims();
   $('#calc').innerHTML = `<h2>圍布與間距</h2>
-    <div class="vcalc">
-      <label for="pl">一長條 8 桌</label><input id="pl" type="number" min="1" value="${P.long}"><span class="u">片</span>
-      <label for="ps">一橫排 3 桌</label><input id="ps" type="number" min="1" value="${P.short}"><span class="u">片</span>
-      <label for="pa">中間走道</label><input id="pa" type="number" step="0.5" min="0" value="${P.aisle}"><span class="u">片</span>
+    <div class="vcalc ro">
+      <span>一長條 8 桌</span><b>${P.long}</b><span class="u">片</span>
+      <span>一橫排 3 桌</span><b>${P.short}</b><span class="u">片</span>
+      <span>中間走道</span><b>${P.aisle}</b><span class="u">片</span>
     </div>
     <div class="vres">每桌直向約 <b>${f1(d.perL)}</b> 片、橫向約 <b>${f1(d.perS)}</b> 片<br>
       圍布總數約 <b>${totalPanels()}</b> 片</div>
@@ -81,11 +79,11 @@ function itemHtml(x) {
 function drawFlow() {
   const cols = flowCols(tl.flow), byStage = {};
   cols.forEach((c, i) => { (byStage[stageOfTitle(c.t, i)] = byStage[stageOfTitle(c.t, i)] || []).push(c.h); });
-  const items = (tl.items || []).filter(x => stagesOf(x).includes(tl.cur));
+  const items = tl.cur === 'prep' ? tl.items || [] : []; // 物品全部放在事前準備
   const k = STAGES.findIndex(s0 => s0[0] === tl.cur);
   $('#flow').innerHTML = `<h2>場佈時間軸</h2>
     <div class="vtl" role="tablist">${STAGES.map(([id, t, when], i) => `<button role="tab" aria-selected="${id === tl.cur}" class="${id === tl.cur ? 'on' : ''} ${i < k ? 'past' : ''}" data-stage="${id}"><i>${i + 1}</i><b>${t}</b><span>${when}</span></button>`).join('')}</div>
-    <div class="vstage ${items.length ? '' : 'noitems'}"><div class="vflow1">${(byStage[tl.cur] || []).join('') || '<p class="muted">沒有內容。</p>'}</div>
+    <div class="vstage ${items.length ? 'wide' : 'noitems'}"><div class="vflow1">${(byStage[tl.cur] || []).join('') || '<p class="muted">沒有內容。</p>'}</div>
       ${items.length ? `<div class="vitems"><h4>${icon('bag')}物品</h4>${items.map(itemHtml).join('')}</div>` : ''}</div>`;
 }
 drawFlow();
@@ -307,11 +305,10 @@ document.addEventListener('click', ev => {
   const m = ev.target.closest('[data-move]'); if (m) move(Number(m.dataset.move));
 });
 $('#lbl').addEventListener('change', ev => labels.forEach(s => { s.visible = ev.target.checked; }));
-document.addEventListener('change', ev => {
-  const m = { pl: 'long', ps: 'short', pa: 'aisle' }[ev.target.id]; if (!m) return;
-  const v = Number(ev.target.value); if (!(v > 0) && !(m === 'aisle' && v === 0)) return;
-  P[m] = v; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* 無法暫存 */ }
-  calcView(); build();
-});
 calcView();
+fetch(`${FIREBASE.databaseURL}/venue/layout.json`).then(r => (r.ok ? r.json() : null)).then(v => {
+  if (!v || typeof v !== 'object') return;
+  ['long', 'short', 'aisle'].forEach(k => { if (typeof v[k] === 'number' && v[k] >= 0) P[k] = v[k]; });
+  calcView(); if (H.hallW) build();
+}).catch(() => {});
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { build(); resize(); setCam('bird', true); });

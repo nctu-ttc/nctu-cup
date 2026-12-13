@@ -771,6 +771,22 @@
         },
         ".read": true
       },
+      "layout": {
+        ".read": true,
+        ".validate": "newData.hasChildren(['long', 'short', 'aisle'])",
+        "long": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 200"
+        },
+        "short": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 200"
+        },
+        "aisle": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
       "$other": {
         ".validate": false
       }
