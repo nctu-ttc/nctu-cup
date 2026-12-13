@@ -71,7 +71,7 @@ function curPanel() {
 }
 /** 第一次撰寫時先放好的格式，替換文字就知道會怎麼呈現 */
 const TEMPLATE = `### 準備期
-- 這段時間要做的事
+- 這段時間要做的事，**重要的字可以粗體**
   - 細節或注意事項
 - 另一件事
 ### 比賽當天
@@ -84,7 +84,7 @@ function editPanel() {
   const x = rolesOf(CUR_ED).find(r => r.id === st.edit); if (!x) return '';
   const draft = st.draft !== undefined ? st.draft : (x.t || TEMPLATE);
   return `<div class="panel howrite"><div class="row"><h2 style="margin:0">${edName(CUR_ED)} ${esc(x.r)}交接</h2><span class="muted small">${esc(x.n || '')}</span><span class="spacer"></span>
-      <label class="btn ghost sm">${icon('camera')}插入圖片<input type="file" accept="image/*" hidden id="himg"></label><button class="btn sm" data-hsave>${icon('check')}儲存</button><button class="btn ghost sm" data-hclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
+      <button class="btn ghost sm hbold" data-hbold title="粗體 Ctrl+B" aria-label="粗體"><b>B</b></button><label class="btn ghost sm" title="也可以直接貼上圖片">${icon('camera')}插入圖片<input type="file" accept="image/*" hidden id="himg"></label><button class="btn sm" data-hsave>${icon('check')}儲存</button><button class="btn ghost sm" data-hclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
     <p class="htip">${TIP}</p>
     <div class="hgrid"><div><div class="hlab">撰寫</div><textarea id="htext" rows="26" maxlength="20000">${esc(draft)}</textarea></div>
       <div><div class="hlab">呈現</div><div class="hprev" id="hprev">${docHtml(draft)}</div></div></div></div>`;
@@ -116,6 +116,26 @@ function render() {
 }
 
 const node = () => { const d = st.data = st.data || {}; return (d[`e${CUR_ED}`] = d[`e${CUR_ED}`] || {}); };
+/** 選取的文字前後加 **，變成粗體；再按一次取消 */
+function bold() {
+  const ta = $('#htext'); if (!ta) return;
+  const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd, sel = v.slice(a, b);
+  let out, na, nb;
+  if (/^\*\*[\s\S]*\*\*$/.test(sel)) { out = sel.slice(2, -2); na = a; nb = a + out.length; }
+  else if (v.slice(a - 2, a) === '**' && v.slice(b, b + 2) === '**') { st.draft = v.slice(0, a - 2) + sel + v.slice(b + 2); ta.value = st.draft; ta.setSelectionRange(a - 2, b - 2); return refresh(); }
+  else { out = `**${sel || '粗體'}**`; na = a + 2; nb = a + out.length - 2; }
+  st.draft = v.slice(0, a) + out + v.slice(b); ta.value = st.draft; ta.focus(); ta.setSelectionRange(na, nb); refresh();
+}
+const refresh = () => { const p = $('#hprev'); if (p) p.innerHTML = docHtml(st.draft); };
+document.addEventListener('keydown', ev => { if (ev.target.id === 'htext' && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'b') { ev.preventDefault(); bold(); } });
+// 直接貼上圖片（截圖後 Ctrl+V），插在游標的位置
+document.addEventListener('paste', ev => {
+  if (ev.target.id !== 'htext') return;
+  const f = [...(ev.clipboardData || {}).items || []].find(i => i.type.startsWith('image/'));
+  if (!f) return;
+  ev.preventDefault();
+  addImg(f.getAsFile()).catch(e => toast(`插入失敗：${/permission/i.test(e.message) ? '資料庫規則尚未更新' : e.message}`));
+});
 /** 圖片縮成最寬 1200 像素的 JPEG，存到 handover/img，內文插入 {{img:代號}} */
 async function addImg(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
@@ -132,7 +152,7 @@ async function addImg(file) {
   const v = ta.value, i = ta.selectionStart ?? v.length;
   const line = (i > 0 && v[i - 1] !== '\n' ? '\n' : '') + `- ${mark}\n`;
   st.draft = v.slice(0, i) + line + v.slice(i);
-  ta.value = st.draft; const p = $('#hprev'); if (p) p.innerHTML = docHtml(st.draft);
+  ta.value = st.draft; refresh();
   toast('已插入圖片，記得儲存');
 }
 document.addEventListener('change', async ev => {
@@ -161,11 +181,12 @@ document.addEventListener('change', async ev => {
 });
 document.addEventListener('input', ev => { if (ev.target.id !== 'htext') return; st.draft = ev.target.value; const p = $('#hprev'); if (p) p.innerHTML = docHtml(st.draft); });
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-signin],[data-signout],[data-hseed],[data-hadd],[data-hdel],[data-hedit],[data-hclose],[data-hsave],[data-hved],[data-hvi]'); if (!t) return;
+  const t = ev.target.closest('[data-hbold],[data-signin],[data-signout],[data-hseed],[data-hadd],[data-hdel],[data-hedit],[data-hclose],[data-hsave],[data-hved],[data-hvi]'); if (!t) return;
   ev.preventDefault();
   const d = t.dataset, n = node();
   if ('signin' in d) au.signInWithPopup(auth, new au.GoogleAuthProvider()).catch(err => toast(`登入失敗：${err.message}`));
   else if ('signout' in d) au.signOut(auth);
+  else if ('hbold' in d) bold();
   else if ('hseed' in d) {
     const up = {}; ROLES.forEach((r, i) => { up[`r${i + 1}`] = { r, o: i + 1 }; });
     try { await once(() => db.update(R(`e${CUR_ED}`), up)); Object.assign(n, up); render(); } catch (e) { fail(e); }

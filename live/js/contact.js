@@ -1,6 +1,6 @@
 // 聯繫我們：公開頁面底部的按鈕，想做自己賽務系統的人留下信箱（必填）與稱呼、需求（選填），存進資料庫 contact（只有管理員讀得到）。
 // 送出前先匿名登入，資料庫規則限制同一個身分 1 分鐘只能送一則。
-import { FIREBASE } from './config.js';
+import { FIREBASE, NOTIFY_URL } from './config.js';
 import { anon } from './anon.js';
 
 const LOCAL = /[?&](local|demo)\b/.test(location.search);
@@ -40,6 +40,8 @@ async function send(btn) {
       const body = { ...(n ? { n: n.slice(0, 30) } : {}), m: m.slice(0, 100), ...(d ? { d: d.slice(0, 500) } : {}), p: location.pathname.slice(0, 200), u: uid, ts: { '.sv': 'timestamp' } };
       const r = await fetch(`${FIREBASE.databaseURL}/.json?auth=${token}`, { method: 'PATCH', body: JSON.stringify({ [`contact/${id}`]: body, [`cts/${uid}`]: { '.sv': 'timestamp' } }) });
       if (!r.ok) throw new Error(r.status);
+      // 寄信通知交大盃信箱（寄不出去不影響留言）
+      if (NOTIFY_URL) fetch(NOTIFY_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ n: body.n || '', m: body.m, d: body.d || '', p: body.p }) }).catch(() => {});
     }
     done = true; draw();
   } catch { btn.disabled = false; err('送出失敗，請稍後再試'); }

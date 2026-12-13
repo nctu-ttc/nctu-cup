@@ -1,6 +1,6 @@
 // 場務時間軸與物品分配的預設內容（第十三屆的備註整理）。
 // 場務管理頁可以改，改過的存在資料庫 venue/flow，場佈地圖會顯示資料庫的版本。
-// 寫法：「## 」是大段落（一欄），「### 」是小標，「- 」是一點，前面空兩格的「- 」是細項。
+// 寫法：「## 」是大段落（一欄），「### 」是小標，「- 」是一點，前面空兩格的「- 」是細項，**文字** 是粗體。
 export const FLOW = `## 事前準備
 ### 物品
 - 依物品分配，負責人在日期前準備好
@@ -115,7 +115,7 @@ export function flowCols(text) {
     if (line.startsWith('## ')) { if (col) close(); col = { t: line.slice(3).trim(), h: '' }; cols.push(col); continue; }
     if (!col) { col = { t: '', h: '' }; cols.push(col); }
     if (line.startsWith('### ')) { close(); col.h += `<h4>${esc(line.slice(4).trim())}</h4>`; continue; }
-    const m = line.match(/^(\s*)[-*]\s*(.*)$/), txt = esc(m ? m[2] : line.trim()).replace(/^([A-Z]) /, '<span class="k">$1</span>');
+    const m = line.match(/^(\s*)[-*]\s*(.*)$/), txt = esc(m ? m[2] : line.trim()).replace(/^([A-Z]) /, '<span class="k">$1</span>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
     if (m && m[1].length >= 2 && list && list.length) { list[list.length - 1].sub.push(txt); continue; }
     (list = list || []).push({ t: txt, sub: [] });
   }

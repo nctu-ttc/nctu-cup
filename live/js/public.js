@@ -30,7 +30,7 @@ function render() {
   const s = held(getState());
   // 決賽籤號要等大會台按「確定並公開」才顯示
   D = derive({ ...s, events: (s.events || []).map(e => (e.finalPub ? e : { ...e, finalPos: {} })) });
-  $('#top').innerHTML = header(s, '即時賽程', [['線上點單', 'lineup.html']], { extra: lostButton() + fbButton() + contactButton() });
+  $('#top').innerHTML = header(s, '即時賽程', [['線上點單', 'lineup.html']], { extra: lostButton() + fbButton() + contactButton(), keep: true });
   if (tab === 'time' && !s.sched) tab = 'sched';
   $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'time' || s.sched).map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(TAB_ICON[k])}<span>${t}</span></button>`).join('');
   // 還沒自己選項目時跟著預設走（第二天男團打完自動換社團）
@@ -261,7 +261,7 @@ document.addEventListener('click', ev => {
     else if ('tierules' in b.dataset) tieRules(true);
     else if (b.dataset.tiegrp) tieRules(b.dataset.tiegrp);
     else if ('tieclose' in b.dataset) tieRules(false);
-    else if (b.dataset.zoom) { zoom = Math.min(1.6, Math.max(0.4, zoom + 0.2 * Number(b.dataset.zoom))); render(); }
+    else if (b.dataset.zoom) { zoom = Math.min(ZMAX, Math.max(ZMIN, Math.round((zoom + 0.2 * Number(b.dataset.zoom)) * 10) / 10)); render(); }
     else if ('close' in b.dataset) { detail = null; drawDetail(); }
     return;
   }
@@ -278,3 +278,26 @@ subscribe(bg);
 onAuth(bg);
 setInterval(bg, 30000);
 render();
+
+// ---------------- 籤表雙指縮放 ----------------
+// 籤表框內用兩指縮放（框外照常是整頁縮放）；縮放時以兩指中間為中心，放開後記住倍率
+const ZMIN = 0.4, ZMAX = 2.5;
+let pinch = null;
+const fingers = ts => { const [a, b] = [ts[0], ts[1]]; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; };
+document.addEventListener('touchstart', ev => {
+  const box = ev.target.closest('.treebox'); if (!box || ev.touches.length !== 2) return;
+  const svg = box.querySelector('svg'); if (!svg) return;
+  const f = fingers(ev.touches), r = box.getBoundingClientRect();
+  pinch = { box, svg, z0: zoom, z: zoom, d0: f.d, w: Number(svg.getAttribute('width')) / zoom, h: Number(svg.getAttribute('height')) / zoom,
+    cx: (box.scrollLeft + f.x - r.left) / zoom, cy: (box.scrollTop + f.y - r.top) / zoom };
+}, { passive: true });
+document.addEventListener('touchmove', ev => {
+  if (!pinch || ev.touches.length !== 2) return;
+  ev.preventDefault();
+  const f = fingers(ev.touches), r = pinch.box.getBoundingClientRect();
+  const z = Math.min(ZMAX, Math.max(ZMIN, pinch.z0 * f.d / pinch.d0)); pinch.z = z;
+  pinch.svg.setAttribute('width', Math.round(pinch.w * z)); pinch.svg.setAttribute('height', Math.round(pinch.h * z));
+  pinch.box.scrollLeft = pinch.cx * z - (f.x - r.left); pinch.box.scrollTop = pinch.cy * z - (f.y - r.top);
+}, { passive: false });
+const pinchEnd = ev => { if (pinch && ev.touches.length < 2) { zoom = Math.round(pinch.z * 100) / 100; pinch = null; } };
+document.addEventListener('touchend', pinchEnd); document.addEventListener('touchcancel', pinchEnd);
