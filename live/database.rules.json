@@ -790,6 +790,34 @@
       "$other": {
         ".validate": false
       }
+    },
+    "handover": {
+      ".read": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
+      ".write": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
+      "$e": {
+        ".validate": "$e.matches(/^e[0-9]+$/)",
+        "$rid": {
+          ".validate": "newData.hasChildren(['r'])",
+          "r": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "t": {
+            ".validate": "newData.isString() && newData.val().length <= 20000"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "o": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

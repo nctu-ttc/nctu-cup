@@ -75,9 +75,10 @@ function render() {
           <li>文件：QR code、生僻字表、小紙條、繳費證明、簽到表</li>
           <li>場佈地圖：立體場地、圍布與桌距</li>
           <li>場務管理：物品分配、教練借還提醒、給下一屆的備註</li>
+          <li>交接：設定本屆幹部，幹部撰寫交接，查看歷屆交接</li>
         </ul>
         <p class="small muted">抽籤系統資料只存在使用中的電腦，換電腦前請先在系統內儲存專案檔。</p>
-        <div class="links">${link('抽籤系統', URLS.draw)}${link('文件', base + 'docs/')}${link('場佈地圖', base + 'venue/')}${link('場務管理', base + 'venue/manage.html')}</div></div>
+        <div class="links">${link('抽籤系統', URLS.draw)}${link('文件', base + 'docs/')}${link('場佈地圖', base + 'venue/')}${link('場務管理', base + 'venue/manage.html')}${link('交接', base + 'handover/')}</div></div>
 
       <div class="panel"><span class="when">比賽當日</span><h2>${icon('tables')}當日賽務系統</h2>
         <ul>
@@ -93,7 +94,7 @@ function render() {
           <li>線上點單：各隊聯絡人登入填寫，派桌時帶入排點</li>
         </ul>
         <p class="small muted">資料存在雲端資料庫，多台電腦與手機即時同步。大會台與簽到處需以管理員帳號登入；線上點單由各隊聯絡人信箱登入。</p>
-        <div class="links"><div class="lgrp">工作人員</div>${link('大會台', URLS.desk)}${link('裁判紀錄區', URLS.ref)}${link('簽到處', URLS.checkin)}
+        <div class="links"><div class="lgrp">工作人員</div>${link('大會台', URLS.desk)}${link('裁判紀錄區', URLS.ref)}${link('簽到處', URLS.checkin)}${link('失物招領管理', base + 'lost/')}
           <div class="lgrp">給參賽者</div>${link('即時賽程', URLS.pub, true)}${link('線上點單', URLS.lineup, true)}</div></div>
     </div>
 
@@ -102,7 +103,7 @@ function render() {
       <div><b>名單與抽籤</b><span>抽籤系統完成名單校正、規劃與抽籤</span></div>
       <div><b>賽前資料</b><span>完成籤表、點單、時間表、參賽名單</span></div>
       <div><b>比賽當日</b><span>當日賽務系統匯入資料後開始派桌</span></div>
-      <div><b>賽後</b><span>公布成績，更新猛將資料庫</span></div>
+      <div><b>賽後</b><span>公布成績，更新猛將資料庫，總召提醒幹部寫交接</span></div>
     </div></div>
 
     <div class="panel"><h2>相關資源</h2><div class="res">

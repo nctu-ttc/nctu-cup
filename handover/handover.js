@@ -1,0 +1,149 @@
+// 交接：只有管理員能用。總召設定本屆幹部（一個職位可以多人），幹部在這裡寫交接，寫完的和歷屆的交接都在下方看得到。
+// 本屆以後的交接存在資料庫 handover/屆數；第九到第十二屆的整理在 past.js（固定不改）。
+// 只在讀寫時連線，開著這頁不佔資料庫同時連線名額。
+import { FIREBASE, ADMINS, CUR_ED } from '../live/js/config.js';
+import { esc, icon, toast } from '../live/js/ui.js';
+import { toCn } from '../js/util.js';
+import { flowCols } from '../venue/flow.js';
+import { PAST } from './past.js';
+
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const $ = s => document.querySelector(s);
+const key = email => String(email || '').toLowerCase().replace(/\./g, ',');
+const base = new URL('../', import.meta.url).href;
+const ROLES = ['總召', '執秘', '總務', '文書', '場務', '球經'];
+const TIP = '可以參考之前的交接撰寫，但每屆狀況可能略有不同，也加入這屆籌辦遇到的問題、沒想到的事情、想要讓下一屆知道的事情吧！';
+const st = { ready: false, user: null, admin: false, data: null, loaded: false, error: '', edit: null, preview: false, ref: null, ved: null, vi: 0 };
+const edName = n => `第${toCn(n)}屆`;
+
+const [{ initializeApp }, db, au] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-database.js`), import(`${SDK}firebase-auth.js`)]);
+const app = initializeApp(FIREBASE);
+const database = db.getDatabase(app);
+const auth = au.getAuth(app);
+const once = async fn => { db.goOnline(database); try { return await fn(); } finally { db.goOffline(database); } };
+db.goOffline(database);
+const R = p => db.ref(database, `handover${p ? `/${p}` : ''}`);
+const fail = e => toast(`儲存失敗：${/permission/i.test(e.message) ? '資料庫規則尚未更新' : e.message}`);
+
+au.onAuthStateChanged(auth, async user => {
+  st.ready = true; st.user = user ? user.email : null; st.admin = !!user && ADMINS.includes(user.email); st.loaded = false;
+  if (user && !st.admin) {
+    try { const v = (await once(() => db.get(db.ref(database, `admins/${key(user.email)}`)))).val(); st.admin = !!v && v.until > Date.now(); } catch (e) { /* 沒有權限 */ }
+  }
+  render();
+  if (st.admin) load();
+});
+async function load() {
+  try { st.data = (await once(() => db.get(R()))).val() || {}; st.error = ''; }
+  catch (e) { st.error = /permission/i.test(e.message) ? '無法讀取：資料庫規則尚未更新。' : `讀取失敗：${e.message}`; }
+  st.loaded = true; render();
+}
+
+/** 某一屆的幹部（資料庫），依順序 */
+const rolesOf = ed => Object.entries((st.data || {})[`e${ed}`] || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => (a.o || 0) - (b.o || 0));
+/** 所有看得到的交接：資料庫裡寫了內容的屆數 + 第九到第十二屆 */
+function allEds() {
+  const out = [];
+  Object.keys(st.data || {}).map(k => Number(k.slice(1))).filter(Boolean).sort((a, b) => b - a).forEach(ed => {
+    const docs = rolesOf(ed).filter(x => (x.t || '').trim()).map(x => ({ r: x.r, n: x.n, t: x.t, ts: x.ts }));
+    if (docs.length) out.push({ ed, docs });
+  });
+  Object.keys(PAST).map(Number).sort((a, b) => b - a).forEach(ed => { if (!out.some(e => e.ed === ed)) out.push({ ed, docs: PAST[ed] }); });
+  return out;
+}
+const md = ts => { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+const docHtml = t => `<div class="hdoc">${flowCols(t).map(c => c.h).join('') || '<p class="muted">還沒寫內容。</p>'}</div>`;
+
+function curPanel() {
+  const list = rolesOf(CUR_ED);
+  return `<div class="panel"><div class="row"><h2 style="margin:0">${edName(CUR_ED)}幹部</h2><span class="spacer"></span>
+      ${list.length ? '' : `<button class="btn ghost sm" data-hseed>${icon('copy')}載入常用職位</button>`}<button class="btn sm" data-hadd>${icon('plus')}新增幹部</button></div>
+    ${list.length ? `<div class="hroles">${list.map(x => `<div class="hrole" data-rid="${esc(x.id)}">
+      <input class="hr" data-f="r" value="${esc(x.r)}" placeholder="職位" maxlength="20">
+      <input class="hn" data-f="n" value="${esc(x.n)}" placeholder="姓名，多位用、分開" maxlength="80">
+      <span class="hst ${x.t ? 'ok' : ''}">${x.t ? `${icon('check')}已寫 ${md(x.ts)}` : '未寫'}</span>
+      <button class="btn sm" data-hedit="${esc(x.id)}">${icon('edit')}${x.t ? '修改' : '撰寫'}</button>
+      <button class="btn ghost sm" data-hdel="${esc(x.id)}" title="刪除" aria-label="刪除">${icon('trash')}</button></div>`).join('')}</div>`
+      : '<p class="muted">還沒設定幹部。</p>'}</div>`;
+}
+function editPanel() {
+  const x = rolesOf(CUR_ED).find(r => r.id === st.edit); if (!x) return '';
+  const refs = allEds().filter(e => e.ed !== CUR_ED).flatMap(e => e.docs.filter(d => d.r === x.r || (x.r || '').includes(d.r) || (d.r || '').includes(x.r)).map(d => ({ ed: e.ed, ...d })));
+  const draft = st.draft !== undefined ? st.draft : (x.t || '');
+  return `<div class="panel howrite"><div class="row"><h2 style="margin:0">${edName(CUR_ED)} ${esc(x.r)}交接</h2><span class="muted small">${esc(x.n || '')}</span><span class="spacer"></span>
+      <button class="btn ghost sm" data-hclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
+    <p class="htip">${TIP}</p>
+    <div class="hgrid"><div>
+      <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn ghost sm ${st.preview ? '' : 'on'}" data-hprev="0">編輯</button><button class="btn ghost sm ${st.preview ? 'on' : ''}" data-hprev="1">預覽</button>
+        <span class="small muted">### 小標　- 一點　空兩格 - 細項</span><span class="spacer"></span><button class="btn sm" data-hsave>儲存</button></div>
+      ${st.preview ? docHtml(draft) : ''}<textarea id="htext" rows="24" maxlength="20000" style="${st.preview ? 'display:none' : ''}">${esc(draft)}</textarea></div>
+      <div class="href"><h3>${icon('book')}參考往年${esc(x.r)}</h3>
+        ${refs.length ? `<div class="pills">${refs.map((d, i) => `<button class="${st.ref === i ? 'on' : ''}" data-href="${i}">${edName(d.ed)}</button>`).join('')}</div>${st.ref !== null && refs[st.ref] ? docHtml(refs[st.ref].t) : ''}`
+          : '<p class="small muted">往年沒有這個職位的交接，可以到下方看其他職位。</p>'}</div></div></div>`;
+}
+function pastPanel() {
+  const eds = allEds(); if (!eds.length) return '';
+  const cur = eds.find(e => e.ed === st.ved) || eds[0]; st.ved = cur.ed;
+  const d = cur.docs[st.vi] || cur.docs[0];
+  return `<div class="panel"><h2 style="margin-top:0">歷屆交接</h2>
+    <div class="pills">${eds.map(e => `<button class="${e.ed === cur.ed ? 'on' : ''}" data-hved="${e.ed}">${edName(e.ed)}</button>`).join('')}</div>
+    <div class="pills hrpills">${cur.docs.map((x, i) => `<button class="${x === d ? 'on' : ''}" data-hvi="${i}">${esc(x.r)}</button>`).join('')}</div>
+    ${d ? `<div class="hview"><h3>${edName(cur.ed)} ${esc(d.r)}${d.n ? `<span class="muted small">${esc(d.n)}</span>` : ''}</h3>${docHtml(d.t)}</div>` : ''}</div>`;
+}
+
+function render() {
+  $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">交接</div></div><span class="spacer"></span>
+    <div class="top-actions"><div class="top-group"><a href="${base}">${icon('home')}首頁</a></div>${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
+  if (!st.ready) return;
+  if (!st.admin) {
+    $('#main').innerHTML = `<div class="login"><img src="${base}live/img/logo.png" alt="" data-brand><h2>交接</h2>
+      ${st.user ? `<p style="color:var(--red)">${esc(st.user)} 沒有管理員權限，或權限已到期。</p><button class="btn ghost" data-signout>改用其他帳號</button>`
+        : '<p>僅限管理員登入</p><button class="btn" data-signin>以 Google 帳號登入</button>'}</div>`;
+    return;
+  }
+  if (!st.loaded) { $('#main').innerHTML = '<div class="panel"><p class="muted">讀取中。</p></div>'; return; }
+  if (st.error) { $('#main').innerHTML = `<div class="panel"><p style="color:var(--red)">${esc(st.error)}</p></div>`; return; }
+  $('#main').innerHTML = curPanel() + editPanel() + pastPanel();
+}
+
+const node = () => { const d = st.data = st.data || {}; return (d[`e${CUR_ED}`] = d[`e${CUR_ED}`] || {}); };
+document.addEventListener('change', async ev => {
+  const t = ev.target, row = t.closest('[data-rid]'); if (!row || !t.dataset.f) return;
+  const id = row.dataset.rid, x = node()[id]; if (!x) return;
+  const v = t.value.trim().slice(0, t.dataset.f === 'r' ? 20 : 80);
+  if (t.dataset.f === 'r' && !v) { t.value = x.r; return; }
+  try { await once(() => db.set(R(`e${CUR_ED}/${id}/${t.dataset.f}`), v || null)); x[t.dataset.f] = v || undefined; if (st.edit === id) render(); } catch (e) { fail(e); }
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'htext') st.draft = ev.target.value; });
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-signin],[data-signout],[data-hseed],[data-hadd],[data-hdel],[data-hedit],[data-hclose],[data-hprev],[data-hsave],[data-href],[data-hved],[data-hvi]'); if (!t) return;
+  ev.preventDefault();
+  const d = t.dataset, n = node();
+  if ('signin' in d) au.signInWithPopup(auth, new au.GoogleAuthProvider()).catch(err => toast(`登入失敗：${err.message}`));
+  else if ('signout' in d) au.signOut(auth);
+  else if ('hseed' in d) {
+    const up = {}; ROLES.forEach((r, i) => { up[`r${i + 1}`] = { r, o: i + 1 }; });
+    try { await once(() => db.update(R(`e${CUR_ED}`), up)); Object.assign(n, up); render(); } catch (e) { fail(e); }
+  } else if ('hadd' in d) {
+    const o = Math.max(0, ...Object.values(n).map(x => x.o || 0)) + 1, v = { r: '新職位', o };
+    try { const r = await once(() => db.push(R(`e${CUR_ED}`), v)); n[r.key] = v; render(); const el = document.querySelector(`[data-rid="${r.key}"] .hr`); if (el) el.select(); } catch (e) { fail(e); }
+  } else if (d.hdel) {
+    const x = n[d.hdel]; if (!x || !confirm(`刪除「${x.r}」${x.t ? '和已寫的交接' : ''}？刪除後無法復原。`)) return;
+    try { await once(() => db.remove(R(`e${CUR_ED}/${d.hdel}`))); delete n[d.hdel]; if (st.edit === d.hdel) st.edit = null; render(); } catch (e) { fail(e); }
+  } else if (d.hedit) {
+    if (st.edit && st.draft !== undefined && st.edit !== d.hedit && !confirm('目前的交接還沒儲存，確定換一個？')) return;
+    st.edit = d.hedit; st.draft = undefined; st.preview = false; st.ref = null; render();
+    const el = $('.howrite'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if ('hclose' in d) {
+    if (st.draft !== undefined && st.draft !== (n[st.edit] || {}).t && !confirm('還沒儲存，確定關閉？')) return;
+    st.edit = null; st.draft = undefined; render();
+  } else if (d.hprev !== undefined) { st.preview = d.hprev === '1'; render(); }
+  else if ('hsave' in d) {
+    const x = n[st.edit]; if (!x) return;
+    const v = (st.draft !== undefined ? st.draft : x.t || '').trim();
+    try { await once(() => db.update(R(`e${CUR_ED}/${st.edit}`), { t: v || null, ts: v ? Date.now() : null })); x.t = v || undefined; x.ts = v ? Date.now() : undefined; st.draft = undefined; toast('已儲存'); render(); } catch (e) { fail(e); }
+  } else if (d.href !== undefined) { const i = Number(d.href); st.ref = st.ref === i ? null : i; render(); }
+  else if (d.hved) { st.ved = Number(d.hved); st.vi = 0; render(); }
+  else if (d.hvi) { st.vi = Number(d.hvi); render(); }
+});
+window.addEventListener('beforeunload', ev => { if (st.edit && st.draft !== undefined && st.draft !== (node()[st.edit] || {}).t) { ev.preventDefault(); ev.returnValue = ''; } });
