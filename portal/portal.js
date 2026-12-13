@@ -165,7 +165,7 @@ function contactPanel() {
   if (!msg.ct) return '';
   const head = phead('ctOpen', `聯繫我們（${msg.ct.length}）`, msg.ctOpen);
   if (!msg.ctOpen) return `<div class="panel">${head}</div>`;
-  return `<div class="panel">${head}${msg.ct.length ? `<table class="list" style="margin-top:10px"><tbody>${msg.ct.map(x => `<tr><td class="small nowrap">${fmtDT(x.ts)}</td><td class="nowrap">${x.n ? `${esc(x.n)}<br>` : ''}<a class="small" href="mailto:${esc(x.m)}">${esc(x.m)}</a></td><td style="white-space:pre-wrap">${esc(x.d)}</td><td><button class="btn ghost sm" data-ctdel="${esc(x.id)}" title="刪除" aria-label="刪除">${icon('trash')}</button></td></tr>`).join('')}</tbody></table>` : '<p class="small muted">還沒有人留言。</p>'}</div>`;
+  return `<div class="panel">${head}${msg.ct.length ? `<table class="list" style="margin-top:10px"><tbody>${msg.ct.map(x => `<tr><td class="small nowrap">${fmtDT(x.ts)}</td><td class="nowrap">${x.n ? `${esc(x.n)}<br>` : ''}<a class="small" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=${encodeURIComponent(x.m)}" target="_blank" rel="noopener">${esc(x.m)}</a></td><td style="white-space:pre-wrap">${esc(x.d)}</td><td><button class="btn ghost sm" data-ctdel="${esc(x.id)}" title="刪除" aria-label="刪除">${icon('trash')}</button></td></tr>`).join('')}</tbody></table>` : '<p class="small muted">還沒有人留言。</p>'}</div>`;
 }
 /** 存回覆與公開：fbmeta 給管理員，fbpub 給大家看 */
 async function saveFb(id) {

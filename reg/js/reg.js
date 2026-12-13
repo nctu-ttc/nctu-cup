@@ -76,7 +76,7 @@ const qaItems = s => qaList(s).map(x => `<div class="qai ${qaShow.has(x.id) ? 'o
 function qaView(st) {
   const s = st.settings;
   return `<div class="panel"><h2>報名 Q&amp;A</h2><label class="sbox">${icon('search')}<input id="qaq" type="search" placeholder="搜尋問題" value="${esc(qaQ)}"></label><div class="qal">${qaItems(s)}</div>
-    <p class="small muted" style="margin:12px 0 0">其他問題請來信 <a href="mailto:${esc(s.contactMail)}">${esc(s.contactMail)}</a>，或<a href="${esc(s.fbUrl)}" target="_blank" rel="noopener">私訊臉書粉專</a>。</p></div>`;
+    <p class="small muted" style="margin:12px 0 0">其他問題請來信 <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=${encodeURIComponent(s.contactMail || '')}" target="_blank" rel="noopener">${esc(s.contactMail)}</a>，或<a href="${esc(s.fbUrl)}" target="_blank" rel="noopener">私訊臉書粉專</a>。</p></div>`;
 }
 
 // ---------------- 報名分頁 ----------------
