@@ -48,7 +48,9 @@ function allEds() {
     const docs = rolesOf(ed).filter(x => (x.t || '').trim()).map(x => ({ r: x.r, n: x.n, t: x.t, ts: x.ts }));
     if (docs.length) out.push({ ed, docs });
   });
-  Object.keys(PAST).map(Number).sort((a, b) => b - a).forEach(ed => { if (!out.some(e => e.ed === ed)) out.push({ ed, docs: PAST[ed] }); });
+  // 往年的幹部姓名存在資料庫 handover/names（e10總召：姓名），不放在程式裡
+  const nm = (st.data || {}).names || {};
+  Object.keys(PAST).map(Number).sort((a, b) => b - a).forEach(ed => { if (!out.some(e => e.ed === ed)) out.push({ ed, docs: PAST[ed].map(x => ({ ...x, n: nm[`e${ed}${x.r}`] })) }); });
   return out;
 }
 const md = ts => { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
@@ -91,8 +93,8 @@ function pastPanel() {
   const eds = allEds(); if (!eds.length) return '';
   const cur = eds.find(e => e.ed === st.ved) || eds[0]; st.ved = cur.ed;
   const d = cur.docs[st.vi] || cur.docs[0];
-  const noLinks = !Object.keys((st.data || {}).links || {}).length;
-  return `<div class="panel"><div class="row"><h2 style="margin:0">歷屆交接</h2><span class="spacer"></span>${noLinks ? `<label class="btn ghost sm">${icon('upload')}匯入往年連結<input type="file" accept=".json,application/json" hidden id="hlinks"></label>` : ''}</div><div style="height:10px"></div>
+  const noLinks = !Object.keys((st.data || {}).links || {}).length || !Object.keys((st.data || {}).names || {}).length;
+  return `<div class="panel"><div class="row"><h2 style="margin:0">歷屆交接</h2><span class="spacer"></span>${noLinks ? `<label class="btn ghost sm">${icon('upload')}匯入往年連結與姓名<input type="file" accept=".json,application/json" hidden id="hlinks"></label>` : ''}</div><div style="height:10px"></div>
     <div class="pills">${eds.map(e => `<button class="${e.ed === cur.ed ? 'on' : ''}" data-hved="${e.ed}">${edName(e.ed)}</button>`).join('')}</div>
     <div class="pills hrpills">${cur.docs.map((x, i) => `<button class="${x === d ? 'on' : ''}" data-hvi="${i}">${esc(x.r)}</button>`).join('')}</div>
     ${d ? `<div class="hview"><h3>${edName(cur.ed)} ${esc(d.r)}${d.n ? `<span class="muted small">${esc(d.n)}</span>` : ''}</h3>${docHtml(d.t)}</div>` : ''}</div>`;
@@ -118,9 +120,14 @@ document.addEventListener('change', async ev => {
   if (ev.target.id === 'hlinks' && ev.target.files[0]) {
     try {
       const v = JSON.parse(await ev.target.files[0].text());
-      const ok = Object.fromEntries(Object.entries(v).filter(([k, u]) => typeof u === 'string' && u.startsWith('https://') && !/[.#$/[\]]/.test(k)));
-      if (!Object.keys(ok).length) throw new Error('檔案裡沒有連結');
-      await once(() => db.set(R('links'), ok)); st.data.links = ok; toast(`已匯入 ${Object.keys(ok).length} 個連結`); render();
+      const good = k => !/[.#$/[\]]/.test(k);
+      // 檔案格式：{ links: { 代號: 網址 }, names: { e10總召: 姓名 } }；舊格式整份都是連結
+      const links = Object.fromEntries(Object.entries(v.links || (v.names ? {} : v)).filter(([k, u]) => typeof u === 'string' && u.startsWith('https://') && good(k)));
+      const names = Object.fromEntries(Object.entries(v.names || {}).filter(([k, n]) => typeof n === 'string' && n.length <= 80 && good(k)));
+      if (!Object.keys(links).length && !Object.keys(names).length) throw new Error('檔案裡沒有資料');
+      const up = {}; if (Object.keys(links).length) up.links = links; if (Object.keys(names).length) up.names = names;
+      await once(() => db.update(R(), up)); Object.assign(st.data, up);
+      toast(`已匯入 ${Object.keys(links).length} 個連結、${Object.keys(names).length} 位幹部`); render();
     } catch (e) { toast(`匯入失敗：${e.message}`); }
     return;
   }

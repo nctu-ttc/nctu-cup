@@ -822,6 +822,11 @@
         "$k": {
           ".validate": "newData.isString() && newData.val().length <= 600 && newData.val().beginsWith('https://')"
         }
+      },
+      "names": {
+        "$k": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        }
       }
     }
   }
