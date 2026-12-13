@@ -41,7 +41,7 @@
 #notes .vnote { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; }
 #notes .vnote h3 { margin-top: 4px; }
 @media (max-width: 900px) { #notes .vnote { grid-template-columns: minmax(0, 1fr); } }
-/* 什麼時候做什麼 */
+/* 場佈相關細流 */
 #flow { margin-top: 16px; }
 .vflow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; }
 .vflow h3 { margin: 4px 0 6px; font-size: 16px; color: var(--blue); border-bottom: 2px solid #f5c400; padding-bottom: 4px; }

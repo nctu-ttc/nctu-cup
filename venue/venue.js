@@ -66,8 +66,8 @@ function cellSvg(d) {
   <div class="vlegend small"><span><i style="background:#c9ced6"></i>裁判椅</span><span><i style="background:#d23b2f"></i>踩水盤</span><span><i style="background:#fff;border:1px solid #14233b"></i>桌次紙</span><span><i style="background:#1c3f99"></i>一格一片</span></div>`;
 }
 
-// ---------------- 什麼時候做什麼（場務管理可以改，資料庫沒有就用第十三屆的內容） ----------------
-const drawFlow = t => { $('#flow').innerHTML = `<h2>什麼時候做什麼</h2><div class="vnote">${flowHtml(t)}</div>`; };
+// ---------------- 場佈相關細流（場務管理可以改，資料庫沒有就用第十三屆的內容） ----------------
+const drawFlow = t => { $('#flow').innerHTML = `<h2>場佈相關細流</h2><div class="vnote">${flowHtml(t)}</div>`; };
 drawFlow(FLOW);
 fetch(`${FIREBASE.databaseURL}/venue/flow.json`).then(r => (r.ok ? r.json() : null)).then(v => { if (typeof v === 'string' && v.trim()) drawFlow(v); }).catch(() => {});
 

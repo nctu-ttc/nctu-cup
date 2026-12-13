@@ -1,5 +1,5 @@
 // 場務管理：只有管理員能用。物品分配填負責人、打勾記錄日期；教練要借的東西有「提醒教練」「再次確認」兩次勾選。
-// 也可以改場佈地圖上的「什麼時候做什麼」，以及留給下一屆的備註。資料存在資料庫 venue（時間軸大家看得到，其他只有管理員看得到）。
+// 也可以改場佈地圖上的「場佈相關細流」，以及留給下一屆的備註。資料存在資料庫 venue（時間軸大家看得到，其他只有管理員看得到）。
 // 只在讀寫時連線，開著這頁不佔資料庫同時連線名額。
 import { FIREBASE, ADMINS } from '../live/js/config.js';
 import { esc, icon, toast } from '../live/js/ui.js';
@@ -79,7 +79,7 @@ function render() {
   $('#main').innerHTML = `<div class="panel"><div class="row"><h2 style="margin:0">物品分配</h2><span class="muted small">${list.length ? `完成 ${doneN} / ${list.length}` : ''}</span><span class="spacer"></span>
       ${list.length ? '' : `<button class="btn ghost sm" data-mseed>${icon('copy')}載入第十三屆項目</button>`}<button class="btn sm" data-madd>${icon('plus')}新增</button></div>
     ${list.length ? `<div class="mlist">${list.map(itemCard).join('')}</div>` : '<p class="muted">還沒有項目。</p>'}</div>
-    <div class="panel"><div class="row phead" data-mflow role="button" tabindex="0" aria-expanded="${st.flowOpen}"><h2 style="margin:0">什麼時候做什麼</h2><span class="spacer"></span>${icon(st.flowOpen ? 'chevup' : 'chevdown')}</div>
+    <div class="panel"><div class="row phead" data-mflow role="button" tabindex="0" aria-expanded="${st.flowOpen}"><h2 style="margin:0">場佈相關細流</h2><span class="spacer"></span>${icon(st.flowOpen ? 'chevup' : 'chevdown')}</div>
       ${st.flowOpen ? `<p class="small muted" style="margin:8px 0">## 大段落　### 小標　- 一點　空兩格 - 細項</p>
       <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn ghost sm ${st.preview ? '' : 'on'}" data-mprev="0">編輯</button><button class="btn ghost sm ${st.preview ? 'on' : ''}" data-mprev="1">預覽</button><span class="spacer"></span>
         ${d.flow ? '<button class="btn ghost sm" data-mflowreset>還原第十三屆內容</button>' : ''}<button class="btn sm" data-mflowsave>儲存</button></div>

@@ -21,7 +21,8 @@ function draw() {
     <label for="ctmail">聯絡 mail<span class="req">*</span></label><input id="ctmail" type="email" maxlength="100" autocomplete="email">
     <label for="ctd">需求簡單說明</label><textarea id="ctd" rows="4" maxlength="500" placeholder="什麼賽事、想要的功能⋯"></textarea></div>
     <p id="cterr" class="small" style="color:var(--red);margin:6px 0 0" hidden></p>
-    <div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn" data-ctsend>送出</button></div>`}</div></div>`;
+    <div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn" data-ctsend>送出</button></div>`}
+    <p class="small muted" style="margin:12px 0 0">也歡迎直接聯繫 <a href="mailto:nctuttc@gmail.com">nctuttc@gmail.com</a></p></div></div>`;
   const n = document.getElementById('ctn'); if (n) n.focus();
 }
 function close() { host().innerHTML = ''; done = false; }
