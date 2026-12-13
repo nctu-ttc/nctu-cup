@@ -55,7 +55,7 @@ function allEds() {
 }
 const md = ts => { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 /** 交接內文轉 HTML；{{代號|文字}} 有匯入連結時變成連結 */
-const docHtml = t => `<div class="hdoc">${flowCols(t).map(c => c.h).join('').replace(/\{\{([^|}]+)\|([^}]*)\}\}/g, (all, k, txt) => { const u = ((st.data || {}).links || {})[k]; return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${txt}</a>` : txt; }) || '<p class="muted">還沒寫內容。</p>'}</div>`;
+const docHtml = t => `<div class="hdoc">${flowCols(t).map(c => c.h).join('').replace(/\{\{([^|}]+)\|([^}]*)\}\}/g, (all, k, txt) => { const u = ((st.data || {}).links || {})[k]; return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${txt}</a>` : txt; }).replace(/\{\{img:([^}]+)\}\}/g, (all, k) => { const src = ((st.data || {}).img || {})[k]; return src ? `<img class="himg" src="${src}" alt="" loading="lazy">` : '<span class="muted small">（圖片）</span>'; }) || '<p class="muted">還沒寫內容。</p>'}</div>`;
 
 function curPanel() {
   const list = rolesOf(CUR_ED);
@@ -84,7 +84,7 @@ function editPanel() {
   const x = rolesOf(CUR_ED).find(r => r.id === st.edit); if (!x) return '';
   const draft = st.draft !== undefined ? st.draft : (x.t || TEMPLATE);
   return `<div class="panel howrite"><div class="row"><h2 style="margin:0">${edName(CUR_ED)} ${esc(x.r)}交接</h2><span class="muted small">${esc(x.n || '')}</span><span class="spacer"></span>
-      <button class="btn sm" data-hsave>${icon('check')}儲存</button><button class="btn ghost sm" data-hclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
+      <label class="btn ghost sm">${icon('camera')}插入圖片<input type="file" accept="image/*" hidden id="himg"></label><button class="btn sm" data-hsave>${icon('check')}儲存</button><button class="btn ghost sm" data-hclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
     <p class="htip">${TIP}</p>
     <div class="hgrid"><div><div class="hlab">撰寫</div><textarea id="htext" rows="26" maxlength="20000">${esc(draft)}</textarea></div>
       <div><div class="hlab">呈現</div><div class="hprev" id="hprev">${docHtml(draft)}</div></div></div></div>`;
@@ -93,8 +93,8 @@ function pastPanel() {
   const eds = allEds(); if (!eds.length) return '';
   const cur = eds.find(e => e.ed === st.ved) || eds[0]; st.ved = cur.ed;
   const d = cur.docs[st.vi] || cur.docs[0];
-  const noLinks = !Object.keys((st.data || {}).links || {}).length || !Object.keys((st.data || {}).names || {}).length;
-  return `<div class="panel"><div class="row"><h2 style="margin:0">歷屆交接</h2><span class="spacer"></span>${noLinks ? `<label class="btn ghost sm">${icon('upload')}匯入往年連結與姓名<input type="file" accept=".json,application/json" hidden id="hlinks"></label>` : ''}</div><div style="height:10px"></div>
+  const noLinks = ['links', 'names', 'img'].some(k => !Object.keys((st.data || {})[k] || {}).length);
+  return `<div class="panel"><div class="row"><h2 style="margin:0">歷屆交接</h2><span class="spacer"></span>${noLinks ? `<label class="btn ghost sm">${icon('upload')}匯入往年資料<input type="file" accept=".json,application/json" hidden id="hlinks"></label>` : ''}</div><div style="height:10px"></div>
     <div class="pills">${eds.map(e => `<button class="${e.ed === cur.ed ? 'on' : ''}" data-hved="${e.ed}">${edName(e.ed)}</button>`).join('')}</div>
     <div class="pills hrpills">${cur.docs.map((x, i) => `<button class="${x === d ? 'on' : ''}" data-hvi="${i}">${esc(x.r)}</button>`).join('')}</div>
     ${d ? `<div class="hview"><h3>${edName(cur.ed)} ${esc(d.r)}${d.n ? `<span class="muted small">${esc(d.n)}</span>` : ''}</h3>${docHtml(d.t)}</div>` : ''}</div>`;
@@ -116,7 +116,27 @@ function render() {
 }
 
 const node = () => { const d = st.data = st.data || {}; return (d[`e${CUR_ED}`] = d[`e${CUR_ED}`] || {}); };
+/** 圖片縮成最寬 1200 像素的 JPEG，存到 handover/img，內文插入 {{img:代號}} */
+async function addImg(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
+  let url = '';
+  for (const [W, q] of [[1200, 0.78], [900, 0.7], [700, 0.6]]) {
+    const w = Math.min(W, bmp.width), h = Math.round(bmp.height * w / bmp.width), c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(bmp, 0, 0, w, h); url = c.toDataURL('image/jpeg', q); if (url.length < 500000) break;
+  }
+  if (url.length >= 600000) throw new Error('圖片太大');
+  const k = `e${CUR_ED}_${st.edit}_${Date.now().toString(36)}`;
+  await once(() => db.set(R(`img/${k}`), url));
+  (st.data.img = st.data.img || {})[k] = url;
+  const ta = $('#htext'), mark = `{{img:${k}}}`;
+  const v = ta.value, i = ta.selectionStart ?? v.length;
+  const line = (i > 0 && v[i - 1] !== '\n' ? '\n' : '') + `- ${mark}\n`;
+  st.draft = v.slice(0, i) + line + v.slice(i);
+  ta.value = st.draft; const p = $('#hprev'); if (p) p.innerHTML = docHtml(st.draft);
+  toast('已插入圖片，記得儲存');
+}
 document.addEventListener('change', async ev => {
+  if (ev.target.id === 'himg' && ev.target.files[0]) { try { await addImg(ev.target.files[0]); } catch (e) { toast(`插入失敗：${/permission/i.test(e.message) ? '資料庫規則尚未更新' : e.message}`); } ev.target.value = ''; return; }
   if (ev.target.id === 'hlinks' && ev.target.files[0]) {
     try {
       const v = JSON.parse(await ev.target.files[0].text());
@@ -124,10 +144,12 @@ document.addEventListener('change', async ev => {
       // 檔案格式：{ links: { 代號: 網址 }, names: { e10總召: 姓名 } }；舊格式整份都是連結
       const links = Object.fromEntries(Object.entries(v.links || (v.names ? {} : v)).filter(([k, u]) => typeof u === 'string' && u.startsWith('https://') && good(k)));
       const names = Object.fromEntries(Object.entries(v.names || {}).filter(([k, n]) => typeof n === 'string' && n.length <= 80 && good(k)));
-      if (!Object.keys(links).length && !Object.keys(names).length) throw new Error('檔案裡沒有資料');
+      const img = Object.fromEntries(Object.entries(v.images || {}).filter(([k, u]) => typeof u === 'string' && u.startsWith('data:image/') && u.length <= 600000 && good(k)));
+      if (!Object.keys(links).length && !Object.keys(names).length && !Object.keys(img).length) throw new Error('檔案裡沒有資料');
       const up = {}; if (Object.keys(links).length) up.links = links; if (Object.keys(names).length) up.names = names;
-      await once(() => db.update(R(), up)); Object.assign(st.data, up);
-      toast(`已匯入 ${Object.keys(links).length} 個連結、${Object.keys(names).length} 位幹部`); render();
+      for (const [k, u] of Object.entries(img)) up[`img/${k}`] = u;
+      await once(() => db.update(R(), up)); if (up.links) st.data.links = up.links; if (up.names) st.data.names = up.names; st.data.img = { ...(st.data.img || {}), ...img };
+      toast(`已匯入 ${Object.keys(links).length} 個連結、${Object.keys(names).length} 位幹部、${Object.keys(img).length} 張圖`); render();
     } catch (e) { toast(`匯入失敗：${e.message}`); }
     return;
   }

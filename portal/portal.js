@@ -62,10 +62,15 @@ function render() {
         ${st.until ? `<p>你的管理員權限到 ${fmtDate(st.until)} 為止。</p>` : ''}
         <div class="row" style="margin-top:12px"><label class="btn ghost">${icon('upload')}選擇圖片<input type="file" accept="image/*" hidden id="vf"></label>${cr.saved && cr.saved.logo ? `<button class="btn ghost" data-vshare title="LINE、臉書分享連結時顯示的圖">${icon('download')}分享縮圖</button>` : ''}</div></div></section>
 
-    <p class="legend small muted"><span>${icon('lock')}需管理員登入</span><span>${icon('key')}需裁判密碼</span><span>沒有圖示的公開</span></p>
+    <p class="legend small muted"><span>${icon('lock')}需管理員登入</span><span>${icon('key')}需裁判密碼</span></p>
     <div class="sys">
       <div class="panel wide"><span class="when">開放報名到截止</span><h2>${icon('edit')}報名</h2>
-        <p style="margin:0 0 8px">參賽隊伍以 Google 帳號線上報名、回報匯款；管理員在報名管理看名額、候補遞補、繳費對帳，截止後匯出名單給抽籤系統。換屆時報名資料自動分開。</p>
+        <ul>
+          <li>參賽隊伍以 Google 帳號線上報名、回報匯款</li>
+          <li>管理員在報名管理看名額、候補遞補、繳費對帳</li>
+          <li>截止後匯出名單給抽籤系統</li>
+          <li>換屆時報名資料自動分開</li>
+        </ul>
         <div class="links row2">${link('報名系統', base + 'reg/', true)}${link('報名管理', base + 'reg/admin.html', false, 'admin')}</div></div>
       <div class="panel"><span class="when">報名截止後到賽前</span><h2>${icon('bracket')}賽前準備</h2>
         <ul>
@@ -84,7 +89,7 @@ function render() {
           <li>交接：設定本屆幹部，幹部撰寫交接，查看歷屆交接</li>
         </ul>
         <p class="small muted">抽籤系統資料只存在使用中的電腦，換電腦前請先在系統內儲存專案檔。</p>
-        <div class="links">${link('抽籤系統', URLS.draw, false, 'admin')}${link('文件', base + 'docs/')}${link('場佈地圖', base + 'venue/')}${link('場務管理', base + 'venue/manage.html', false, 'admin')}${link('交接', base + 'handover/', false, 'admin')}</div></div>
+        <div class="links">${link('抽籤系統', URLS.draw, false, 'admin')}${link('文件', base + 'docs/', false, 'admin')}${link('場佈地圖', base + 'venue/')}${link('場務管理', base + 'venue/manage.html', false, 'admin')}${link('交接', base + 'handover/', false, 'admin')}</div></div>
 
       <div class="panel"><span class="when">比賽當日</span><h2>${icon('tables')}當日賽務系統</h2>
         <ul>
@@ -115,7 +120,7 @@ function render() {
     <div class="panel"><h2>相關資源</h2><div class="res">
       <a href="https://drive.google.com/drive/folders/0B_KMKWo0zKnPVE1VeHpnc1ZBM1E?resourcekey=0-P_QbL-eiKH57OAcQ0aN30Q&amp;usp=sharing" target="_blank" rel="noopener"><b>歷屆交大盃雲端資料夾</b><span>請用女桌或交大盃信箱帳號開啟</span></a>
       <a href="${base}guide/"><b>系統功能總覽與注意事項</b><span>各頁面功能、當日流程與注意事項</span></a>
-      <a href="https://docs.google.com/spreadsheets/d/1oXrar8-PJ2dkPQxfqPcpRjuZymbHljeCh486AXuX5Cc/edit?usp=sharing" target="_blank" rel="noopener"><b>猛將資料庫試算表</b><span>歷屆名次，請用交大盃信箱開啟編輯</span></a>
+      <a href="https://docs.google.com/spreadsheets/d/1oXrar8-PJ2dkPQxfqPcpRjuZymbHljeCh486AXuX5Cc/edit?usp=sharing" target="_blank" rel="noopener"><b>猛將資料庫試算表</b><span>歷屆名次，請用女桌或交大盃信箱開啟編輯</span></a>
       <a href="https://docs.google.com/presentation/d/1aShjDmIyPohnXjChnB2U_LsyDY85MJUb/edit?usp=sharing&amp;ouid=101657985704309911789&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener"><b>團體賽互咬計算簡報</b><span>預賽同勝場的名次算法</span></a>
       <a href="https://console.firebase.google.com/project/nctu-ttc/overview" target="_blank" rel="noopener"><b>Firebase 主控台</b><span>當日系統的資料庫與登入設定</span></a>
       <a href="https://github.com/zz12777/JDB_draw" target="_blank" rel="noopener"><b>程式碼</b><span>GitHub 上的抽籤系統與當日系統</span></a>

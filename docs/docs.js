@@ -1,9 +1,9 @@
 // 文件頁：賽前要準備的文件（QR code 海報、生僻字表、空白球桌圖、場次與拆桌小紙條、決賽籤、領獎簽收表、繳費證明、裁判簽到表）
-// 公開的籤表資料不用登入；管理員登入後，繳費證明與裁判簽到表的資料和大會台存在同一個資料庫
+// 只有管理員能用；登入後，繳費證明與裁判簽到表的資料和大會台存在同一個資料庫
 import { getState, subscribe } from '../live/js/store.js';
 import { derive } from '../live/js/model.js';
-import { sysNav, toast } from '../live/js/ui.js';
-import { FIREBASE, ROOT } from '../live/js/config.js';
+import { sysNav, toast, esc } from '../live/js/ui.js';
+import { FIREBASE, ROOT, ADMINS } from '../live/js/config.js';
 import { docsView, docsClick, docsInput, docsAction, unitFees, applyDesk, useRemote, mergeStaff, cfg } from '../live/js/docs.js';
 import { unitFromTeam, looseKey } from '../js/schools.js';
 
@@ -11,9 +11,16 @@ const base = new URL('../', import.meta.url).href;
 const $ = s => document.querySelector(s);
 const unitsOf = s => unitFees(s, unitFromTeam, looseKey);
 
+const gate = { ready: false, user: null, admin: false };
 function render() {
   const s = getState();
-  $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>${s.title || '交大盃'}</h1><div class="sub">${s.edition || ''}　文件</div></div><span class="spacer"></span><div class="top-actions">${sysNav('docs', base)}</div>`;
+  $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>${s.title || '交大盃'}</h1><div class="sub">${s.edition || ''}　文件</div></div><span class="spacer"></span><div class="top-actions">${gate.admin ? sysNav('docs', base) : ''}${gate.user ? `<div class="top-group"><a href="#" data-gsignout title="${esc(gate.user)}">登出</a></div>` : ''}</div>`;
+  if (!gate.admin) {
+    $('#main').innerHTML = !gate.ready ? '<div class="panel"><p class="muted">確認登入狀態中。</p></div>' : `<div class="login"><img src="${base}live/img/logo.png" alt="" data-brand><h2>文件</h2>
+      ${gate.user ? `<p style="color:var(--red)">${esc(gate.user)} 沒有管理員權限，或權限已到期。</p><button class="btn ghost" data-gsignout>改用其他帳號</button>`
+        : '<p>僅限管理員登入</p><button class="btn" data-gsignin>以 Google 帳號登入</button>'}</div>`;
+    return;
+  }
   const ev = ($('#docev') || {}).value, y = scrollY;
   $('#main').innerHTML = docsView(s, derive(s), { units: unitsOf(s), synced });
   if (ev && $('#docev')) $('#docev').value = ev;
@@ -55,6 +62,13 @@ async function login(s, quiet) {
 }
 
 document.addEventListener('click', async ev => {
+  const g = ev.target.closest('[data-gsignin],[data-gsignout]');
+  if (g) {
+    ev.preventDefault(); const { au, auth } = await sdk();
+    if ('gsignin' in g.dataset) au.signInWithPopup(auth, new au.GoogleAuthProvider()).catch(err => toast(`登入失敗：${err.message}`));
+    else au.signOut(auth);
+    return;
+  }
   const t = ev.target.closest('[data-doc],[data-rcload],[data-shadd],[data-shdel],[data-rfparse],[data-rfdel],[data-docsec],[data-rcall]'); if (!t) return;
   const s = getState(), d = t.dataset;
   if (d.doc) { docsClick(d, s, derive(s), { units: unitsOf(s) }); return; }
@@ -69,5 +83,11 @@ document.addEventListener('change', onInput);
 document.addEventListener('input', ev => { if (ev.target.matches('input:not([type=checkbox]):not([type=number]), textarea:not([data-rfpaste])')) docsInput(ev.target); });
 subscribe(() => { const a = document.activeElement; if (!a || !/INPUT|SELECT|TEXTAREA/.test(a.tagName)) render(); });
 render();
-// 之前登入過的管理員：開頁就自動同步
-sdk().then(({ au, auth }) => au.onAuthStateChanged(auth, u => { if (u && !synced) login(getState(), true).catch(() => {}); })).catch(() => {});
+// 登入狀態：管理員才顯示文件，並自動同步大會台的資料
+const akey = e => String(e || '').toLowerCase().replace(/\./g, ',');
+sdk().then(({ au, auth, db, database }) => au.onAuthStateChanged(auth, async u => {
+  gate.ready = true; gate.user = u ? u.email : null; gate.admin = !!u && ADMINS.includes(u.email);
+  if (u && !gate.admin) { try { const v = (await once(() => db.get(db.ref(database, `admins/${akey(u.email)}`)))).val(); gate.admin = !!v && v.until > Date.now(); } catch (e) { /* 沒有權限 */ } }
+  render();
+  if (gate.admin && !synced) login(getState(), true).catch(() => {});
+})).catch(() => { gate.ready = true; render(); });

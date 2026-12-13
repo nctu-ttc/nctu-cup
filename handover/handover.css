@@ -30,3 +30,4 @@
 /* 職位按鈕用黃色，和屆數的藍色區分 */
 .hrpills button.on { background: var(--yellow, #f5c400); border-color: var(--yellow, #f5c400); color: #14233b; font-weight: 700; }
 .hrpills button { border-color: #f0d27a; }
+.hdoc .himg { display: block; max-width: 100%; max-height: 360px; margin: 6px 0; border: 1px solid var(--line); border-radius: 6px; }

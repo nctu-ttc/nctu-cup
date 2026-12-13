@@ -827,6 +827,11 @@
         "$k": {
           ".validate": "newData.isString() && newData.val().length <= 80"
         }
+      },
+      "img": {
+        "$k": {
+          ".validate": "newData.isString() && newData.val().length <= 600000 && newData.val().beginsWith('data:image/')"
+        }
       }
     }
   }
