@@ -817,6 +817,11 @@
             ".validate": false
           }
         }
+      },
+      "links": {
+        "$k": {
+          ".validate": "newData.isString() && newData.val().length <= 600 && newData.val().beginsWith('https://')"
+        }
       }
     }
   }

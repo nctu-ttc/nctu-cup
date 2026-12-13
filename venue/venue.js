@@ -249,16 +249,16 @@ function build() {
   fence(X(xs[3]), zA, X(xs[4]), zA, nB); fence(X(xs[3]), zB, X(xs[4]), zB, nB);
   [xs[0], xs[1], xs[2], xs[3], xs[4]].forEach(x => fence(X(x), zA, X(x), zB, P.long));
   label('中間走道', H.aisleX, 1.6, Z(north + d.len / 2), { size: 0.5 });
-  // 大會台：桌子併成一長排；後面裁判休息區、音響
+  // 大會台：5 張桌子併成一長排；後面裁判休息區 10 張長板凳；音響左右各一
   const zd = zB + 1.6; H.zDesk = zd + 0.6;
-  const segs = ['醫護', '紀錄組', '大會', '報到'], sw = 2.2;
+  const segs = ['醫護', '紀錄組', '大會', '報到'], TW = 1.8, NT = 5, sw = TW * NT / segs.length;
   [zd + 1.1, zd + 3.75].forEach(z => box(hallW - 7, 0.01, 2.3, MAT.mat, 0, 0, z)); // 兩條藍色地墊：大會台一條、裁判休息區一條
-  box(sw * segs.length, 0.74, 0.8, MAT.desk, 0, 0, zd + 1.2);
+  for (let i = 0; i < NT; i++) box(TW - 0.06, 0.74, 0.8, MAT.desk, (i - (NT - 1) / 2) * TW, 0, zd + 1.2); // 一張一張畫，看得出是 5 張
   segs.forEach((t, i) => label(t, (i - 1.5) * sw, 1.35, zd + 1.2, { size: 0.45 }));
   label('G 大會台', 0, 3.0, zd + 1.2, { color: '#1e4b8f' });
-  for (let i = 0; i < 8; i++) box(2.4, 0.42, 0.3, MAT.green, ((i % 4) - 1.5) * 2.9, 0, zd + 3.2 + Math.floor(i / 4) * 0.9); // 一排 4 條、共 2 排
+  for (let i = 0; i < 10; i++) box(2.2, 0.42, 0.3, MAT.green, ((i % 5) - 2) * 2.6, 0, zd + 3.2 + Math.floor(i / 5) * 0.9); // 一排 5 條、共 2 排
   label('裁判休息區', 0, 1.6, zd + 3.65, { size: 0.55 });
-  box(0.6, 1.0, 0.5, MAT.dark, X(hallW - 4.5), 0, zd + 4.5); label('音響', X(hallW - 4.5), 1.6, zd + 4.5, { size: 0.5 });
+  [X(3.2), X(hallW - 3.2)].forEach(x => { box(0.6, 1.0, 0.5, MAT.dark, x, 0, zd + 1.2); label('音響', x, 1.6, zd + 1.2, { size: 0.5 }); });
   // 牆上張貼：賽程圖在東牆靠大會台那端
   const zD = zB - 4;
   box(0.05, 1.2, 4, M('#ffffff'), X(hallW - 0.12), 1.0, zD); label('D 賽程圖', X(hallW - 0.6), 2.6, zD, { color: '#b4231b' });
