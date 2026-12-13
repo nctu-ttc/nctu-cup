@@ -74,9 +74,10 @@ function render() {
           <li>猛將資料庫可查詢歷屆名次</li>
           <li>文件：QR code、生僻字表、小紙條、繳費證明、簽到表</li>
           <li>場佈地圖：立體場地、圍布與桌距</li>
+          <li>場務管理：物品分配、教練借還提醒、給下一屆的備註</li>
         </ul>
         <p class="small muted">抽籤系統資料只存在使用中的電腦，換電腦前請先在系統內儲存專案檔。</p>
-        <div class="links">${link('抽籤系統', URLS.draw)}${link('文件', base + 'docs/')}${link('場佈地圖', base + 'venue/')}</div></div>
+        <div class="links">${link('抽籤系統', URLS.draw)}${link('文件', base + 'docs/')}${link('場佈地圖', base + 'venue/')}${link('場務管理', base + 'venue/manage.html')}</div></div>
 
       <div class="panel"><span class="when">比賽當日</span><h2>${icon('tables')}當日賽務系統</h2>
         <ul>
@@ -215,7 +216,7 @@ function archPanel() {
     <ol class="small" style="margin:6px 0 10px;padding-left:20px;line-height:1.8">
       <li>下載${edName(n)}完整備份到電腦</li>
       <li>文件頁的設定帶到${edName(n + 1)}</li>
-      <li>清除裁判簽名、報到紀錄、線上點單信箱、裁判登入紀錄</li>
+      <li>清除裁判簽名、報到紀錄、線上點單信箱、裁判登入紀錄、場務負責人與勾選</li>
       <li>即時賽程、大會台、線上點單換成${edName(n + 1)}</li></ol>
     <div class="row"><button class="btn danger-solid" data-arch ${arch.lock && !arch.busy ? '' : 'disabled'}>${icon('lock')}封存${edName(n)}</button>
       <span class="small muted">建議賽後隔年三月進行</span></div>
@@ -254,6 +255,9 @@ async function runArch() {
     const up = {};
     CLEAR.forEach(k => { up[`${from}/${k}`] = null; });
     if (all.desk && all.desk.docs) up[`${to}/desk/docs`] = all.desk.docs;
+    // 場務管理：負責人與打勾清掉，項目、時間、備註留給下一屆
+    const vit = await once(() => db.get(db.ref(database, 'venue/items')).then(x => x.val() || {}).catch(() => ({})));
+    Object.keys(vit).forEach(id => ['who', 'rem1', 'rem2', 'done', 'due'].forEach(f => { up[`venue/items/${id}/${f}`] = null; }));
     await once(() => db.update(db.ref(database), up));
     const curNow = await once(() => db.get(db.ref(database, 'cur')).then(x => x.val() || {}));
     const next = { live: to, reg: `r${n + 1}`, arch: { ...(curNow.arch || {}), [n]: Date.now() } };

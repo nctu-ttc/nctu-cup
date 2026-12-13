@@ -3,10 +3,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { icon } from '../live/js/ui.js';
+import { FLOW, flowHtml } from './flow.js';
+import { FIREBASE } from '../live/js/config.js';
 
 const base = new URL('../', import.meta.url).href;
 const $ = s => document.querySelector(s);
-$('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">場佈地圖</div></div><span class="spacer"></span><div class="top-actions"><div class="top-group"><a href="${base}">${icon('home')}首頁</a></div></div>`; // 首頁要管理員登入，場佈地圖本身公開
+$('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">場佈地圖</div></div><span class="spacer"></span><div class="top-actions"><div class="top-group"><a href="manage.html">${icon('clipboard')}場務管理</a><a href="${base}">${icon('home')}首頁</a></div></div>`; // 首頁與場務管理要管理員登入，場佈地圖本身公開
 $('#cams').insertAdjacentHTML('afterend', `<div class="pills"><button data-move="1" title="往北" aria-label="往北">${icon('chevup')}</button><button data-move="-1" title="往南" aria-label="往南">${icon('chevdown')}</button></div>`);
 
 // ---------------- 參數：圍布片數 → 每桌範圍 ----------------
@@ -63,6 +65,11 @@ function cellSvg(d) {
   </svg>
   <div class="vlegend small"><span><i style="background:#c9ced6"></i>裁判椅</span><span><i style="background:#d23b2f"></i>踩水盤</span><span><i style="background:#fff;border:1px solid #14233b"></i>桌次紙</span><span><i style="background:#1c3f99"></i>一格一片</span></div>`;
 }
+
+// ---------------- 什麼時候做什麼（場務管理可以改，資料庫沒有就用第十三屆的內容） ----------------
+const drawFlow = t => { $('#flow').innerHTML = `<h2>什麼時候做什麼</h2><div class="vnote">${flowHtml(t)}</div>`; };
+drawFlow(FLOW);
+fetch(`${FIREBASE.databaseURL}/venue/flow.json`).then(r => (r.ok ? r.json() : null)).then(v => { if (typeof v === 'string' && v.trim()) drawFlow(v); }).catch(() => {});
 
 // ---------------- 場佈流程與張貼清單 ----------------
 $('#notes').innerHTML = `<h2>場佈流程</h2><div class="vnote">
