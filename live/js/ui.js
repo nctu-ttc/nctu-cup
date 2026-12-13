@@ -46,6 +46,7 @@ const ICONS = {
   chevup: '<path d="M4 10l4-4 4 4" fill="none"/>',
   map: '<path d="M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5zM6 2.5V12M10 4v9.5" fill="none"/>',
   user: '<circle cx="8" cy="5.5" r="2.5" fill="none"/><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4" fill="none"/>',
+  menu: '<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" fill="none"/>',
   home: '<path d="M2.5 7.5L8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5" fill="none"/>',
   chevleft: '<path d="M10 4L6 8l4 4" fill="none"/>',
   chevright: '<path d="M6 4l4 4-4 4" fill="none"/>',
@@ -242,7 +243,7 @@ export function refOf(m, t) {
  */
 export function sysNav(cur, root, blank = false) {
   // 大會台和抽籤系統不會同時使用，大會台不放抽籤系統的連結
-  const items = [['home', '首頁', ''], ['draw', '抽籤系統', 'draw/'], ['desk', '大會台', 'live/desk.html'], ['guide', '功能總覽', 'guide/'], ['docs', '文件', 'docs/'], ['venue', '場佈地圖', 'venue/'], ['lost', '失物招領', 'lost/']].filter(([k]) => !(cur === 'desk' && k === 'draw'));
+  const items = [['home', '首頁', ''], ['draw', '抽籤系統', 'draw/'], ['desk', '大會台', 'live/desk.html'], ['guide', '功能總覽', 'guide/'], ['docs', '文件', 'docs/'], ['venue', '場佈地圖', 'venue/'], ['handover', '交接', 'handover/'], ['lost', '失物招領', 'lost/']].filter(([k]) => !(cur === 'desk' && k === 'draw'));
   return `<nav class="top-nav" aria-label="切換系統">${items.map(([k, t, p]) => `<a class="${k === cur ? 'on' : ''}" href="${root}${p}"${blank && k !== cur ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`).join('')}</nav>`;
 }
 /** 標題列。opt.nav：要顯示切換系統時填目前系統；links：本頁專用連結；opt.account：登出按鈕 */
@@ -343,4 +344,35 @@ export function tieExplainHtml(e, g) {
   const lot = rows.some(r => r.lot && (g.rank.c === r.team || g.rank.r === r.team));
   html += `<h3 style="margin:14px 0 4px">${CN[n]}、名次</h3>${g.rank.c ? `<div>冠軍　<b>${esc(g.rank.c)}</b></div>` : ''}${g.rank.r ? `<div>亞軍　<b>${esc(g.rank.r)}</b></div>` : ''}${!g.rank.c && !g.rank.r ? '<div class="muted">大會尚未確認冠亞</div>' : ''}${lot ? '<div class="small muted">由裁判長抽籤決定</div>' : ''}`;
   return html;
+}
+
+// ---------------- 手機標題列：按鈕太多時收進漢堡選單 ----------------
+// 各頁每次重畫都會換掉 #top 的內容，所以用觀察器補上選單鈕；展開狀態記在 #top 本身的 class，重畫也不會收起來
+const BURGER_W = 760;
+function burger(top) {
+  const acts = top.querySelector('.top-actions');
+  // 有切換系統的選單、按鈕很多，或手機上按鈕被擠到第二行時才收起來
+  let many = !!acts && (!!acts.querySelector('.top-nav') || acts.querySelectorAll('a, button').length >= 4);
+  if (acts && !many && innerWidth <= BURGER_W) {
+    const was = top.classList.contains('hasburger'); top.classList.remove('hasburger');
+    const first = top.firstElementChild; many = !!first && acts.getBoundingClientRect().top > first.getBoundingClientRect().bottom - 4;
+    if (was && !many) top.classList.remove('hasburger');
+  }
+  top.classList.toggle('hasburger', many);
+  if (!many) { top.classList.remove('mopen'); return; }
+  if (!top.querySelector(':scope > .tburger')) acts.insertAdjacentHTML('beforebegin', `<button class="tburger" data-tburger aria-label="選單" title="選單" aria-expanded="${top.classList.contains('mopen')}">${icon(top.classList.contains('mopen') ? 'close' : 'menu')}</button>`);
+}
+if (typeof document !== 'undefined') {
+  const start = () => document.querySelectorAll('header.top').forEach(top => { burger(top); new MutationObserver(() => burger(top)).observe(top, { childList: true }); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-tburger]');
+    const top = document.querySelector('header.top.mopen');
+    if (b) { const t = b.closest('header.top'); t.classList.toggle('mopen'); b.setAttribute('aria-expanded', t.classList.contains('mopen')); b.innerHTML = icon(t.classList.contains('mopen') ? 'close' : 'menu'); return; }
+    // 點選單裡的連結或選單外面就收起來
+    if (top && (ev.target.closest('.top-actions a, .top-actions button') || !ev.target.closest('header.top'))) {
+      top.classList.remove('mopen'); const tb = top.querySelector('.tburger'); if (tb) { tb.setAttribute('aria-expanded', 'false'); tb.innerHTML = icon('menu'); }
+    }
+  });
+  window.addEventListener('resize', () => { document.querySelectorAll('header.top').forEach(t => { if (innerWidth > BURGER_W) t.classList.remove('mopen'); burger(t); }); });
 }
