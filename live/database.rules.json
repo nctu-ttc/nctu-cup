@@ -764,8 +764,12 @@
           },
           "$other": {
             ".validate": false
+          },
+          "st": {
+            ".validate": "newData.isString() && newData.val().matches(/^(prep|setup|day|down)(,(prep|setup|day|down))*$/)"
           }
-        }
+        },
+        ".read": true
       },
       "$other": {
         ".validate": false

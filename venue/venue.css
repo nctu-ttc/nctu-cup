@@ -41,7 +41,7 @@
 #notes .vnote { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; }
 #notes .vnote h3 { margin-top: 4px; }
 @media (max-width: 900px) { #notes .vnote { grid-template-columns: minmax(0, 1fr); } }
-/* 場佈相關細流 */
+/* 場佈時間軸（場務管理預覽） */
 #flow { margin-top: 16px; }
 .vflow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; }
 .vflow h3 { margin: 4px 0 6px; font-size: 16px; color: var(--blue); border-bottom: 2px solid #f5c400; padding-bottom: 4px; }
@@ -77,3 +77,38 @@
 .mgrid label:first-child { grid-column: 1 / -1; }
 .mchk { height: 30px; min-height: 0; padding: 0 10px; }
 @media (max-width: 520px) { .mgrid { grid-template-columns: 1fr 1fr; } }
+/* 場佈時間軸 */
+.vtl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0 16px; position: relative; }
+.vtl::before { content: ''; position: absolute; left: 12.5%; right: 12.5%; top: 17px; height: 3px; background: var(--line); }
+.vtl button { position: relative; display: grid; justify-items: center; gap: 2px; padding: 0 4px; background: none; border: 0; cursor: pointer; font: inherit; color: #14233b; }
+.vtl i { font-style: normal; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 3px solid var(--line); font-weight: 700; color: var(--muted, #667); z-index: 1; }
+.vtl b { font-size: 15px; margin-top: 4px; }
+.vtl span { font-size: 12px; color: var(--muted, #667); }
+.vtl button.past i { border-color: var(--blue); color: var(--blue); }
+.vtl button.on i { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 0 0 4px #f5c40066; }
+.vtl button.on b { color: var(--blue); }
+.vstage { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; }
+.vstage.noitems { grid-template-columns: minmax(0, 1fr); }
+.vflow1 { columns: 2 260px; column-gap: 28px; }
+.vstage.noitems .vflow1 { columns: 3 260px; }
+.vflow1 h4 { margin: 0 0 2px; padding-top: 8px; font-size: 15px; color: var(--blue); break-after: avoid; }
+.vflow1 ul { margin: 2px 0 8px; padding-left: 20px; font-size: 14px; line-height: 1.7; break-inside: avoid-column; }
+.vflow1 ul.sub { margin: 0; list-style: circle; }
+.vflow1 .k { display: inline-block; min-width: 18px; font-weight: 700; color: #b4231b; }
+.vitems { display: grid; gap: 8px; align-content: start; }
+.vitems h4 { margin: 8px 0 0; font-size: 15px; color: var(--blue); display: flex; align-items: center; gap: 6px; }
+.vitem { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; font-size: 14px; }
+.vitem.done { background: #f3f7fd; }
+.vit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vtag { font-size: 12px; border-radius: 999px; padding: 1px 8px; background: #eef1f6; color: #445; display: inline-flex; align-items: center; gap: 3px; }
+.vtag.ok { background: #e6effb; color: var(--blue); }
+.vtag.warn { background: #fff6d6; color: #8a6500; }
+.vimeta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #445; font-size: 13px; margin-top: 4px; }
+.vimeta span { display: inline-flex; align-items: center; gap: 4px; }
+.vinote { color: var(--muted, #667); font-size: 13px; margin-top: 4px; line-height: 1.6; }
+@media (max-width: 760px) {
+  .vstage { grid-template-columns: minmax(0, 1fr); }
+  .vflow1, .vstage.noitems .vflow1 { columns: 1; }
+  .vtl b { font-size: 13px; } .vtl span { font-size: 11px; }
+}
+.mst .mchk { border-style: solid; font-size: 12px; height: 26px; padding: 0 8px; }

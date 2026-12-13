@@ -1,9 +1,9 @@
 // 場務管理：只有管理員能用。物品分配填負責人、打勾記錄日期；教練要借的東西有「提醒教練」「再次確認」兩次勾選。
-// 也可以改場佈地圖上的「場佈相關細流」，以及留給下一屆的備註。資料存在資料庫 venue（時間軸大家看得到，其他只有管理員看得到）。
+// 也可以改場佈地圖上的「場佈時間軸」各階段的內容，以及留給下一屆的備註。資料存在資料庫 venue（時間軸大家看得到，其他只有管理員看得到）。
 // 只在讀寫時連線，開著這頁不佔資料庫同時連線名額。
 import { FIREBASE, ADMINS } from '../live/js/config.js';
 import { esc, icon, toast } from '../live/js/ui.js';
-import { FLOW, ITEMS, flowHtml } from './flow.js';
+import { FLOW, ITEMS, flowHtml, STAGES, stagesOf } from './flow.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = s => document.querySelector(s);
@@ -56,6 +56,7 @@ function itemCard(x) {
       <label>時間<input data-f="when" value="${esc(x.when)}" maxlength="80"></label>
       <label>日期<input type="date" data-f="due" value="${esc(x.due)}"></label>
     </div>
+    <div class="mchecks mst">${STAGES.map(([id, t]) => { const on = stagesOf(x).includes(id); return `<label class="mchk ${on ? 'on' : ''}"><input type="checkbox" data-mst="${id}" data-sid="${esc(x.id)}" ${on ? 'checked' : ''}>${t}</label>`; }).join('')}</div>
     <label class="mnote">備註<textarea data-f="note" rows="${Math.min(6, Math.max(2, String(x.note || '').split('\n').length))}" maxlength="500">${esc(x.note)}</textarea></label>
     <div class="mchecks"><label class="mchk coach"><input type="checkbox" data-mcoach="${esc(x.id)}" ${x.coach ? 'checked' : ''}>教練會借</label>
       ${x.coach ? check(x, 'rem1', '已提醒教練') + check(x, 'rem2', '再次確認') : ''}${check(x, 'done', '完成')}</div>
@@ -79,8 +80,8 @@ function render() {
   $('#main').innerHTML = `<div class="panel"><div class="row"><h2 style="margin:0">物品分配</h2><span class="muted small">${list.length ? `完成 ${doneN} / ${list.length}` : ''}</span><span class="spacer"></span>
       ${list.length ? '' : `<button class="btn ghost sm" data-mseed>${icon('copy')}載入第十三屆項目</button>`}<button class="btn sm" data-madd>${icon('plus')}新增</button></div>
     ${list.length ? `<div class="mlist">${list.map(itemCard).join('')}</div>` : '<p class="muted">還沒有項目。</p>'}</div>
-    <div class="panel"><div class="row phead" data-mflow role="button" tabindex="0" aria-expanded="${st.flowOpen}"><h2 style="margin:0">場佈相關細流</h2><span class="spacer"></span>${icon(st.flowOpen ? 'chevup' : 'chevdown')}</div>
-      ${st.flowOpen ? `<p class="small muted" style="margin:8px 0">## 大段落　### 小標　- 一點　空兩格 - 細項</p>
+    <div class="panel"><div class="row phead" data-mflow role="button" tabindex="0" aria-expanded="${st.flowOpen}"><h2 style="margin:0">場佈時間軸</h2><span class="spacer"></span>${icon(st.flowOpen ? 'chevup' : 'chevdown')}</div>
+      ${st.flowOpen ? `<p class="small muted" style="margin:8px 0">## 階段　### 小標　- 一點　空兩格 - 細項</p>
       <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn ghost sm ${st.preview ? '' : 'on'}" data-mprev="0">編輯</button><button class="btn ghost sm ${st.preview ? 'on' : ''}" data-mprev="1">預覽</button><span class="spacer"></span>
         ${d.flow ? '<button class="btn ghost sm" data-mflowreset>還原第十三屆內容</button>' : ''}<button class="btn sm" data-mflowsave>儲存</button></div>
       ${st.preview ? `<div class="vnote">${flowHtml(($('#mflow') || {}).value || flow)}</div>` : ''}<textarea id="mflow" rows="22" style="width:100%;font-size:14px;${st.preview ? 'display:none' : ''}" maxlength="8000">${esc(flow)}</textarea>` : ''}</div>
@@ -101,6 +102,14 @@ async function saveField(id, f, v) {
 document.addEventListener('change', async ev => {
   const t = ev.target, card = t.closest('[data-item]');
   if (card && t.dataset.f) { await saveField(card.dataset.item, t.dataset.f, t.value); if (t.dataset.f === 'due') render(); return; }
+  if (t.dataset.mst) {
+    const x = ((st.data || {}).items || {})[t.dataset.sid]; if (!x) return;
+    const set = new Set(stagesOf(x)); if (t.checked) set.add(t.dataset.mst); else set.delete(t.dataset.mst);
+    const v = STAGES.map(s0 => s0[0]).filter(k => set.has(k)).join(',');
+    if (!v) { t.checked = true; toast('至少要勾一個階段'); return; }
+    try { await once(() => db.set(R(`items/${t.dataset.sid}/st`), v)); x.st = v; } catch (e) { fail(e); }
+    render(); return;
+  }
   const id = t.dataset.id || t.dataset.mcoach; if (!id) return;
   const x = ((st.data || {}).items || {})[id]; if (!x) return;
   const f = t.dataset.mchk || 'coach', v = f === 'coach' ? (t.checked || null) : (t.checked ? Date.now() : null);

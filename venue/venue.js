@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { icon } from '../live/js/ui.js';
-import { FLOW, flowHtml } from './flow.js';
+import { FLOW, flowCols, STAGES, stagesOf, stageOfTitle, esc } from './flow.js';
 import { FIREBASE } from '../live/js/config.js';
 
 const base = new URL('../', import.meta.url).href;
@@ -66,31 +66,37 @@ function cellSvg(d) {
   <div class="vlegend small"><span><i style="background:#c9ced6"></i>裁判椅</span><span><i style="background:#d23b2f"></i>踩水盤</span><span><i style="background:#fff;border:1px solid #14233b"></i>桌次紙</span><span><i style="background:#1c3f99"></i>一格一片</span></div>`;
 }
 
-// ---------------- 場佈相關細流（場務管理可以改，資料庫沒有就用第十三屆的內容） ----------------
-const drawFlow = t => { $('#flow').innerHTML = `<h2>場佈相關細流</h2><div class="vnote">${flowHtml(t)}</div>`; };
-drawFlow(FLOW);
-fetch(`${FIREBASE.databaseURL}/venue/flow.json`).then(r => (r.ok ? r.json() : null)).then(v => { if (typeof v === 'string' && v.trim()) drawFlow(v); }).catch(() => {});
-
-// ---------------- 場佈流程與張貼清單 ----------------
-$('#notes').innerHTML = `<h2>場佈流程</h2><div class="vnote">
-  <div><h3>順序</h3><ol><li>先組圍布</li><li>桌子跟裁判椅進球場抓距離，桌子先不放下來</li><li>排圍布，不要交叉</li><li>裝網子、放並檢查計分板</li><li>調整桌腳、檢查網高、貼桌號、放踩水盤、貼賽程跟 QR code</li></ol></div>
-  <div><h3>擺放</h3><ul>
-    <li>裁判椅面向大會台，放在球桌北側</li>
-    <li>踩水盤放在裁判椅後方，擦桌子抹布每桌一條</li>
-    <li>桌次紙貼在球桌側邊，沿桌面往下直貼，在網子右邊，球桌兩側都要</li>
-    <li>大會台桌子併成一長排：醫護、紀錄組、大會、報到</li>
-    <li>裁判休息區：體育館綠色長板凳全部搬過來</li>
-    <li>紅布條：二樓看台中央欄杆，面對大會台右邊</li>
-    <li>中間走道約一片圍布寬</li></ul></div>
-  <div><h3>要貼的文件</h3><ul>
-    <li>全部用無痕膠帶</li>
-    <li><span class="k">A</span>陽明交大休息區：二樓看台，用四片圍布隔出來</li>
-    <li><span class="k">B</span>男廁、女廁、飲水機、製冰機：一樓牆上看得到的地方</li>
-    <li><span class="k">C</span>桌次 1-24</li>
-    <li><span class="k">D</span>賽程圖：面對大會台左邊、靠近大會台的一樓牆，容易閱讀的高度</li>
-    <li><span class="k">E</span>一樓請勿飲食，用餐請至二樓看台區</li>
-    <li><span class="k">F</span>即時賽程 QR code：二樓看台、廁所門口、樓梯，離賽程圖遠一點</li>
-    <li><span class="k">G</span>大會台、報到處、紀錄組、失物招領、醫藥站：大會台前</li></ul></div></div>`;
+// ---------------- 場佈時間軸：事前準備、前一天場佈、交大盃當天、結束場復 ----------------
+// 細流文字與物品分配都在場務管理修改；資料庫沒有細流時用第十三屆的內容。
+const tl = { flow: FLOW, items: null, cur: 'setup' };
+try { tl.cur = localStorage.getItem('jdb-venue-stage') || 'setup'; } catch (e) { /* 用預設 */ }
+const md = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()}`; };
+function itemHtml(x) {
+  const tags = [x.done ? `<span class="vtag ok">${icon('check')}完成 ${md(x.done)}</span>` : '',
+    x.coach && !x.done ? (x.rem2 ? `<span class="vtag ok">已跟教練確認 ${md(x.rem2)}</span>` : x.rem1 ? `<span class="vtag">已提醒教練 ${md(x.rem1)}</span>` : '<span class="vtag warn">待提醒教練</span>') : ''].join('');
+  return `<div class="vitem ${x.done ? 'done' : ''}"><div class="vit"><b>${esc(x.t)}</b>${tags}</div>
+    <div class="vimeta">${x.who ? `<span>${icon('user')}${esc(x.who)}</span>` : ''}${x.when ? `<span>${icon('clock')}${esc(x.when)}</span>` : ''}</div>
+    ${x.note ? `<div class="vinote">${esc(x.note).replace(/\n/g, '<br>')}</div>` : ''}</div>`;
+}
+function drawFlow() {
+  const cols = flowCols(tl.flow), byStage = {};
+  cols.forEach((c, i) => { (byStage[stageOfTitle(c.t, i)] = byStage[stageOfTitle(c.t, i)] || []).push(c.h); });
+  const items = (tl.items || []).filter(x => stagesOf(x).includes(tl.cur));
+  const k = STAGES.findIndex(s0 => s0[0] === tl.cur);
+  $('#flow').innerHTML = `<h2>場佈時間軸</h2>
+    <div class="vtl" role="tablist">${STAGES.map(([id, t, when], i) => `<button role="tab" aria-selected="${id === tl.cur}" class="${id === tl.cur ? 'on' : ''} ${i < k ? 'past' : ''}" data-stage="${id}"><i>${i + 1}</i><b>${t}</b><span>${when}</span></button>`).join('')}</div>
+    <div class="vstage ${items.length ? '' : 'noitems'}"><div class="vflow1">${(byStage[tl.cur] || []).join('') || '<p class="muted">沒有內容。</p>'}</div>
+      ${items.length ? `<div class="vitems"><h4>${icon('bag')}物品</h4>${items.map(itemHtml).join('')}</div>` : ''}</div>`;
+}
+drawFlow();
+const get = p => fetch(`${FIREBASE.databaseURL}/venue/${p}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+get('flow').then(v => { if (typeof v === 'string' && v.trim()) { tl.flow = v; drawFlow(); } });
+get('items').then(v => { if (v && typeof v === 'object') { tl.items = Object.values(v).sort((a, b) => (a.o || 0) - (b.o || 0)); drawFlow(); } });
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-stage]'); if (!b) return;
+  tl.cur = b.dataset.stage; try { localStorage.setItem('jdb-venue-stage', tl.cur); } catch (e) { /* 無法暫存 */ }
+  drawFlow();
+});
 
 // ---------------- 實拍照片（第十三屆場佈完成與比賽中） ----------------
 const PHOTOS = 16;
