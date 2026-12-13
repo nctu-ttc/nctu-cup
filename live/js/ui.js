@@ -32,6 +32,7 @@ const ICONS = {
   star: '<path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3 4.3 13.3l.8-4.1L2 6.3l4.2-.5z" fill="none" stroke-linejoin="round"/>',
   starOn: '<path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3 4.3 13.3l.8-4.1L2 6.3l4.2-.5z" stroke-linejoin="round"/>',
   check: '<path d="M3 8.5l3.2 3.2L13 4.8" fill="none"/>',
+  key: '<circle cx="5" cy="8" r="2.6" fill="none"/><path d="M7.6 8H14M12 8v2.4M10 8v1.6" fill="none"/>',
   lock: '<rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none"/>',
   edit: '<path d="M3 13l.6-3L10.8 2.8l2.4 2.4L6 12.4z" fill="none"/>',
   alert: '<path d="M8 2.2l6 10.8H2z" fill="none"/><path d="M8 6.5v3M8 11.3v.2" fill="none"/>',

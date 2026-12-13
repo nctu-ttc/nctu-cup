@@ -57,3 +57,11 @@
 .fbi .fbt { white-space: pre-wrap; margin: 4px 0 6px; }
 .fbi textarea { width: 100%; }
 .fbi label { display: inline-flex; align-items: center; gap: 4px; }
+/* 需要權限的連結：鎖頭、鑰匙 */
+.lnk .need { display: inline-flex; margin-left: 6px; color: var(--yellow-ink, #8a6500); vertical-align: -2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 4px; }
+.legend .icon { color: var(--yellow-ink, #8a6500); }
+.sys .panel.wide { grid-column: 1 / -1; }
+.sys .links.row2 { flex-direction: row; flex-wrap: wrap; }
+.sys .links.row2 .lnk { flex: 1 1 320px; }

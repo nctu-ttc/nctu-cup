@@ -41,7 +41,9 @@ au.onAuthStateChanged(auth, async user => {
 });
 
 const fmtDate = ts => { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
-const link = (title, url, qr) => `<div class="lnk"><div><b>${title}</b><code>${esc(url)}</code></div>
+/** 連結卡片；need：'admin' 要管理員登入（鎖頭）、'pass' 要裁判密碼（鑰匙） */
+const NEED = { admin: ['lock', '需管理員登入'], pass: ['key', '需裁判密碼'] };
+const link = (title, url, qr, need) => `<div class="lnk"><div><b>${title}${need ? `<span class="need" title="${NEED[need][1]}" aria-label="${NEED[need][1]}">${icon(NEED[need][0])}</span>` : ''}</b><code>${esc(url)}</code></div>
   <div class="row" style="gap:6px">${qr ? `<button class="btn ghost sm" data-qr="${esc(url)}">QR code</button>` : ''}<button class="btn ghost sm" data-copy="${esc(url)}" title="複製網址" aria-label="複製網址">${icon('copy')}</button><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">開啟</a></div></div>`;
 
 function render() {
@@ -60,10 +62,14 @@ function render() {
         ${st.until ? `<p>你的管理員權限到 ${fmtDate(st.until)} 為止。</p>` : ''}
         <div class="row" style="margin-top:12px"><label class="btn ghost">${icon('upload')}選擇圖片<input type="file" accept="image/*" hidden id="vf"></label>${cr.saved && cr.saved.logo ? `<button class="btn ghost" data-vshare title="LINE、臉書分享連結時顯示的圖">${icon('download')}分享縮圖</button>` : ''}</div></div></section>
 
+    <p class="legend small muted"><span>${icon('lock')}需管理員登入</span><span>${icon('key')}需裁判密碼</span><span>沒有圖示的公開</span></p>
     <div class="sys">
+      <div class="panel wide"><span class="when">開放報名到截止</span><h2>${icon('edit')}報名</h2>
+        <p style="margin:0 0 8px">參賽隊伍以 Google 帳號線上報名、回報匯款；管理員在報名管理看名額、候補遞補、繳費對帳，截止後匯出名單給抽籤系統。換屆時報名資料自動分開。</p>
+        <div class="links row2">${link('報名系統', base + 'reg/', true)}${link('報名管理', base + 'reg/admin.html', false, 'admin')}</div></div>
       <div class="panel"><span class="when">報名截止後到賽前</span><h2>${icon('bracket')}賽前準備</h2>
         <ul>
-          <li>上傳報名表單回應，整理各項目名單</li>
+          <li>匯入報名名單，整理各項目名單</li>
           <li>名單校正，統一校名寫法、檢查重複報名</li>
           <li>下載參賽名單 Word、重疊名單 Excel</li>
           <li>籤表規劃</li>
@@ -78,7 +84,7 @@ function render() {
           <li>交接：設定本屆幹部，幹部撰寫交接，查看歷屆交接</li>
         </ul>
         <p class="small muted">抽籤系統資料只存在使用中的電腦，換電腦前請先在系統內儲存專案檔。</p>
-        <div class="links">${link('抽籤系統', URLS.draw)}${link('文件', base + 'docs/')}${link('場佈地圖', base + 'venue/')}${link('場務管理', base + 'venue/manage.html')}${link('交接', base + 'handover/')}</div></div>
+        <div class="links">${link('抽籤系統', URLS.draw, false, 'admin')}${link('文件', base + 'docs/')}${link('場佈地圖', base + 'venue/')}${link('場務管理', base + 'venue/manage.html', false, 'admin')}${link('交接', base + 'handover/', false, 'admin')}</div></div>
 
       <div class="panel"><span class="when">比賽當日</span><h2>${icon('tables')}當日賽務系統</h2>
         <ul>
@@ -89,28 +95,28 @@ function render() {
           <li>裁判以手機記錄每局比分、回報未到</li>
           <li>大會核對後確認成績與排名</li>
           <li>包含球桌情形、決賽抽籤、可擔任裁判名單與次數</li>
-          <li>成績公告</li>
+          <li>成績公告，賽後成績鎖定</li>
           <li>即時賽程：賽程、時間表、即時桌況/廣播、成績公告</li>
           <li>線上點單：各隊聯絡人登入填寫，派桌時帶入排點</li>
         </ul>
         <p class="small muted">資料存在雲端資料庫，多台電腦與手機即時同步。大會台與簽到處需以管理員帳號登入；線上點單由各隊聯絡人信箱登入。</p>
-        <div class="links"><div class="lgrp">工作人員</div>${link('大會台', URLS.desk)}${link('裁判紀錄區', URLS.ref)}${link('簽到處', URLS.checkin)}${link('失物招領管理', base + 'lost/')}
+        <div class="links"><div class="lgrp">工作人員</div>${link('大會台', URLS.desk, false, 'admin')}${link('裁判紀錄區', URLS.ref, false, 'pass')}${link('簽到處', URLS.checkin, false, 'admin')}${link('失物招領管理', base + 'lost/', false, 'admin')}
           <div class="lgrp">給參賽者</div>${link('即時賽程', URLS.pub, true)}${link('線上點單', URLS.lineup, true)}</div></div>
     </div>
 
     <div class="panel"><h2>流程</h2><div class="flow">
-      <div><b>報名截止</b><span>下載表單回應</span></div>
+      <div><b>報名</b><span>報名系統線上報名、回報匯款，報名管理對帳與候補遞補，截止後匯出名單</span></div>
       <div><b>名單與抽籤</b><span>抽籤系統完成名單校正、規劃與抽籤</span></div>
-      <div><b>賽前資料</b><span>完成籤表、點單、時間表、參賽名單</span></div>
-      <div><b>比賽當日</b><span>當日賽務系統匯入資料後開始派桌</span></div>
-      <div><b>賽後</b><span>公布成績，更新猛將資料庫，總召提醒幹部寫交接</span></div>
+      <div><b>賽前準備</b><span>籤表、點單、時間表、參賽名單；文件列印；場務分配物品，場佈依場佈地圖</span></div>
+      <div><b>比賽當日</b><span>大會台匯入資料後派桌，裁判手機記分，即時賽程同步</span></div>
+      <div><b>賽後</b><span>公布成績並鎖定，更新猛將資料庫，總召提醒幹部寫交接；隔年三月封存換屆</span></div>
     </div></div>
 
     <div class="panel"><h2>相關資源</h2><div class="res">
+      <a href="https://drive.google.com/drive/folders/0B_KMKWo0zKnPVE1VeHpnc1ZBM1E?resourcekey=0-P_QbL-eiKH57OAcQ0aN30Q&amp;usp=sharing" target="_blank" rel="noopener"><b>歷屆交大盃雲端資料夾</b><span>請用女桌或交大盃信箱帳號開啟</span></a>
       <a href="${base}guide/"><b>系統功能總覽與注意事項</b><span>各頁面功能、當日流程與注意事項</span></a>
       <a href="https://docs.google.com/spreadsheets/d/1oXrar8-PJ2dkPQxfqPcpRjuZymbHljeCh486AXuX5Cc/edit?usp=sharing" target="_blank" rel="noopener"><b>猛將資料庫試算表</b><span>歷屆名次，請用交大盃信箱開啟編輯</span></a>
-      <a href="https://docs.google.com/presentation/d/1aShjDmIyPohnXjChnB2U_LsyDY85MJUb/edit?usp=sharing&amp;ouid=101657985704309911789&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener"><b>團體賽互咬計算簡報</b><span>預賽同勝場的名次算法，僅供內部參考</span></a>
-      <a href="https://forms.gle/2qHN331qs5mY14m78" target="_blank" rel="noopener"><b>問題回報與建議</b><span>系統問題或改進建議</span></a>
+      <a href="https://docs.google.com/presentation/d/1aShjDmIyPohnXjChnB2U_LsyDY85MJUb/edit?usp=sharing&amp;ouid=101657985704309911789&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener"><b>團體賽互咬計算簡報</b><span>預賽同勝場的名次算法</span></a>
       <a href="https://console.firebase.google.com/project/nctu-ttc/overview" target="_blank" rel="noopener"><b>Firebase 主控台</b><span>當日系統的資料庫與登入設定</span></a>
       <a href="https://github.com/zz12777/JDB_draw" target="_blank" rel="noopener"><b>程式碼</b><span>GitHub 上的抽籤系統與當日系統</span></a>
     </div></div>
