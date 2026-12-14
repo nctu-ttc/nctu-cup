@@ -180,7 +180,7 @@ function stayHtml() {
 function info() {
   const x = data.info || INFO_DEFAULT;
   if (data.info === null) return shell('<section class="ssec"><p class="muted">讀取中。</p></section>');
-  shell(`<section class="ssec"><div class="shead"><h2>交通與住宿</h2></div>
+  shell(`<section class="ssec"><div class="shead"><h2>交通</h2></div>
     <div class="sinfo"><iframe class="smap" title="地圖" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(x.map || x.addr || '')}&output=embed"></iframe>
       <div class="sinfot"><h3>${esc(x.name || '')}</h3><p class="saddr">${icon('pin')}${esc(x.addr || '')}</p>
         <a class="sbtn2" href="${esc(x.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.map || x.addr || '')}`)}" target="_blank" rel="noopener">${icon('map')}Google 地圖</a>
