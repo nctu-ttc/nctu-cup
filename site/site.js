@@ -56,8 +56,10 @@ function shell(inner) {
   if (inner !== undefined) $('#main').innerHTML = inner;
 }
 
+/** 列表縮圖一張一張讀（資料庫不開放整批下載），讀到再畫一次 */
 function card(x) {
   const k = firstImg(x.b), src = k && data.thumb[k];
+  if (k && !(k in data.thumb) && page !== 'records') { data.thumb[k] = ''; get(`newsthumb/${k}`).then(v => { if (v) { data.thumb[k] = v; draw(); } }); }
   return `<a class="ncard" href="${base}news/?id=${encodeURIComponent(x.id)}">${src ? `<img src="${src}" alt="" loading="lazy">` : ''}<div><div class="nmeta"><span class="ncat">${esc(x.c || '公告')}</span>${fmtD(x.d)}</div><h3>${esc(x.t)}</h3><p>${esc(plain(x.b, 70))}</p></div></a>`;
 }
 
@@ -207,10 +209,10 @@ const need = {
   news: page !== 'faq' && page !== 'info', thumb: page === 'home' || page === 'news', meta: page === 'home',
   reg: page === 'home' || page === 'faq', info: page === 'info',
 };
-Promise.all([need.news ? get('news') : null, need.thumb ? get('newsthumb') : null, get('history'), need.meta ? get(`${ROOT}/pub/meta`) : null,
+Promise.all([need.news ? get('news') : null, null, get('history'), need.meta ? get(`${ROOT}/pub/meta`) : null,
   need.reg ? get(`reg/${REG_ROOT}/settings`) : null, page === 'home' ? get(`site/show/${REG_ROOT}`) : null, need.info ? get('site/info') : null, need.info ? get('site/stay') : null]).then(([n, th, h, meta, reg, show, inf, stay]) => {
   data.stay = stay || {};
-  data.news = n || {}; data.thumb = th || {}; data.hist = mergeHistory(h);
+  data.news = n || {}; data.hist = mergeHistory(h);
   data.meta = parse(meta); data.reg = { ...defaultSettings(), ...parse(reg) }; data.show = show || {}; data.info = inf || INFO_DEFAULT;
   draw();
 });

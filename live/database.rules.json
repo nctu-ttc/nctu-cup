@@ -877,31 +877,35 @@
       }
     },
     "newsimg": {
-      ".read": true,
+      ".read": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
       "$k": {
+        ".read": true,
         ".write": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
         ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length < 800000"
       }
     },
     "newsthumb": {
-      ".read": true,
+      ".read": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
       "$k": {
+        ".read": true,
         ".write": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
         ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length < 150000"
       }
     },
     "awardimg": {
-      ".read": true,
+      ".read": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
       "$ed": {
         ".write": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
         "$ev": {
+          ".read": true,
           ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length < 800000"
         }
       }
     },
     "awardthumb": {
-      ".read": true,
+      ".read": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
       "$ed": {
+        ".read": true,
         ".write": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
         "$ev": {
           ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length < 150000"
