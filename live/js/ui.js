@@ -248,10 +248,11 @@ export function sysNav(cur, root, blank = false) {
 }
 /** 標題列。opt.nav：要顯示切換系統時填目前系統；links：本頁專用連結；opt.account：登出按鈕 */
 /** 頁首連結的圖示，和「問題與建議回報」按鈕一致 */
-const LINK_ICON = { 即時賽程: 'bracket', 線上點單: 'clipboard' };
+const LINK_ICON = { 賽程: 'bracket', 即時賽程: 'bracket', 線上點單: 'clipboard' };
 export function header(state, role, links = [], opt = {}) {
   const group = list => (list.length ? `<div class="top-group">${list.join('')}</div>` : '');
-  return `<img src="img/logo.png" alt="" data-brand><div><h1>${esc(state.title || '交大盃')}</h1><div class="sub">${esc(state.edition || '')}${role ? `　${role}` : ''}</div></div>
+  const logo = '<img src="img/logo.png" alt="" data-brand>';
+  return `${opt.home ? `<a class="tlogo" href="${opt.home}" aria-label="交大盃官網" title="交大盃官網">${logo}</a>` : logo}<div><h1>${esc(state.title || '交大盃')}</h1><div class="sub">${esc(state.edition || '')}${role ? `　${role}` : ''}</div></div>
     <span class="spacer"></span><div class="top-actions">${opt.nav ? sysNav(opt.nav, '../', opt.newTab) : ''}${group([...(opt.extra ? [opt.extra] : []), ...links.map(l => `<a href="${l[1]}${location.search}"${opt.newTab ? ' target="_blank" rel="noopener"' : ''}${opt.keep ? ' data-keep' : ''}>${LINK_ICON[l[0]] ? icon(LINK_ICON[l[0]]) : ''}${l[0]}</a>`)])}${group(opt.account ? [opt.account] : [])}</div>`;
 }
 export { EVENT_FULL };

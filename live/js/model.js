@@ -16,7 +16,9 @@ export const POINTS = [{ dbl: false }, { dbl: false }, { dbl: true }, { dbl: fal
 export function emptyState() {
   const n = Number(ROOT.slice(1)) || 13, ed = `第${toCn(n)}屆`;
   return { v: 1, title: '交大盃', edition: ed, tables: 24, events: [], m: {}, notice: '',
-    annTitle: `${ed}TIBHAR交大盃成績公告`, dates: n === 13 ? ['2026-12-05', '2026-12-06'] : [], podium: {} };
+    annTitle: `${ed}TIBHAR交大盃成績公告`, dates: n === 13 ? ['2026-12-05', '2026-12-06'] : [], podium: {},
+    // open：籤表、時間表、秩序冊是否公開給參賽者看；第十三屆以前沒有這個設定，一律公開
+    open: n <= 13 };
 }
 
 /** 成績公告的項目順序與名稱 */

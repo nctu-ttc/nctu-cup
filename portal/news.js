@@ -65,8 +65,11 @@ async function addImg(file) {
     c.getContext('2d').drawImage(bmp, 0, 0, w, h); url = c.toDataURL('image/jpeg', q); if (url.length < 600000) break;
   }
   if (url.length >= 800000) throw new Error('圖片太大');
+  // 列表用的小縮圖另存，官網列表就不用載入原圖
+  const tw = Math.min(360, bmp.width), tc = document.createElement('canvas'); tc.width = tw; tc.height = Math.round(bmp.height * tw / bmp.width);
+  tc.getContext('2d').drawImage(bmp, 0, 0, tc.width, tc.height);
   const k = `n${Date.now().toString(36)}`;
-  await once(() => db.set(db.ref(database, `newsimg/${k}`), url));
+  await once(() => db.update(db.ref(database), { [`newsimg/${k}`]: url, [`newsthumb/${k}`]: tc.toDataURL('image/jpeg', 0.7) }));
   st.img[k] = url;
   const ta = $('#ntext'), v = ta.value, i = ta.selectionStart ?? v.length;
   const line = `${i > 0 && v[i - 1] !== '\n' ? '\n' : ''}{{img:${k}}}\n`;

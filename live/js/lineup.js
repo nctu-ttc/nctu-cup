@@ -47,7 +47,7 @@ function render() {
 }
 function render0() {
   const s = getState();
-  $('#top').innerHTML = header(s, '線上點單', [['即時賽程', './']], { extra: fbButton() + contactButton(), account: me.email ? `<a href="#" data-out title="${esc(me.email)}">登出</a>` : '' });
+  $('#top').innerHTML = header(s, '線上點單', [['賽程', './']], { extra: fbButton() + contactButton(), account: me.email ? `<a href="#" data-out title="${esc(me.email)}">登出</a>` : '' });
   const main = $('#main');
   if (!me.ready) { main.innerHTML = '<div class="panel"><p class="muted">連線中。</p></div>'; return; }
   if (!me.email) {

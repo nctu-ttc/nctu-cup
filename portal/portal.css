@@ -88,3 +88,10 @@
   .ngrid2 .wide { grid-column: 1 / -1; }
   .hgrid2 { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 頒獎照片 */
+.awgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.awc { border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 6px; }
+.awc img, .awnone { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; }
+.awnone { display: flex; align-items: center; justify-content: center; background: #f2f4f8; color: #b6bfcd; }
+.awnone .icon { width: 28px; height: 28px; }

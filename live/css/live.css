@@ -870,3 +870,16 @@ mark.tbhl { background: var(--yellow); color: var(--ink); font-weight: 700; padd
   .top.hasburger.mopen .tbtn .lshort { display: none !important; }
   .top.hasburger.mopen .top-actions a, .top.hasburger.mopen .tbtn { padding: 8px 10px; font-size: 14px; }
 }
+
+/* 公開賽程 */
+.pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: #eef1f6; color: var(--muted, #667); }
+.pill.ok { background: var(--blue); color: #fff; }
+.pubchk { list-style: none; padding: 0; margin: 8px 0; line-height: 2; }
+.pubchk li { display: flex; align-items: center; gap: 6px; }
+.pubchk li.no { color: var(--red); }
+.pubchk .icon { width: 16px; height: 16px; }
+.top a.tlogo { display: flex; flex: none; border: 0; padding: 0; border-radius: 50%; }
+.top a.tlogo:hover { background: none; opacity: .85; }
+.livebadge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: var(--yellow); color: #14233b; font-size: 12px; font-weight: 700; line-height: 1.6; vertical-align: 1px; }
+.annmore { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 12px; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; color: var(--blue); font-weight: 700; text-decoration: none; }
+.annmore .icon { width: 18px; height: 18px; }

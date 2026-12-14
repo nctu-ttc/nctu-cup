@@ -45,7 +45,7 @@ function render() {
   const s = getState();
   D = derive(withOnline(s));
   paperSet = paperTeams(s);
-  $('#top').innerHTML = header(s, '大會台', [['即時賽程', './'], ['裁判紀錄區', 'ref.html'], ['簽到處', 'checkin.html']], { nav: 'desk', newTab: true, account: auth.cloud && auth.user ? `<a href="#" data-signout title="${esc(auth.user)}">登出</a>` : '' });
+  $('#top').innerHTML = header(s, '大會台', [['賽程', './'], ['裁判紀錄區', 'ref.html'], ['簽到處', 'checkin.html']], { nav: 'desk', newTab: true, account: auth.cloud && auth.user ? `<a href="#" data-signout title="${esc(auth.user)}">登出</a>` : '' });
   if (auth.cloud && !auth.isAdmin) { $('#tabs').innerHTML = ''; $('#main').innerHTML = viewLogin(); return; }
   const hands = D ? handovers(s) : [];
   // 新的裁判更換：在任何分頁都跳出提醒
@@ -754,6 +754,18 @@ function drawModal() {
       <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-rnote-ok>${icon('check')}儲存</button></div></div></div>`;
     return;
   }
+  if (modal.kind === 'pubopen') {
+    const s = getState(), impN = EVENT_ORDER.filter(ev => s.events.some(x => x.name === ev)).length;
+    const chk = [[`籤表 ${impN}/${EVENT_ORDER.length} 項`, impN === EVENT_ORDER.length], ['參賽名單', !!s.rosterFile], ['賽程時間表', !!s.sched]];
+    host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(440px,100%)"><h2>公開賽程？</h2>
+      <p>公開後參賽者就能在賽程頁看到籤表、時間表與秩序冊。請先確認：</p>
+      <ul class="pubchk">${chk.map(([t, ok]) => `<li class="${ok ? 'ok' : 'no'}">${icon(ok ? 'check' : 'close')}${t}${ok ? '' : '　尚未匯入'}</li>`).join('')}
+        <li>${icon('check')}籤表、校名與時間都已核對無誤</li></ul>
+      <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="pubsure">已確認</label>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn" data-pubopen-ok disabled>公開</button></div></div></div>`;
+    host.querySelector('#pubsure').addEventListener('change', ev => { host.querySelector('[data-pubopen-ok]').disabled = !ev.target.checked; });
+    return;
+  }
   if (modal.kind === 'aclwipe') {
     host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(420px,100%)"><h2>清除線上點單權限</h2>
       <p>所有隊伍的聯絡人信箱、共同編輯與線上送出的點單都會刪除，且無法復原。已寫進排點的點單不受影響。</p>
@@ -1447,6 +1459,13 @@ function connPanel() {
   if (!onlineOpen) return `<div class="panel">${head}</div>`;
   return `<div class="panel">${head}<div class="orgcols" style="margin-top:10px">${by.map(([r, l]) => `<div><h3>${ROLE_NAME[r]} ${l.length}</h3><table class="list"><tbody>${l.sort((a, b) => String(a.t).localeCompare(String(b.t), undefined, { numeric: true }) || String(a.n).localeCompare(String(b.n), 'zh-Hant')).map(x => `<tr><td>${esc(x.n || '未填姓名')}</td><td class="small muted" style="text-align:right">${x.t ? `第 ${esc(x.t)} 桌　` : ''}${fmtTime(x.ts)}</td></tr>`).join('') || '<tr><td class="muted small">無</td></tr>'}</tbody></table></div>`).join('')}</div></div>`;
 }
+const confirmOff = t => { if (t.dataset.sure) return true; t.dataset.sure = 1; t.textContent = '再按一次取消公開'; return false; };
+/** 公開賽程：籤表、名單、時間表都確認後才給參賽者看 */
+function openPanel(s, impN) {
+  return `<div class="panel"><div class="row"><h2 style="margin:0">公開賽程</h2>
+    <span class="pill ${s.open ? 'ok' : ''}">${s.open ? '已公開' : '未公開'}</span><span class="spacer"></span>
+    ${s.open ? '<button class="btn ghost sm" data-pubopen="0">取消公開</button>' : `<button class="btn sm" data-pubopen="1" ${impN ? '' : 'disabled'}>${icon('check')}公開</button>`}</div></div>`;
+}
 function viewSetup(s) {
   const fileOf = ev => (s.events.find(x => x.name === ev) || {}).file || '';
   const atOf = ev => (s.events.find(x => x.name === ev) || {}).at;
@@ -1462,6 +1481,7 @@ function viewSetup(s) {
       ${impShow ? `<table class="list"><thead><tr><th>項目</th><th>匯入時間</th><th></th></tr></thead><tbody>
       ${EVENT_ORDER.map(ev => { const e = D.events.find(x => x.name === ev); return `<tr><td><b>${ev}</b></td><td class="small">${e ? impAt(atOf(ev), fileOf(ev)) || '已匯入' : '<span class="muted">尚未匯入</span>'}</td>
         <td><label class="btn ghost sm">${icon('upload')}選擇檔案<input type="file" accept=".xlsx" hidden data-imp="${ev}"></label></td></tr>`; }).join('')}</tbody></table>` : ''}</div>
+    ${openPanel(s, impN)}
     <div class="panel"><h2>匯入參賽名單（Word 檔）</h2>
       <div class="row"><label class="btn ghost sm">${icon('upload')}選擇參賽名單<input type="file" accept=".docx" hidden data-roster></label>
       <span class="small">${impAt(s.rosterAt, s.rosterFile)}</span></div>
@@ -2046,6 +2066,9 @@ document.addEventListener('click', async ev => {
     a.download = `交大盃當日備份_${fmtTime(Date.now()).replace(':', '')}.json`; a.click();
   } else if ('demo' in d) { if (!getState().events.length || t.dataset.sure) { replaceState(demoState()); tab = 'ctrl'; render(); toast('已載入示範資料'); } else { t.dataset.sure = 1; t.textContent = '再按一次以覆蓋現有資料'; } }
   else if ('reset' in d) { modal = { kind: 'reset' }; drawModal(); }
+  else if (d.pubopen === '1') { modal = { kind: 'pubopen' }; drawModal(); }
+  else if (d.pubopen === '0') { if (confirmOff(t)) { update(s => { s.open = false; }); toast('已取消公開'); } }
+  else if ('pubopenOk' in d) { modal = null; drawModal(); update(s => { s.open = true; }); toast('已公開賽程'); }
   else if ('resetOk' in d) {
     // 彩排後回到賽前：只清比賽過程產生的紀錄，設定與匯入的資料都保留
     const st0 = getState(), n = st0.notices || {};

@@ -5,6 +5,7 @@ import { esc, icon, toast, sysNav } from '../live/js/ui.js';
 import { refreshBrand } from '../live/js/brand.js';
 import { mergeHistory } from '../live/js/history.js';
 import { newsInit, newsPanel, newsClick, newsToggle, newsInput, newsFile } from './news.js';
+import { awardsInit, awardsPanel, awardsClick, awardsToggle, awardsChange } from './awards.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = s => document.querySelector(s);
@@ -103,23 +104,24 @@ function render() {
           <li>大會核對後確認成績與排名</li>
           <li>包含球桌情形、決賽抽籤、可擔任裁判名單與次數</li>
           <li>成績公告，賽後成績鎖定</li>
-          <li>即時賽程：賽程、時間表、即時桌況/廣播、成績公告</li>
+          <li>賽程：大會台按公開後參賽者才看得到籤表、時間表、秩序冊；比賽當天即時桌況/廣播、成績公告</li>
           <li>線上點單：各隊聯絡人登入填寫，派桌時帶入排點</li>
         </ul>
         <p class="small muted">資料存在雲端資料庫，多台電腦與手機即時同步。大會台與簽到處需以管理員帳號登入；線上點單由各隊聯絡人信箱登入。</p>
         <div class="links"><div class="lgrp">工作人員</div>${link('大會台', URLS.desk, false, 'admin')}${link('裁判紀錄區', URLS.ref, false, 'pass')}${link('簽到處', URLS.checkin, false, 'admin')}${link('失物招領管理', base + 'lost/', false, 'admin')}
-          <div class="lgrp">給參賽者</div>${link('即時賽程', URLS.pub, true)}${link('線上點單', URLS.lineup, true)}</div></div>
+          <div class="lgrp">給參賽者</div>${link('賽程', URLS.pub, true)}${link('線上點單', URLS.lineup, true)}</div></div>
     </div>
 
     <div class="panel"><h2>流程</h2><div class="flow">
       <div><b>報名</b><span>報名系統線上報名、回報匯款，報名管理對帳與候補遞補，截止後匯出名單</span></div>
       <div><b>名單與抽籤</b><span>抽籤系統完成名單校正、規劃與抽籤</span></div>
       <div><b>賽前準備</b><span>籤表、點單、時間表、參賽名單；文件列印；場務分配物品，場佈依場佈地圖</span></div>
-      <div><b>比賽當日</b><span>大會台匯入資料後派桌，裁判手機記分，即時賽程同步</span></div>
+      <div><b>比賽當日</b><span>大會台匯入資料後派桌，裁判手機記分，賽程頁即時同步</span></div>
       <div><b>賽後</b><span>公布成績並鎖定，更新猛將資料庫，總召提醒幹部寫交接；隔年三月封存換屆</span></div>
     </div></div>
 
     <div class="panel"><h2>相關資源</h2><div class="res">
+      <a href="${base}" target="_blank" rel="noopener"><b>交大盃官網</b><span>最新消息、報名、賽程、歷屆紀錄</span></a>
       <a href="https://drive.google.com/drive/folders/0B_KMKWo0zKnPVE1VeHpnc1ZBM1E?resourcekey=0-P_QbL-eiKH57OAcQ0aN30Q&amp;usp=sharing" target="_blank" rel="noopener"><b>歷屆交大盃雲端資料夾</b><span>請用女桌或交大盃信箱帳號開啟</span></a>
       <a href="${base}guide/"><b>系統功能總覽與注意事項</b><span>各頁面功能、當日流程與注意事項</span></a>
       <a href="https://docs.google.com/spreadsheets/d/1oXrar8-PJ2dkPQxfqPcpRjuZymbHljeCh486AXuX5Cc/edit?usp=sharing" target="_blank" rel="noopener"><b>猛將資料庫試算表</b><span>歷屆名次，請用女桌或交大盃信箱開啟編輯</span></a>
@@ -128,7 +130,7 @@ function render() {
       <a href="https://github.com/zz12777/JDB_draw" target="_blank" rel="noopener"><b>程式碼</b><span>GitHub 上的抽籤系統與當日系統</span></a>
     </div></div>
 
-    ${newsPanel()}${msgPanel()}${contactPanel()}
+    ${newsPanel()}${awardsPanel()}${msgPanel()}${contactPanel()}
     ${st.base ? adminPanel() + archPanel() : ''}`;
 }
 
@@ -138,7 +140,7 @@ function askDel(title, text) {
   return new Promise(res => {
     const h = document.createElement('div');
     h.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(440px,100%)"><h2>${esc(title)}</h2>
-      <p style="white-space:pre-wrap;background:#f4f6fa;border-radius:6px;padding:8px 10px;margin:8px 0">${esc(text)}</p>
+      ${text ? `<p style="white-space:pre-wrap;background:#f4f6fa;border-radius:6px;padding:8px 10px;margin:8px 0">${esc(text)}</p>` : ''}
       <p class="small" style="color:var(--red);margin:0 0 12px">刪除後無法復原。</p>
       <div class="row"><span class="spacer"></span><button class="btn ghost" data-dno>取消</button><button class="btn danger-solid" data-dyes>${icon('trash')}刪除</button></div></div></div>`;
     document.body.appendChild(h);
@@ -189,7 +191,7 @@ async function saveFb(id) {
   msg.meta[id] = { pub, ...(r ? { r } : {}) };
   try {
     await once(() => db.update(db.ref(database), { [`fbmeta/${id}`]: msg.meta[id], [`fbpub/${id}`]: pub ? { t: x.t, ts: x.ts, ...(r ? { r } : {}) } : null }));
-    toast(pub ? '已存，即時賽程看得到' : '已存');
+    toast(pub ? '已存，賽程頁看得到' : '已存');
   } catch (err) { toast(/permission/i.test(err.message) ? '儲存失敗：資料庫規則尚未更新' : `儲存失敗：${err.message}`); }
 }
 
@@ -217,6 +219,7 @@ const CLEAR = ['sign', 'checkin', 'teamacl', 'myteams', 'refauth', 'reftry', 'on
 const arch = { open: false, lock: null, busy: false, step: '' };
 const edName = n => `第${toCn(n)}屆`;
 newsInit({ db, database, once, render, toast, icon, esc, askDel, base, mergeHistory, edName });
+awardsInit({ db, database, once, render, toast, icon, esc, askDel, mergeHistory });
 async function loadLock() {
   const v = await once(() => db.get(db.ref(database, `${ROOT}/lock`)).then(x => x.val()).catch(() => null));
   arch.lock = v === true; render();
@@ -232,7 +235,7 @@ function archPanel() {
       <li>下載${edName(n)}完整備份到電腦</li>
       <li>文件頁的設定帶到${edName(n + 1)}</li>
       <li>清除裁判簽名、報到紀錄、線上點單信箱、裁判登入紀錄、場務負責人與勾選</li>
-      <li>即時賽程、大會台、線上點單換成${edName(n + 1)}</li></ol>
+      <li>賽程、大會台、線上點單換成${edName(n + 1)}</li></ol>
     <div class="row"><button class="btn danger-solid" data-arch ${arch.lock && !arch.busy ? '' : 'disabled'}>${icon('lock')}封存${edName(n)}</button>
       <span class="small muted">建議賽後隔年三月進行</span></div>
     ${arch.lock ? '' : `<p class="small" style="color:var(--red);margin:8px 0 0">大會台「成績鎖定」後才能封存。</p>`}
@@ -353,6 +356,7 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('change', async ev => {
   if (await newsFile(ev.target)) return;
+  if (await awardsChange(ev.target)) return;
   if (ev.target.dataset && (ev.target.dataset.fbpub || ev.target.dataset.fbr)) { saveFb(ev.target.dataset.fbpub || ev.target.dataset.fbr); return; }
   if (ev.target.dataset && ev.target.dataset.nick) {
     try { await db.update(db.ref(database, `admins/${ev.target.dataset.nick}`), { name: ev.target.value.trim().slice(0, 30) }); toast('已更新暱稱'); } catch (err) { toast(`更新失敗：${err.message}`); }
@@ -382,18 +386,19 @@ function showQr(url) {
   if (!window.qrcode) { toast('QR code 元件載入失敗，請重新整理'); return; }
   const png = qrCanvas(url, 1024).toDataURL('image/png');
   host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(420px,100%);text-align:center">
-    <div class="row"><h2>即時賽程 QR code</h2><span class="spacer"></span><button class="btn ghost sm" data-qrclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
+    <div class="row"><h2>賽程 QR code</h2><span class="spacer"></span><button class="btn ghost sm" data-qrclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
     <img src="${png}" alt="" style="width:260px;height:260px;margin:12px auto 6px;display:block">
     <p class="small muted" style="word-break:break-all">${esc(url)}</p>
-    <a class="btn" href="${png}" download="交大盃即時賽程QRcode.png">${icon('download')}下載圖片</a></div></div>`;
+    <a class="btn" href="${png}" download="交大盃賽程QRcode.png">${icon('download')}下載圖片</a></div></div>`;
 }
 
 document.addEventListener('click', async ev => {
-  const po = ev.target.closest('[data-popen]'); if (po) { const k = po.dataset.popen; msg[k] = !msg[k]; if (k === 'newsOpen') newsToggle(msg[k]); render(); return; }
+  const po = ev.target.closest('[data-popen]'); if (po) { const k = po.dataset.popen; msg[k] = !msg[k]; if (k === 'newsOpen') newsToggle(msg[k]); if (k === 'awOpen') awardsToggle(msg[k]); render(); return; }
   const t = ev.target.closest('button, a[data-signout]');
   if (!t) return;
   const d = t.dataset;
   if (await newsClick(t)) return;
+  if (await awardsClick(t)) return;
   if ('arch' in d) { runArch(); return; }
   if (d.qr) { showQr(d.qr); return; }
   if (d.fbdel) {

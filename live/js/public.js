@@ -2,7 +2,7 @@
 import { derive, sideText, EVENT_FULL, EVENT_ORDER, fmtTime, POINTS, gameWinner, ANN_ORDER, ANN_NAME, dayLabel } from './model.js';
 import { slotOf } from './timetable.js';
 import { toCn } from '../../js/util.js';
-import { getState, subscribe, auth, onAuth, loadHistory } from './store.js';
+import { getState, subscribe, auth, onAuth } from './store.js';
 import { esc, $, chip, board, header, names, lineName, icon, STATUS_TEXT, groupTables, callList, whenFree, defaultEv, tieRulesHtml, tieExplainHtml } from './ui.js';
 import { bracketSvg } from './tree.js';
 import { timetableHtml } from './ttview.js';
@@ -10,10 +10,9 @@ import { timetableHtml } from './ttview.js';
 // 項目順序跟大會台一樣
 const PILL_ORDER = ['男單', '女單', '男雙', '女雙', '男團', '女團', '社團'];
 const byPill = list => list.slice().sort((a, b) => PILL_ORDER.indexOf(a.name) - PILL_ORDER.indexOf(b.name));
-import { mergeHistory } from './history.js';
 import { BOOK, bookHtml } from './book.js';
 import { fbButton } from './feedback.js';
-import { VIEW_ED, ARCHIVED } from './config.js';
+import { VIEW_ED } from './config.js';
 import { mountContact, contactButton } from './contact.js';
 mountContact();
 // 失物招領：頁首按鈕打開失物清單
@@ -26,24 +25,30 @@ let D = null;
 const TABS = [['sched', '賽程'], ['time', '時間表'], ['live', '桌況/廣播'], ['ann', '成績公告'], ['book', '秩序冊']];
 const TAB_ICON = { book: 'book', sched: 'bracket', time: 'clock', ann: 'trophy', live: 'tables', hist: 'medal' };
 
+/** 比賽日期當天顯示「進行中」 */
+const liveNow = s => { if (VIEW_ED) return false; const d = new Date(), t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return (s.dates || []).includes(t); };
 function render() {
-  const s = held(getState());
+  const s0 = held(getState());
+  // 大會台按「公開」之前，籤表、時間表、秩序冊都不顯示
+  const hide = !s0.open;
+  const s = hide ? { ...s0, events: [], sched: null } : s0;
   // 決賽籤號要等大會台按「確定並公開」才顯示
   D = derive({ ...s, events: (s.events || []).map(e => (e.finalPub ? e : { ...e, finalPos: {} })) });
   // 標題帶屆數，搜尋「交大盃第十三屆賽程」比較容易找到
-  document.title = `${s.edition || ''}交大盃${VIEW_ED ? '賽程' : '即時賽程'}與成績 | 交大盃全國大專院校桌球錦標賽`;
-  $('#top').innerHTML = header(s, VIEW_ED ? '賽程紀錄' : '即時賽程', VIEW_ED ? [] : [['線上點單', 'lineup.html']], { extra: lostButton() + fbButton() + contactButton(), keep: true });
+  document.title = `${s.edition || ''}交大盃賽程與成績 | 交大盃全國大專院校桌球錦標賽`;
+  $('#top').innerHTML = header(s, VIEW_ED ? '賽程紀錄' : `賽程${liveNow(s) ? '<span class="livebadge">進行中</span>' : ''}`, VIEW_ED ? [] : [['線上點單', 'lineup.html']], { extra: lostButton() + fbButton() + contactButton(), keep: true, home: '../' });
   if (tab === 'time' && !s.sched) tab = 'sched';
   $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'time' || s.sched).map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(TAB_ICON[k])}<span>${t}</span></button>`).join('');
   // 還沒自己選項目時跟著預設走（第二天男團打完自動換社團）
   if (!evPicked || !curEv || !D.events.some(e => e.name === curEv)) curEv = D.events[0] ? defaultEv(s, D, byPill(D.events)) : null;
   // 搜尋框只建立一次，之後只更新下方內容（重畫輸入框會打斷注音等輸入法）
-  if (!$('#q')) $('#main').innerHTML = `${VIEW_ED ? `<div class="edbar">${icon('book')}<span>第${toCn(VIEW_ED)}屆賽程紀錄</span><span class="spacer"></span><a href="../">交大盃官網</a><a href="./">本屆即時賽程</a></div>` : ''}<label class="sbox">${icon('search')}<input id="q" class="search" type="search" placeholder="學校、隊名或姓名"></label><div style="height:12px"></div><div id="content"></div>`;
+  if (!$('#q')) $('#main').innerHTML = `${VIEW_ED ? `<div class="edbar">${icon('book')}<span>第${toCn(VIEW_ED)}屆賽程紀錄</span><span class="spacer"></span><a href="../">交大盃官網</a><a href="./">本屆賽程</a></div>` : ''}<label class="sbox">${icon('search')}<input id="q" class="search" type="search" placeholder="學校、隊名或姓名"></label><div style="height:12px"></div><div id="content"></div>`;
   if ($('#q').value !== q && !composing) $('#q').value = q;
   // 搜尋只在賽程、成績公告、桌況出現，各自只找當頁的內容
   $('.sbox').style.display = tab === 'time' || tab === 'book' ? 'none' : '';
   // 秩序冊：整頁顯示每一頁的圖片，資料更新時不重畫
   $('#main').classList.toggle('bookmode', tab === 'book');
+  if (tab === 'book' && hide) { $('#main').classList.remove('bookmode'); $('#content').innerHTML = `<div class="panel"><p class="muted">${auth.loaded ? '賽程尚未公布。' : '讀取中。'}</p></div>`; drawDetail(); drawNotes(); return; }
   if (tab === 'book') { if (!$('.bkpages')) { $('#content').innerHTML = bookHtml(false); watchBook(); } drawDetail(); drawNotes(); return; }
   $('#q').placeholder = '學校、隊名或姓名';
   const key = tab === 'time' ? '' : q.trim();
@@ -123,19 +128,7 @@ function viewLive(s, key) {
 /** 賽程時間表：每天一張表，列是時段、欄是項目 */
 const viewTime = s => timetableHtml(s, { flat: true });
 
-/** 成績公告：大會公布前只列出空格 */
-/**
- * 成績公告：本屆（大會台公布的名次）與歷屆名次合在一起，上方用年份切換。
- * 本屆沒公布任何項目時，仍顯示空的公告表並註明「成績尚未公布」。
- */
-let savedHist = null, histLoading = false;
-function pastYears(s) {
-  if (savedHist === null && !histLoading) {
-    histLoading = true;
-    loadHistory().then(h => { savedHist = h; }).catch(() => { savedHist = {}; }).finally(() => { histLoading = false; render(); });
-  }
-  return mergeHistory(savedHist, null).filter(y => y.edition !== s.edition);
-}
+/** 成績公告：只放本屆（大會台公布的名次），歷屆名次在官網的歷屆紀錄 */
 function viewAnn(s, key) {
   const mark = v => (key && v && v.includes(key) ? esc(v).split(esc(key)).join(`<mark>${esc(key)}</mark>`) : esc(v || ''));
   const line = (l, v) => `<div class="al"><span class="ak">${l}：</span><span>${mark(v)}</span></div>`;
@@ -147,21 +140,7 @@ function viewAnn(s, key) {
   const curList = ANN_ORDER.map(ev => [ev, key ? rows(ev).filter(([, v]) => v && v.includes(key)) : rows(ev)]).filter(([, r]) => r.length);
   const current = () => `<div class="panel ann"><h2>${esc(s.annTitle || '成績公告')}</h2>
     ${!any && !key ? '<p class="muted" style="text-align:center;margin:4px 0 12px">成績尚未公布</p>' : ''}${curList.length ? grid(curList) : '<p class="muted small" style="text-align:center">查無相關成績。</p>'}</div>`;
-  // 歷屆
-  const past = pastYears(s);
-  const pastPanel = y => {
-    const evs = ANN_ORDER.map(ev => [ev, (y.p[ev] || []).filter(([, v]) => !key || v.includes(key))]).filter(([, r]) => r.length);
-    const ed = ARCHIVED.find(n => `第${toCn(n)}屆` === y.edition);
-    return evs.length ? `<div class="panel ann"><div class="row"><h2 style="margin:0">${y.year} ${esc(y.edition)}</h2><span class="spacer"></span>${ed ? `<a class="btn ghost sm" href="./?ed=${ed}">${icon('bracket')}當年賽程</a>` : ''}</div><div style="height:10px"></div>${grid(evs)}</div>` : '';
-  };
-  if (key) {
-    const out = (curList.length ? current() : '') + past.map(pastPanel).join('');
-    return out || '<div class="panel"><p class="muted small" style="text-align:center">查無相關成績。</p></div>';
-  }
-  const thisYear = Number(String((s.dates || [])[0] || '').slice(0, 4)) || new Date().getFullYear();
-  const sel = past.find(y => y.year === hy);
-  return `<div class="pills annyears" style="margin-bottom:12px"><button class="${sel ? '' : 'on'}" data-hy="cur">${thisYear} 本屆</button>${past.map(y => `<button class="${y === sel ? 'on' : ''}" data-hy="${y.year}">${y.year}</button>`).join('')}</div>
-    ${sel ? pastPanel(sel) : current()}`;
+  return `${current()}<a class="annmore" href="../records/">${icon('trophy')}歷屆紀錄${icon('chevright')}</a>`;
 }
 
 const shown = m => m.status !== 'wait' && m.status !== 'ready';
