@@ -8,7 +8,7 @@ import { mergeHistory, histKey } from '../live/js/history.js';
 import { toCn } from '../js/util.js';
 import { defaultSettings } from '../reg/js/model.js';
 import { mdHtml, esc, plain, firstImg } from './md.js';
-import { CATS, FB_URL, FB_ICON, resultsHtml, edNum, awardPath, INFO_DEFAULT, stageOf } from './site-data.js';
+import { CATS, FB_URL, FB_ICON, resultsHtml, edNum, awardPath, INFO_DEFAULT, stageOf, stayNotes } from './site-data.js';
 
 const MAIL = 'nctuttc@gmail.com';
 const GMAIL = `https://mail.google.com/mail/?view=cm&fs=1&to=${MAIL}`;
@@ -169,13 +169,13 @@ function drawFaq() {
 }
 
 // ---------------- 交通與住宿 ----------------
-/** 往年選手住宿（管理首頁新增，存在 site/stay）：以名稱和地址為主，點了開 Google 地圖 */
+/** 往年選手住宿（管理首頁新增，存在 site/stay）：以名稱和地址為主，點了開 Google 地圖；每段心得一個對話框 */
 function stayHtml() {
   const list = Object.values(data.stay || {}).filter(x => x && x.n).sort((a, b) => (a.ts || 0) - (b.ts || 0));
   if (!list.length) return '';
   return `<div class="ssub"><h3>往年選手住宿</h3></div><div class="sstay">${list.map(x => `<div class="stc">
     <div class="stn"><b>${esc(x.n)}</b>${x.u ? `<a class="stm" href="${esc(x.u)}" target="_blank" rel="noopener" aria-label="${esc(x.n)} Google 地圖" title="Google 地圖">${icon('map')}</a>` : ''}</div>
-    ${x.a ? `<p class="saddr">${icon('pin')}${esc(x.a)}</p>` : ''}${x.c ? `<p class="stcm">${esc(x.c)}</p>` : ''}${x.r ? `<p class="stby">${esc(x.r)}</p>` : ''}</div>`).join('')}</div>`;
+    ${x.a ? `<p class="saddr">${icon('pin')}${esc(x.a)}</p>` : ''}${stayNotes(x).map(o => `${o.c ? `<p class="stcm">${esc(o.c)}</p>` : ''}${o.r ? `<p class="stby">${esc(o.r)}</p>` : ''}`).join('')}</div>`).join('')}</div>`;
 }
 function info() {
   const x = data.info || INFO_DEFAULT;

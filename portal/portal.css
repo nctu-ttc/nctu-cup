@@ -113,3 +113,5 @@
 .stcl textarea { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
 .stlist { display: grid; gap: 6px; }
 .stli { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.stnote { display: grid; gap: 6px; margin-top: 10px; padding: 10px; background: #f4f6fa; border-radius: 8px; }
+.stnote textarea, .stnote input { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; background: #fff; }

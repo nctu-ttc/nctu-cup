@@ -973,6 +973,23 @@
           "ts": {
             ".validate": "newData.isNumber()"
           },
+          "notes": {
+            "$k": {
+              ".validate": "$k.matches(/^m[0-9]+$/) && newData.hasChildren(['ts'])",
+              "c": {
+                ".validate": "newData.isString() && newData.val().length <= 500"
+              },
+              "r": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
+              },
+              "ts": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
           "$other": {
             ".validate": false
           }

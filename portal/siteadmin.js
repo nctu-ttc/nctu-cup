@@ -3,7 +3,7 @@
 import { REG_ROOT, ROOT } from '../live/js/config.js';
 import { defaultSettings } from '../reg/js/model.js';
 import { mdHtml } from '../site/md.js';
-import { STEPS, stageOf, INFO_DEFAULT } from '../site/site-data.js';
+import { STEPS, stageOf, INFO_DEFAULT, stayNotes } from '../site/site-data.js';
 
 let C = null; // { db, database, once, render, toast, icon, esc, base, askDel }
 const st = { sopen: false, stay: {}, sedit: null, open: false, iopen: false, reg: null, show: {}, meta: {}, info: null, draft: null };
@@ -54,7 +54,7 @@ export function infoPanel() {
     <div class="hgrid2"><textarea id="itext" rows="14" maxlength="10000">${esc(d.b)}</textarea><div class="nprev nbody" id="iprev">${mdHtml(d.b, {})}</div></div></div>`;
 }
 
-/** 往年選手住宿：名稱、Google 地圖連結、地址、誰住過、心得 */
+/** 往年選手住宿：名稱、Google 地圖連結、地址，加上一段或多段心得（各自寫誰住過） */
 export function stayPanel() {
   const { icon, esc, base } = C;
   const head = `<div class="row phead" data-popen="stayOpen" role="button" tabindex="0" aria-expanded="${st.sopen}"><h2 style="margin:0">${icon('home')}往年選手住宿</h2><span class="spacer"></span>${icon(st.sopen ? 'chevup' : 'chevdown')}</div>`;
@@ -64,15 +64,26 @@ export function stayPanel() {
   const form = e ? `<div class="nedit"><div class="ngrid3">
       <label><span>住宿名稱<b class="req">*</b></span><input data-sf="n" value="${esc(e.n || '')}" maxlength="60"></label>
       <label>Google 地圖連結<input data-sf="u" value="${esc(e.u || '')}" maxlength="300" placeholder="https://maps.app.goo.gl/..."></label>
-      <label>地址<input data-sf="a" value="${esc(e.a || '')}" maxlength="100"></label>
-      <label>誰住過<input data-sf="r" value="${esc(e.r || '')}" maxlength="40" placeholder="第十三屆 北科、高科"></label></div>
-    <label class="stcl">住宿心得<textarea data-sf="c" rows="3" maxlength="500">${esc(e.c || '')}</textarea></label>
+      <label>地址<input data-sf="a" value="${esc(e.a || '')}" maxlength="100"></label></div>
+    ${e.notes.map((o, i) => `<div class="stnote"><div class="row" style="gap:6px"><b class="small">心得 ${i + 1}</b><span class="spacer"></span>${e.notes.length > 1 ? `<button class="btn ghost sm" data-sndel="${i}" title="刪除這段" aria-label="刪除這段">${icon('trash')}</button>` : ''}</div>
+      <textarea data-nc="${i}" rows="3" maxlength="500" placeholder="住宿心得">${esc(o.c || '')}</textarea>
+      <input data-nr="${i}" value="${esc(o.r || '')}" maxlength="40" placeholder="誰住過：第十三屆 北科、高科"></div>`).join('')}
+    <button class="btn ghost sm" data-snadd style="margin-top:8px">${icon('plus')}新增心得</button>
     <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn ghost sm" data-scancel>取消</button><button class="btn sm" data-ssave>${icon('check')}儲存</button></div></div>` : '';
   return `<div class="panel">${head}
     <div class="row" style="margin:10px 0;gap:6px"><a class="small" href="${base}info/" target="_blank" rel="noopener">看官網交通與住宿</a><span class="spacer"></span>${e ? '' : `<button class="btn sm" data-snew>${icon('plus')}新增住宿</button>`}</div>
     ${form}
-    ${list.length ? `<div class="stlist">${list.map(([id, x]) => `<div class="stli"><div><b>${esc(x.n)}</b>${x.a ? `<div class="small muted">${esc(x.a)}</div>` : ''}${x.r ? `<div class="small muted">${esc(x.r)}</div>` : ''}</div><span class="spacer"></span>
+    ${list.length ? `<div class="stlist">${list.map(([id, x]) => `<div class="stli"><div><b>${esc(x.n)}</b>${x.a ? `<div class="small muted">${esc(x.a)}</div>` : ''}${stayNotes(x).length ? `<div class="small muted">心得 ${stayNotes(x).length} 段</div>` : ''}</div><span class="spacer"></span>
       <button class="btn ghost sm" data-sedit="${id}" title="編輯" aria-label="編輯">${icon('edit')}</button><button class="btn ghost sm" data-sdel="${id}" title="刪除" aria-label="刪除">${icon('trash')}</button></div>`).join('')}</div>` : (e ? '' : '<p class="muted">還沒有往年選手住宿。</p>')}</div>`;
+}
+
+/** 把表單目前填的內容收回 st.sedit（新增或刪除一段心得前，避免重畫時打的字不見） */
+function readStay() {
+  const e = st.sedit; if (!e) return;
+  const f = k => (document.querySelector(`[data-sf="${k}"]`) || {}).value;
+  ['n', 'u', 'a'].forEach(k => { const v = f(k); if (v !== undefined) e[k] = v; });
+  document.querySelectorAll('[data-nc]').forEach(el => { const o = e.notes[Number(el.dataset.nc)]; if (o) o.c = el.value; });
+  document.querySelectorAll('[data-nr]').forEach(el => { const o = e.notes[Number(el.dataset.nr)]; if (o) o.r = el.value; });
 }
 
 export function siteToggle(k, open) {
@@ -87,12 +98,15 @@ export async function siteClick(t) {
     return true;
   }
   if ('icancel' in d) { st.draft = null; C.render(); return true; }
-  if ('snew' in d) { st.sedit = { id: null }; C.render(); const n = document.querySelector('[data-sf="n"]'); if (n) n.focus(); return true; }
-  if (d.sedit) { st.sedit = { id: d.sedit, ...st.stay[d.sedit] }; C.render(); return true; }
+  if ('snew' in d) { st.sedit = { id: null, notes: [{ c: '', r: '' }] }; C.render(); const n = document.querySelector('[data-sf="n"]'); if (n) n.focus(); return true; }
+  if (d.sedit) { const x = st.stay[d.sedit], l = stayNotes(x); st.sedit = { id: d.sedit, n: x.n, u: x.u, a: x.a, ts: x.ts, notes: l.length ? l.map(o => ({ ...o })) : [{ c: '', r: '' }] }; C.render(); return true; }
+  if ('snadd' in d) { readStay(); st.sedit.notes.push({ c: '', r: '' }); C.render(); const l = document.querySelectorAll('[data-nc]'); if (l.length) l[l.length - 1].focus(); return true; }
+  if (d.sndel) { readStay(); st.sedit.notes.splice(Number(d.sndel), 1); C.render(); return true; }
   if ('scancel' in d) { st.sedit = null; C.render(); return true; }
   if ('ssave' in d) {
-    const f = k => (document.querySelector(`[data-sf="${k}"]`) || {}).value || '';
-    const v = { n: f('n').trim().slice(0, 60), u: f('u').trim().slice(0, 300), a: f('a').trim().slice(0, 100), r: f('r').trim().slice(0, 40), c: f('c').trim().slice(0, 500), ts: (st.sedit.id && st.stay[st.sedit.id].ts) || Date.now() };
+    readStay(); const e = st.sedit, t0 = Date.now();
+    const notes = {}; e.notes.map(o => ({ c: (o.c || '').trim().slice(0, 500), r: (o.r || '').trim().slice(0, 40) })).filter(o => o.c || o.r).forEach((o, i) => { notes[`m${i}`] = { ...o, ts: t0 + i }; });
+    const v = { n: (e.n || '').trim().slice(0, 60), u: (e.u || '').trim().slice(0, 300), a: (e.a || '').trim().slice(0, 100), notes, ts: e.ts || t0 };
     if (!v.n) { C.toast('請填住宿名稱'); return true; }
     if (v.u && !/^https:\/\//.test(v.u)) { C.toast('Google 地圖連結要以 https:// 開頭'); return true; }
     const id = st.sedit.id || `s${Date.now().toString(36)}`;

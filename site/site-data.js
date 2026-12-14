@@ -33,6 +33,12 @@ export function resultsHtml(hist, edition, base, opt = {}) {
     ${ph.length ? `<div class="sphs">${ph.map(ev => `<button class="sph" data-full="${esc(edition)}|${ev}"><img src="${th[ev]}" alt="${esc(edition)}${ANN_NAME[ev]}頒獎" loading="lazy"><span>${EV_SHORT[ev]}　冠軍　${esc(champ(ev))}</span></button>`).join('')}</div>` : ''}</div>`;
 }
 
+/** 一筆住宿的多段心得：新的存在 notes（{c 心得, r 誰住過, ts}），舊資料的 c、r 當成第一段 */
+export const stayNotes = x => {
+  const l = Object.values((x && x.notes) || {}).filter(o => o && (o.c || o.r)).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  return l.length ? l : (x && (x.c || x.r) ? [{ c: x.c || '', r: x.r || '' }] : []);
+};
+
 /** 交通資訊的預設內容；管理首頁可修改（存在 site/info） */
 export const INFO_DEFAULT = {
   name: '國立陽明交通大學 光復校區 體育館',
