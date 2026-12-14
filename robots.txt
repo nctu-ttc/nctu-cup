@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /live/
+Disallow: /live/desk.html
+Disallow: /live/ref.html
+Disallow: /live/checkin.html
+Disallow: /draw/
+Disallow: /guide/
+Disallow: /docs/
+Disallow: /handover/
+Disallow: /lost/
+Disallow: /venue/manage.html
+Disallow: /reg/admin.html
+
+Sitemap: https://nctu-ttc.tw/sitemap.xml

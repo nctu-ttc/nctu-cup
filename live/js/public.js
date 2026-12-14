@@ -30,6 +30,8 @@ function render() {
   const s = held(getState());
   // 決賽籤號要等大會台按「確定並公開」才顯示
   D = derive({ ...s, events: (s.events || []).map(e => (e.finalPub ? e : { ...e, finalPos: {} })) });
+  // 標題帶屆數，搜尋「交大盃第十三屆賽程」比較容易找到
+  document.title = `${s.edition || ''}交大盃即時賽程與成績 | 交大盃全國大專院校桌球錦標賽`;
   $('#top').innerHTML = header(s, '即時賽程', [['線上點單', 'lineup.html']], { extra: lostButton() + fbButton() + contactButton(), keep: true });
   if (tab === 'time' && !s.sched) tab = 'sched';
   $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'time' || s.sched).map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(TAB_ICON[k])}<span>${t}</span></button>`).join('');
