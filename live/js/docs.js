@@ -31,7 +31,7 @@ export function docsView(s, D, extra = {}) {
   const pr = k => `<button class="btn sm" data-doc="${k}">${icon('print')}列印</button>`;
   const hasLots = D.events.some(e => e.team && e.final && e.final.size);
   const list = `<div class="panel docs dlist"><h2>文件</h2>
-    ${item('external', '賽程 QR code', pr('qr'))}
+    ${item('external', '即時賽程 QR code', pr('qr'))}
     ${item('speaker', '廣播用生僻字表', pr('rare'))}
     ${item('tables', '空白球桌圖', pr('blank'))}
     ${item('clipboard', '場次小紙條', `<select id="docev">${evs.map(ev => `<option value="${ev}">${ev}</option>`).join('')}<option value="">全部</option></select><button class="btn sm" data-doc="slips" ${evs.length ? '' : 'disabled'}>${icon('print')}列印</button>`)}
@@ -125,11 +125,11 @@ async function qrPoster(s) {
   const svg = `<svg viewBox="-4 -4 ${n + 8} ${n + 8}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="-4" y="-4" width="${n + 8}" height="${n + 8}" fill="#fff"/><path d="${cells.join('')}" fill="#000"/>
     <rect x="${o - 0.8}" y="${o - 0.8}" width="${L + 1.6}" height="${L + 1.6}" rx="1.6" fill="#fff"/><image href="${logo}" x="${o}" y="${o}" width="${L}" height="${L}"/></svg>`;
   const shown = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  openPrint(fname(s, '黑白', 'A4', 1, '賽程QRcode'), `@page { size: A4 portrait; margin: 0; } .pg { width: 210mm; height: 297mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18mm; }
+  openPrint(fname(s, '黑白', 'A4', 1, '即時賽程QRcode'), `@page { size: A4 portrait; margin: 0; } .pg { width: 210mm; height: 297mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18mm; }
     body { color: #000; } .ed { font-size: 24pt; font-weight: 700; } h1 { font-size: 72pt; margin: 2mm 0 10mm; letter-spacing: 8pt; line-height: 1.15; }
     .qr { width: 150mm; height: 150mm; border: 1.2mm solid #000; border-radius: 6mm; padding: 4mm; } .qr svg { width: 100%; height: 100%; }
     .url { margin-top: 8mm; font-size: 28pt; font-weight: 700; letter-spacing: 1pt; }`,
-  `<div class="pg"><div class="ed">${esc(`${s.edition || ''}${s.title || '交大盃'}`)}</div><h1>賽程</h1><div class="qr">${svg}</div><div class="url">${esc(shown)}</div></div>`);
+  `<div class="pg"><div class="ed">${esc(`${s.edition || ''}${s.title || '交大盃'}`)}</div><h1>即時賽程</h1><div class="qr">${svg}</div><div class="url">${esc(shown)}</div></div>`);
 }
 
 // ---------------- 生僻字表 ----------------

@@ -95,3 +95,15 @@
 .awc img, .awnone { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; }
 .awnone { display: flex; align-items: center; justify-content: center; background: #f2f4f8; color: #b6bfcd; }
 .awnone .icon { width: 28px; height: 28px; }
+
+/* 官網本屆進度 */
+.ssteps { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
+.ssteps li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.ssteps .sn { width: 24px; height: 24px; border-radius: 50%; background: #eef1f6; color: var(--muted, #667); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex: none; }
+.ssteps li.done .sn { background: var(--blue); color: #fff; }
+.ssteps li.on { border-color: var(--yellow); background: #fffbea; }
+.ssteps li.on .sn { background: var(--yellow); color: #14233b; }
+.ngrid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.ngrid3 label { display: grid; gap: 4px; font-size: 13px; color: var(--muted, #667); }
+.ngrid3 input { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+@media (max-width: 720px) { .ngrid3 { grid-template-columns: 1fr; } }

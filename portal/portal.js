@@ -6,6 +6,7 @@ import { refreshBrand } from '../live/js/brand.js';
 import { mergeHistory } from '../live/js/history.js';
 import { newsInit, newsPanel, newsClick, newsToggle, newsInput, newsFile } from './news.js';
 import { awardsInit, awardsPanel, awardsClick, awardsToggle, awardsChange } from './awards.js';
+import { siteInit, sitePanel, infoPanel, siteToggle, siteClick, siteInput } from './siteadmin.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = s => document.querySelector(s);
@@ -130,7 +131,7 @@ function render() {
       <a href="https://github.com/zz12777/JDB_draw" target="_blank" rel="noopener"><b>程式碼</b><span>GitHub 上的抽籤系統與當日系統</span></a>
     </div></div>
 
-    ${newsPanel()}${awardsPanel()}${msgPanel()}${contactPanel()}
+    ${sitePanel()}${newsPanel()}${awardsPanel()}${infoPanel()}${msgPanel()}${contactPanel()}
     ${st.base ? adminPanel() + archPanel() : ''}`;
 }
 
@@ -220,6 +221,7 @@ const arch = { open: false, lock: null, busy: false, step: '' };
 const edName = n => `第${toCn(n)}屆`;
 newsInit({ db, database, once, render, toast, icon, esc, askDel, base, mergeHistory, edName });
 awardsInit({ db, database, once, render, toast, icon, esc, askDel, mergeHistory });
+siteInit({ db, database, once, render, toast, icon, esc, base });
 async function loadLock() {
   const v = await once(() => db.get(db.ref(database, `${ROOT}/lock`)).then(x => x.val()).catch(() => null));
   arch.lock = v === true; render();
@@ -351,6 +353,7 @@ document.addEventListener('pointermove', ev => { if (!drag) return; cr.x = drag.
 document.addEventListener('pointerup', () => { drag = null; });
 document.addEventListener('input', ev => {
   if (newsInput(ev.target)) return;
+  if (siteInput(ev.target)) return;
   if (ev.target.id === 'vz') { cr.zoom = Number(ev.target.value); clamp(); paint(); }
   if (ev.target.id === 'vb') { cr.bg = ev.target.value; paint(); }
 });
@@ -386,19 +389,20 @@ function showQr(url) {
   if (!window.qrcode) { toast('QR code 元件載入失敗，請重新整理'); return; }
   const png = qrCanvas(url, 1024).toDataURL('image/png');
   host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(420px,100%);text-align:center">
-    <div class="row"><h2>賽程 QR code</h2><span class="spacer"></span><button class="btn ghost sm" data-qrclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
+    <div class="row"><h2>即時賽程 QR code</h2><span class="spacer"></span><button class="btn ghost sm" data-qrclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
     <img src="${png}" alt="" style="width:260px;height:260px;margin:12px auto 6px;display:block">
     <p class="small muted" style="word-break:break-all">${esc(url)}</p>
-    <a class="btn" href="${png}" download="交大盃賽程QRcode.png">${icon('download')}下載圖片</a></div></div>`;
+    <a class="btn" href="${png}" download="交大盃即時賽程QRcode.png">${icon('download')}下載圖片</a></div></div>`;
 }
 
 document.addEventListener('click', async ev => {
-  const po = ev.target.closest('[data-popen]'); if (po) { const k = po.dataset.popen; msg[k] = !msg[k]; if (k === 'newsOpen') newsToggle(msg[k]); if (k === 'awOpen') awardsToggle(msg[k]); render(); return; }
+  const po = ev.target.closest('[data-popen]'); if (po) { const k = po.dataset.popen; msg[k] = !msg[k]; if (k === 'newsOpen') newsToggle(msg[k]); if (k === 'awOpen') awardsToggle(msg[k]); siteToggle(k, msg[k]); render(); return; }
   const t = ev.target.closest('button, a[data-signout]');
   if (!t) return;
   const d = t.dataset;
   if (await newsClick(t)) return;
   if (await awardsClick(t)) return;
+  if (await siteClick(t)) return;
   if ('arch' in d) { runArch(); return; }
   if (d.qr) { showQr(d.qr); return; }
   if (d.fbdel) {

@@ -907,6 +907,43 @@
           ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length < 150000"
         }
       }
+    },
+    "site": {
+      ".read": true,
+      "show": {
+        "$r": {
+          ".write": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
+          ".validate": "$r.matches(/^r[0-9]+$/)",
+          "d": {
+            ".validate": "newData.isBoolean()"
+          },
+          "r": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "info": {
+        ".write": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
+        ".validate": "newData.hasChildren(['name','addr','map','b'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "addr": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "map": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "b": {
+          ".validate": "newData.isString() && newData.val().length <= 10000"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

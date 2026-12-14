@@ -62,16 +62,23 @@ function recToNode(rec, ts) {
   }
   return node;
 }
+// 賽程還沒公開時，籤表與時間表放在 desk/events、desk/sched（只有管理員讀得到），公開頁的 pub 不會有這些資料
 function assemble() {
   const meta = parse(raw.meta, {});
+  if (meta.sched == null && raw.hsched != null) meta.sched = parse(raw.hsched, null);
   const m = {};
   for (const id of Object.keys(raw.m || {})) { m[id] = nodeToRec(raw.m[id]); if (raw.m[id] && raw.m[id].u) lastU.set(id, Number(raw.m[id].u)); }
   state = { ...emptyState(), ...Object.fromEntries(META_KEYS.filter(k => meta[k] !== undefined).map(k => [k, meta[k]])),
-    events: parse(raw.events, []), m, calls: parse(raw.calls, []), pcalls: parse(raw.pcalls, []), staff: parse(raw.staff, []), staffOrg: parse(raw.staffOrg, {}), refOpt: parse(raw.refOpt, {}), receipt: parse(raw.receipt, {}), dlu: parse(raw.dlu, {}),
+    events: parse(raw.events != null ? raw.events : raw.hev, []), m, calls: parse(raw.calls, []), pcalls: parse(raw.pcalls, []), staff: parse(raw.staff, []), staffOrg: parse(raw.staffOrg, {}), refOpt: parse(raw.refOpt, {}), receipt: parse(raw.receipt, {}), dlu: parse(raw.dlu, {}),
     olu: Object.fromEntries(Object.entries(raw.olu || {}).map(([mid, t]) => [mid, Object.fromEntries(Object.entries(t || {}).map(([k, v]) => [k, parse(v, null)]).filter(([, v]) => v))])), teamacl: raw.teamacl || {}, nudge: raw.nudge || {}, feedback: raw.feedback || {}, refcode: raw.refcode ?? null, refgen: raw.refgen ?? null,
     notices: parse(raw.notices, {}), parking: parse(raw.parking, {}), checkin: Object.fromEntries(Object.entries(raw.checkin || {}).map(([k, v]) => [k, parse(v, {})])) };
 }
-const metaOf = s => JSON.stringify(Object.fromEntries(META_KEYS.map(k => [k, s[k] ?? null])));
+const metaOf = s => JSON.stringify(Object.fromEntries(META_KEYS.map(k => [k, k === 'sched' && !s.open ? null : s[k] ?? null])));
+/** 籤表與時間表：公開了寫在 pub，還沒公開寫在 desk（另一邊清掉） */
+const evPaths = s => (s.open ? { 'pub/events': JSON.stringify(s.events || []), 'desk/events': null, 'desk/sched': null }
+  : { 'pub/events': null, 'desk/events': JSON.stringify(s.events || []), 'desk/sched': JSON.stringify(s.sched ?? null) });
+/** 文件頁等只讀公開資料的頁面：管理員登入後帶入還沒公開的籤表與時間表 */
+export function useHold(ev, sched) { raw.hev = ev; raw.hsched = sched; assemble(); emit(false); }
 
 export const getState = () => state;
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -93,7 +100,8 @@ export function update(fn) {
   const before = state, next = clone(state);
   fn(next);
   const up = {};
-  if (JSON.stringify(next.events) !== JSON.stringify(before.events)) { next.rev = Date.now(); up['pub/events'] = JSON.stringify(next.events); }
+  if (JSON.stringify(next.events) !== JSON.stringify(before.events)) next.rev = Date.now();
+  if (next.rev !== before.rev || !next.open !== !before.open || (!next.open && JSON.stringify(next.sched ?? null) !== JSON.stringify(before.sched ?? null))) Object.assign(up, evPaths(next));
   if (metaOf(next) !== metaOf(before)) up['pub/meta'] = metaOf(next);
   if (JSON.stringify(next.calls || []) !== JSON.stringify(before.calls || [])) { up['desk/calls'] = JSON.stringify(next.calls || []); up['pub/calls'] = pubCalls(next.calls); }
   if (JSON.stringify(next.staff || []) !== JSON.stringify(before.staff || [])) up['desk/staff'] = JSON.stringify(next.staff || []);
@@ -126,7 +134,7 @@ export function replaceState(s) {
   for (const id of Object.keys(next.m || {})) tree[id] = recToNode(next.m[id], remote.stamp());
   state = next;
   emit(true);
-  remote.write({ 'pub/meta': metaOf(next), 'pub/events': JSON.stringify(next.events || []), 'pub/m': Object.keys(tree).length ? tree : null,
+  remote.write({ 'pub/meta': metaOf(next), ...evPaths(next), 'pub/m': Object.keys(tree).length ? tree : null,
     'desk/calls': JSON.stringify(next.calls || []), 'pub/calls': pubCalls(next.calls), 'desk/staff': JSON.stringify(next.staff || []), 'desk/staffOrg': JSON.stringify(next.staffOrg || {}), 'desk/refOpt': JSON.stringify(next.refOpt || {}), 'desk/lu': JSON.stringify(next.dlu || {}), 'desk/receipt': JSON.stringify(next.receipt || {}),
     'desk/notices': JSON.stringify(next.notices || {}), checkin: null, parking: JSON.stringify(next.parking || {}) })
     .then(() => bumpVer({ 'pub/meta': 1, 'pub/calls': 1 })).then(bumpV).catch(err => { auth.error = `寫入失敗：${err && err.message ? err.message : err}`; emitAuth(); });
@@ -199,7 +207,7 @@ function localRemote() {
   const KEY = 'jdb-live-tree';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
   const push = () => { const t = load(); const pub = t.pub || {}, desk = t.desk || {};
-    raw.meta = pub.meta ?? null; raw.events = pub.events ?? null; raw.m = pub.m || {}; raw.pcalls = pub.calls ?? null; raw.calls = desk.calls ?? null; raw.staff = desk.staff ?? null; raw.staffOrg = desk.staffOrg ?? null; raw.refOpt = desk.refOpt ?? null; raw.dlu = desk.lu ?? null; raw.receipt = desk.receipt ?? null; raw.olu = t.olu || null; raw.teamacl = t.teamacl || null; raw.nudge = t.nudge || null; raw.refcode = desk.refcode ?? null; raw.refgen = pub.refgen ?? null; raw.notices = desk.notices ?? null; raw.checkin = t.checkin || {}; raw.parking = t.parking ?? null;
+    raw.meta = pub.meta ?? null; raw.events = pub.events ?? null; raw.hev = desk.events ?? null; raw.hsched = desk.sched ?? null; raw.m = pub.m || {}; raw.pcalls = pub.calls ?? null; raw.calls = desk.calls ?? null; raw.staff = desk.staff ?? null; raw.staffOrg = desk.staffOrg ?? null; raw.refOpt = desk.refOpt ?? null; raw.dlu = desk.lu ?? null; raw.receipt = desk.receipt ?? null; raw.olu = t.olu || null; raw.teamacl = t.teamacl || null; raw.nudge = t.nudge || null; raw.refcode = desk.refcode ?? null; raw.refgen = pub.refgen ?? null; raw.notices = desk.notices ?? null; raw.checkin = t.checkin || {}; raw.parking = t.parking ?? null;
     auth.loaded = true; assemble(); };
   window.addEventListener('storage', e => { if (e.key === KEY) { push(); emit(false); } });
   push();
@@ -298,7 +306,7 @@ async function sdkRemote() {
       allow = auth.isAdmin; myUid = user ? user.uid : null; sync();
       pres.n = auth.nick || (user ? user.email : '');
       offs.forEach(f => f()); offs = [];
-      if (auth.isAdmin) offs = [db.onValue(at('desk/calls'), s => receive('calls', s.val()), fail), db.onValue(at('desk/staff'), s => receive('staff', s.val()), fail), db.onValue(at('desk/staffOrg'), s => receive('staffOrg', s.val()), fail), db.onValue(at('desk/refOpt'), s => receive('refOpt', s.val()), fail), db.onValue(at('desk/lu'), s => receive('dlu', s.val()), fail), db.onValue(at('desk/receipt'), s => receive('receipt', s.val()), fail), db.onValue(at('olu'), s => receive('olu', s.val()), fail), db.onValue(at('checkin'), s => receive('checkin', s.val() || {}), fail), db.onValue(at('teamacl'), s => receive('teamacl', s.val()), fail), db.onValue(at('nudge'), s => receive('nudge', s.val()), fail), db.onValue(at('desk/refcode'), s => receive('refcode', s.val()), fail), db.onValue(at('desk/notices'), s => receive('notices', s.val()), fail),
+      if (auth.isAdmin) offs = [db.onValue(at('desk/calls'), s => receive('calls', s.val()), fail), db.onValue(at('desk/staff'), s => receive('staff', s.val()), fail), db.onValue(at('desk/staffOrg'), s => receive('staffOrg', s.val()), fail), db.onValue(at('desk/refOpt'), s => receive('refOpt', s.val()), fail), db.onValue(at('desk/lu'), s => receive('dlu', s.val()), fail), db.onValue(at('desk/receipt'), s => receive('receipt', s.val()), fail), db.onValue(at('olu'), s => receive('olu', s.val()), fail), db.onValue(at('checkin'), s => receive('checkin', s.val() || {}), fail), db.onValue(at('teamacl'), s => receive('teamacl', s.val()), fail), db.onValue(at('nudge'), s => receive('nudge', s.val()), fail), db.onValue(at('desk/refcode'), s => receive('refcode', s.val()), fail), db.onValue(at('desk/notices'), s => receive('notices', s.val()), fail), db.onValue(at('desk/events'), s => receive('hev', s.val()), fail), db.onValue(at('desk/sched'), s => receive('hsched', s.val()), fail),
         db.onValue(at('pub/calls'), s => receive('pcalls', s.val() ?? ''), fail)];
       // 停車證只有大會台與簽到處（管理員）讀得到
       if (auth.isAdmin && (ROLE === 'desk' || ROLE === 'checkin')) offs.push(db.onValue(at('parking'), s => receive('parking', s.val()), fail));

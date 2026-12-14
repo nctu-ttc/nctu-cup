@@ -1,6 +1,6 @@
 // 文件頁：賽前要準備的文件（QR code 海報、生僻字表、空白球桌圖、場次與拆桌小紙條、決賽籤、領獎簽收表、繳費證明、裁判簽到表）
 // 只有管理員能用；登入後，繳費證明與裁判簽到表的資料和大會台存在同一個資料庫
-import { getState, subscribe } from '../live/js/store.js';
+import { getState, subscribe, useHold } from '../live/js/store.js';
 import { derive } from '../live/js/model.js';
 import { sysNav, toast, esc } from '../live/js/ui.js';
 import { FIREBASE, ROOT, ADMINS } from '../live/js/config.js';
@@ -45,7 +45,9 @@ const saver = c => { clearTimeout(saveTimer); saveTimer = setTimeout(() => once(
 async function sync(s) {
   const { db, database } = await sdk();
   const get = p => db.get(db.ref(database, `${ROOT}/${p}`)).then(x => parse(x.val()));
-  const [parking, receipt, staff, org, docs] = await once(() => Promise.all(['parking', 'desk/receipt', 'desk/staff', 'desk/staffOrg', 'desk/docs'].map(get)));
+  const [parking, receipt, staff, org, docs, hev, hsched] = await once(() => Promise.all(['parking', 'desk/receipt', 'desk/staff', 'desk/staffOrg', 'desk/docs', 'desk/events', 'desk/sched'].map(p => (p === 'desk/events' || p === 'desk/sched' ? db.get(db.ref(database, `${ROOT}/${p}`)).then(x => x.val()) : get(p)))));
+  // 賽程還沒公開時，籤表與時間表只在管理員區
+  if (hev != null || hsched != null) { useHold(hev, hsched); s = getState(); }
   useRemote(docs, saver);
   const n = applyDesk(unitsOf(s), parking || {}, receipt || {}, looseKey);
   const m = mergeStaff(staff || [], org || {});
