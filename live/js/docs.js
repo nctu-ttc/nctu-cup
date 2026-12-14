@@ -114,7 +114,7 @@ export function applyDesk(units, parking, receipt, looseKey) {
 
 // ---------------- 即時賽程 QR code：中間放交大盃 logo，旁邊印網址，避免被換成假的 ----------------
 async function qrPoster(s) {
-  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js');
+  await loadScript(new URL('../../vendor/qrcode-generator-1.4.4.js', import.meta.url).href);
   const url = `${site}live/`;
   const q = window.qrcode(0, 'H'); q.addData(url); q.make();
   const n = q.getModuleCount(), cells = [];
