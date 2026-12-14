@@ -91,11 +91,14 @@ function editPanel() {
       <div><div class="hlab">呈現</div><div class="hprev" id="hprev">${docHtml(draft)}</div></div></div></div>`;
 }
 function pastPanel() {
-  const eds = allEds(); if (!eds.length) return '';
+  const eds = allEds();
+  const noLinks = ['past', 'links', 'names', 'img'].some(k => !Object.keys((st.data || {})[k] || {}).length);
+  const head = `<div class="row"><h2 style="margin:0">歷屆交接</h2><span class="spacer"></span>${noLinks ? `<label class="btn ghost sm">${icon('upload')}匯入往年資料<input type="file" accept=".json,application/json" hidden id="hlinks"></label>` : ''}</div>`;
+  // 還沒有任何交接時也要顯示，才找得到匯入按鈕
+  if (!eds.length) return `<div class="panel">${head}<p class="muted">還沒有交接。往年的交接請按右上角匯入。</p></div>`;
   const cur = eds.find(e => e.ed === st.ved) || eds[0]; st.ved = cur.ed;
   const d = cur.docs[st.vi] || cur.docs[0];
-  const noLinks = ['past', 'links', 'names', 'img'].some(k => !Object.keys((st.data || {})[k] || {}).length);
-  return `<div class="panel"><div class="row"><h2 style="margin:0">歷屆交接</h2><span class="spacer"></span>${noLinks ? `<label class="btn ghost sm">${icon('upload')}匯入往年資料<input type="file" accept=".json,application/json" hidden id="hlinks"></label>` : ''}</div><div style="height:10px"></div>
+  return `<div class="panel">${head}<div style="height:10px"></div>
     <div class="pills">${eds.map(e => `<button class="${e.ed === cur.ed ? 'on' : ''}" data-hved="${e.ed}">${edName(e.ed)}</button>`).join('')}</div>
     <div class="pills hrpills">${cur.docs.map((x, i) => `<button class="${x === d ? 'on' : ''}" data-hvi="${i}">${esc(x.r)}</button>`).join('')}</div>
     ${d ? `<div class="hview"><h3>${edName(cur.ed)} ${esc(d.r)}${d.n ? `<span class="muted small">${esc(d.n)}</span>` : ''}</h3>${docHtml(d.t)}</div>` : ''}</div>`;
