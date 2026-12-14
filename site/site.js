@@ -1,7 +1,7 @@
 // 交大盃官方網站（公開）：首頁、最新消息、歷屆成績、常見問題、交通資訊。資料用 REST 讀，不開即時連線。
 // 最新消息在 news（內文圖片 newsimg、列表縮圖 newsthumb）；名次在 history，頒獎照片在 awardthumb／awardimg；
 // 首頁的本屆進度看大會台的比賽設定、報名管理的日期與報名期程，以及管理首頁按的公開（site/show）；
-// 常見問題讀報名系統的 Q&A；交通資訊在 site/info、住宿建議在 site/stay（管理首頁編輯）。
+// 常見問題讀報名系統的 Q&A；交通資訊在 site/info、往年選手住宿在 site/stay（管理首頁編輯）。
 import { FIREBASE, ROOT, CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/config.js';
 import { icon } from '../live/js/ui.js';
 import { mergeHistory, histKey } from '../live/js/history.js';
@@ -167,11 +167,11 @@ function drawFaq() {
 }
 
 // ---------------- 交通與住宿 ----------------
-/** 住宿建議（管理首頁新增，存在 site/stay）：以名稱和地址為主，點了開 Google 地圖 */
+/** 往年選手住宿（管理首頁新增，存在 site/stay）：以名稱和地址為主，點了開 Google 地圖 */
 function stayHtml() {
   const list = Object.values(data.stay || {}).filter(x => x && x.n).sort((a, b) => (a.ts || 0) - (b.ts || 0));
   if (!list.length) return '';
-  return `<div class="ssub"><h3>住宿建議</h3></div><div class="sstay">${list.map(x => `<div class="stc">
+  return `<div class="ssub"><h3>往年選手住宿</h3></div><div class="sstay">${list.map(x => `<div class="stc">
     <div class="stn"><b>${esc(x.n)}</b>${x.u ? `<a class="stm" href="${esc(x.u)}" target="_blank" rel="noopener" aria-label="${esc(x.n)} Google 地圖" title="Google 地圖">${icon('map')}</a>` : ''}</div>
     ${x.a ? `<p class="saddr">${icon('pin')}${esc(x.a)}</p>` : ''}${x.c ? `<p class="stcm">${esc(x.c)}</p>` : ''}${x.r ? `<p class="stby">${esc(x.r)}</p>` : ''}</div>`).join('')}</div>`;
 }

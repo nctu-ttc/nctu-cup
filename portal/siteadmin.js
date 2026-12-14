@@ -1,5 +1,5 @@
 // 管理首頁：官網本屆進度（公開日期、公開報名時段）與交通資訊。
-// 公開設定存在 site/show/報名系統這一屆（d 日期、r 報名時段）；交通資訊存在 site/info；住宿建議存在 site/stay。
+// 公開設定存在 site/show/報名系統這一屆（d 日期、r 報名時段）；交通資訊存在 site/info；往年選手住宿存在 site/stay。
 import { REG_ROOT, ROOT } from '../live/js/config.js';
 import { defaultSettings } from '../reg/js/model.js';
 import { mdHtml } from '../site/md.js';
@@ -54,10 +54,10 @@ export function infoPanel() {
     <div class="hgrid2"><textarea id="itext" rows="14" maxlength="10000">${esc(d.b)}</textarea><div class="nprev nbody" id="iprev">${mdHtml(d.b, {})}</div></div></div>`;
 }
 
-/** 住宿建議：名稱、Google 地圖連結、地址、推薦人、簡評 */
+/** 往年選手住宿：名稱、Google 地圖連結、地址、誰住過、心得 */
 export function stayPanel() {
   const { icon, esc, base } = C;
-  const head = `<div class="row phead" data-popen="stayOpen" role="button" tabindex="0" aria-expanded="${st.sopen}"><h2 style="margin:0">${icon('home')}住宿建議</h2><span class="spacer"></span>${icon(st.sopen ? 'chevup' : 'chevdown')}</div>`;
+  const head = `<div class="row phead" data-popen="stayOpen" role="button" tabindex="0" aria-expanded="${st.sopen}"><h2 style="margin:0">${icon('home')}往年選手住宿</h2><span class="spacer"></span>${icon(st.sopen ? 'chevup' : 'chevdown')}</div>`;
   if (!st.sopen) return `<div class="panel">${head}</div>`;
   if (!st.reg) return `<div class="panel">${head}<p class="muted">讀取中。</p></div>`;
   const list = Object.entries(st.stay).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0)), e = st.sedit;
@@ -65,14 +65,14 @@ export function stayPanel() {
       <label><span>住宿名稱<b class="req">*</b></span><input data-sf="n" value="${esc(e.n || '')}" maxlength="60"></label>
       <label>Google 地圖連結<input data-sf="u" value="${esc(e.u || '')}" maxlength="300" placeholder="https://maps.app.goo.gl/..."></label>
       <label>地址<input data-sf="a" value="${esc(e.a || '')}" maxlength="100"></label>
-      <label>推薦人<input data-sf="r" value="${esc(e.r || '')}" maxlength="40" placeholder="第十三屆 北科 推薦"></label></div>
-    <label class="stcl">簡評<textarea data-sf="c" rows="3" maxlength="500">${esc(e.c || '')}</textarea></label>
+      <label>誰住過<input data-sf="r" value="${esc(e.r || '')}" maxlength="40" placeholder="第十三屆 北科、高科"></label></div>
+    <label class="stcl">住宿心得<textarea data-sf="c" rows="3" maxlength="500">${esc(e.c || '')}</textarea></label>
     <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn ghost sm" data-scancel>取消</button><button class="btn sm" data-ssave>${icon('check')}儲存</button></div></div>` : '';
   return `<div class="panel">${head}
     <div class="row" style="margin:10px 0;gap:6px"><a class="small" href="${base}info/" target="_blank" rel="noopener">看官網交通與住宿</a><span class="spacer"></span>${e ? '' : `<button class="btn sm" data-snew>${icon('plus')}新增住宿</button>`}</div>
     ${form}
     ${list.length ? `<div class="stlist">${list.map(([id, x]) => `<div class="stli"><div><b>${esc(x.n)}</b>${x.a ? `<div class="small muted">${esc(x.a)}</div>` : ''}${x.r ? `<div class="small muted">${esc(x.r)}</div>` : ''}</div><span class="spacer"></span>
-      <button class="btn ghost sm" data-sedit="${id}" title="編輯" aria-label="編輯">${icon('edit')}</button><button class="btn ghost sm" data-sdel="${id}" title="刪除" aria-label="刪除">${icon('trash')}</button></div>`).join('')}</div>` : (e ? '' : '<p class="muted">還沒有住宿建議。</p>')}</div>`;
+      <button class="btn ghost sm" data-sedit="${id}" title="編輯" aria-label="編輯">${icon('edit')}</button><button class="btn ghost sm" data-sdel="${id}" title="刪除" aria-label="刪除">${icon('trash')}</button></div>`).join('')}</div>` : (e ? '' : '<p class="muted">還沒有往年選手住宿。</p>')}</div>`;
 }
 
 export function siteToggle(k, open) {
@@ -101,7 +101,7 @@ export async function siteClick(t) {
   }
   if (d.sdel) {
     const x = st.stay[d.sdel]; if (!x) return true;
-    if (!(await C.askDel(`刪除住宿建議「${x.n}」？`, ''))) return true;
+    if (!(await C.askDel(`刪除往年選手住宿「${x.n}」？`, ''))) return true;
     try { await once(() => db.remove(db.ref(database, `site/stay/${d.sdel}`))); delete st.stay[d.sdel]; C.toast('已刪除'); C.render(); } catch (e) { fail(e); }
     return true;
   }

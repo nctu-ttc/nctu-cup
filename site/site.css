@@ -174,5 +174,7 @@ body.site .sbox { margin-bottom: 16px; background: #fff; }
 .stm:hover { background: #eef3fb; }
 .stm .icon { width: 16px; height: 16px; }
 .stc .saddr { margin: 0; font-size: 15px; }
-.stcm { margin: 2px 0 0; line-height: 1.7; color: #333; white-space: pre-wrap; }
-.stby { margin: 2px 0 0; font-size: 13px; color: var(--muted, #667); }
+/* 心得做成對話框，尾巴指向下方住過的隊伍 */
+.stcm { position: relative; margin: 8px 0 4px; padding: 10px 14px; background: #eef3fb; border-radius: 12px; line-height: 1.7; color: #14233b; white-space: pre-wrap; }
+.stcm::after { content: ''; position: absolute; left: 18px; bottom: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #eef3fb; }
+.stby { margin: 4px 0 0 6px; font-size: 13px; color: var(--muted, #667); }
