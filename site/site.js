@@ -32,7 +32,7 @@ const resultNews = ed => newsList().find(x => String(x.b || '').includes(`{{resu
 function navItems() {
   const eds = data.hist.slice(0, 8).map(y => [y.edition, `records/#e${edNum(y.edition)}`]);
   return [
-    { t: '最新消息', h: 'news/', on: page === 'news', sub: [['全部消息', 'news/'], ...CATS.map(c => [c, `news/?c=${encodeURIComponent(c)}`])] },
+    { t: '最新消息', h: 'news/', on: page === 'news' },
     { t: '報名', h: 'reg/', on: page === 'faq', sub: [['報名', 'reg/'], ['常見問題', 'faq/']] },
     { t: '賽程', h: 'live/', sub: [[`${edName(CUR_ED)}賽程`, 'live/'], ...ARCHIVED.filter(n => n !== CUR_ED).sort((a, b) => b - a).map(n => [`${edName(n)}賽程紀錄`, `live/?ed=${n}`])] },
     { t: '歷屆成績', h: 'records/', on: page === 'records', sub: [...eds, ['全部歷屆', 'records/']] },
