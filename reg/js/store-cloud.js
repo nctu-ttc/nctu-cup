@@ -18,7 +18,8 @@ const R = p => db.ref(database, `${ED}${p ? `/${p}` : ''}`);
 const SV = { '.sv': 'timestamp' };
 const keyOf = email => norm(email).replace(/\./g, ',');
 
-const raw = { settings: null, staff: null, pub: {}, priv: {}, acl: {}, mine: {} };
+// gotSettings：真的從資料庫讀到設定了沒（還沒讀到前畫面不能拿預設值當成真的設定，否則會被存回去蓋掉）
+const raw = { gotSettings: false, settings: null, staff: null, pub: {}, priv: {}, acl: {}, mine: {} };
 const user = { ready: false, email: '', uid: '', admin: false };
 let state = { settings: defaultSettings(), regs: {}, loaded: false };
 const subs = new Set(), usubs = new Set();
@@ -66,7 +67,7 @@ function assemble() {
       fin: p.fin && p.fin.s ? { state: p.fin.s, at: p.fin.at || 0, note: (pv && pv.finNote) || '', by: (pv && pv.finBy) || '' } : null,
     };
   });
-  state = { settings, regs, loaded: true };
+  state = { settings, regs, loaded: raw.gotSettings };
 }
 let timer = null;
 let lastJson = '';
@@ -95,7 +96,7 @@ async function pull() {
     return { settings, pub, ids, pa };
   });
   if (n !== pullN || live || writing) return; // 之後又讀過一次、正在寫入，或已改成管理員即時模式
-  if (got.settings !== undefined) raw.settings = got.settings;
+  if (got.settings !== undefined) { raw.settings = got.settings; raw.gotSettings = true; }
   if (got.pub !== undefined) raw.pub = got.pub || {};
   raw.priv = {}; raw.acl = {};
   got.ids.forEach((id, i) => { const [pv, acl] = got.pa[i]; if (pv) raw.priv[id] = pv; if (acl) raw.acl[id] = acl; });
@@ -110,7 +111,7 @@ function goLive() {
   if (live) return;
   live = true; clearTimeout(pollT); users++; db.goOnline(database);
   const on = (p, f) => offs.push(db.onValue(R(p), s => { f(s.val()); refresh(); }, () => {}));
-  on('settings', v => { raw.settings = v; }); on('pub', v => { raw.pub = v || {}; });
+  on('settings', v => { raw.settings = v; raw.gotSettings = true; }); on('pub', v => { raw.pub = v || {}; });
   on('staff', v => { raw.staff = v; }); on('priv', v => { raw.priv = v || {}; }); on('acl', v => { raw.acl = v || {}; });
 }
 function stopLive() {

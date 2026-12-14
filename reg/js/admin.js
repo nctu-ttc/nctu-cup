@@ -25,7 +25,7 @@ function render() {
   $('#top').innerHTML = header(st.settings, '報名管理', DEMO ? `<label class="rolesel">示範身分<select data-role><option value="finance" ${fin() ? 'selected' : ''}>總召、總務</option><option value="admin" ${fin() ? '' : 'selected'}>管理員</option></select></label>` : `<span class="who">${icon('user')}<span>${esc(u.email)}</span></span><button class="btn ghost sm" data-gout>登出</button>`, '../admin/');
   const unpaid = Object.values(st.regs).filter(r => leadOf(st, r) === r && payState(st, r) === 'reported').length;
   const badge = k => (k === 'pay' && unpaid && fin() ? `<span class="badge">${unpaid}</span>` : '');
-  $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'pay' || fin()).map(([k, t, ic]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(ic)}${t}${badge(k)}</button>`).join('');
+  $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'pay' || fin()).map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${t}${badge(k)}</button>`).join('');
   if (tab === 'pay' && !fin()) tab = 'sheet';
   $('#main').innerHTML = (DEMO ? demoBar('<button class="btn ghost sm" data-reset>重設示範資料</button>') : '') + ({ sheet: viewSheet, quota: viewQuota, wait: viewWait, pay: viewPay, req: viewReq, qa: viewQa, set: viewSet }[tab])(st);
   drawDetail();
@@ -185,10 +185,11 @@ function viewReq(st) {
 
 // ---------------- Q&A ----------------
 const MAILS = [['nctuttc@gmail.com', '交大盃信箱'], ['nctugtt@gmail.com', '女桌帳號']];
-let qaDraft = null; // 編輯中的 Q&A
+let qaDraft = null, qaBase = '', qaTyping = false; // 編輯中的 Q&A；qaBase 是草稿依據的資料庫版本
 function viewQa(st) {
-  const s = st.settings;
-  if (!qaDraft) qaDraft = JSON.parse(JSON.stringify(s.qa || []));
+  const s = st.settings, cur = JSON.stringify(s.qa || []);
+  // 資料庫的 Q&A 變了（剛讀到、或別的裝置改過），而這邊沒有正在打的字：用資料庫的版本
+  if (!qaDraft || (!qaTyping && cur !== qaBase)) { qaDraft = JSON.parse(cur); qaBase = cur; }
   return `<div class="panel"><h2>報名 Q&amp;A</h2><p class="small muted" style="margin:0 0 10px">顯示在報名頁的 Q&amp;A 分頁，報名者點問題才看到回答。</p>
     ${qaDraft.map((x, i) => `<div class="ebox" data-qi="${i}"><div class="row"><b>Q${i + 1}</b><span class="spacer"></span><button class="btn ghost sm" data-qup="${i}" ${i ? '' : 'disabled'} aria-label="上移">${icon('chevup')}</button><button class="btn ghost sm" data-qdown="${i}" ${i < qaDraft.length - 1 ? '' : 'disabled'} aria-label="下移">${icon('chevdown')}</button><button class="btn ghost sm danger" data-qdel="${i}">${icon('trash')}刪除</button></div>
       <label>問題<input data-qf="q" value="${esc(x.q)}"></label><label style="margin-top:6px">回答<textarea data-qf="a" rows="3">${esc(x.a)}</textarea></label></div>`).join('')}
@@ -201,11 +202,13 @@ function viewQa(st) {
 /** Q&A 自動儲存：打字停 0.6 秒後存；新增、刪除、排序馬上存 */
 let qaTimer = 0;
 function saveQa(now, noRead) {
-  clearTimeout(qaTimer);
+  clearTimeout(qaTimer); qaTyping = true;
   const go = () => {
+    qaTyping = false;
     if (!qaDraft || !$('[data-qmail]')) return;
     if (!noRead) readQa();
     const list = qaDraft.filter(x => x.q).map(x => ({ ...x })), mail = $('[data-qmail]').value, fb = $('[data-qfb]').value.trim();
+    qaBase = JSON.stringify(list);
     update(n => { n.settings.qa = list; n.settings.contactMail = mail; n.settings.fbUrl = fb; });
     const el = $('#qastat'); if (el) { const d = new Date(); el.textContent = `已自動儲存 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
   };
