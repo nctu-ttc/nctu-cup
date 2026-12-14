@@ -45,7 +45,7 @@ function home() {
       <h1>TIBHAR 交大盃<br>全國大專校院桌球錦標賽</h1>
       <div class="sbtns"><a class="sbtn y" href="${base}live/">${icon('bracket')}即時賽程</a><a class="sbtn" href="${base}reg/">${icon('edit')}報名</a><a class="sbtn" href="${FB_URL}" target="_blank" rel="noopener">${FB_ICON}粉絲專頁</a></div></div></section>
     <section class="ssec"><div class="shead"><h2>最新消息</h2><a href="${base}news/">全部消息${icon('chevright')}</a></div>
-      ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<p class="muted">目前沒有消息。</p>'}</section>
+      ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}</section>
     <section class="ssec slinks"><a href="${base}live/">${icon('bracket')}<b>即時賽程</b><span>比賽當天的賽程、桌況與成績</span></a>
       <a href="${base}live/?tab=ann">${icon('trophy')}<b>歷屆成績</b><span>第一屆到現在的各項目名次</span></a>
       <a href="${base}reg/">${icon('edit')}<b>線上報名</b><span>報名期間以 Google 帳號報名、回報匯款</span></a>
@@ -68,7 +68,7 @@ function news() {
   const list = newsList().filter(x => !cat || x.c === cat);
   shell(`<section class="ssec"><div class="shead"><h2>最新消息</h2></div>
     <div class="pills scats"><a class="${cat ? '' : 'on'}" href="${base}news/">全部</a>${CATS.map(c => `<a class="${c === cat ? 'on' : ''}" href="${base}news/?c=${encodeURIComponent(c)}">${c}</a>`).join('')}</div>
-    ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="nlist">${list.map(card).join('')}</div>` : '<p class="muted">目前沒有消息。</p>'}</section>`);
+    ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="nlist">${list.map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}</section>`);
 }
 
 const draw = () => (page === 'news' ? news() : home());
