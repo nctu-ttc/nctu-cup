@@ -18,7 +18,7 @@ export const awardPath = (kind, edition, ev) => `award${kind}/${histKey(edition)
 export const EV_SHORT = { 男單: '大專男單', 女單: '大專女單', 男雙: '大專男雙', 女雙: '大專女雙', 男團: '大專男團', 女團: '大專女團', 社團: '社團' };
 
 /**
- * 某一屆的成績（冠亞季），內文寫 {{results:第十三屆}} 時用，歷屆紀錄也用。名次文字在上，頒獎照片在下。
+ * 某一屆的成績（冠亞季），內文寫 {{results:第十三屆}} 時用，歷屆成績也用。名次文字在上，頒獎照片在下。
  * opt.thumbs：{ 項目: 縮圖 }；opt.mark：搜尋字詞要標示；opt.only：只列有搜尋到的項目。完整賽程的連結由消息內文自己加
  */
 export function resultsHtml(hist, edition, base, opt = {}) {

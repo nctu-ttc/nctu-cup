@@ -108,3 +108,8 @@
 .ngrid3 input { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
 @media (max-width: 720px) { .ngrid3 { grid-template-columns: 1fr; } }
 .nprev .nlinkb { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1.5px solid var(--blue); border-radius: 10px; color: var(--blue); font-weight: 700; text-decoration: none; }
+/* 住宿建議 */
+.stcl { display: grid; gap: 4px; font-size: 13px; color: var(--muted, #667); margin-top: 10px; }
+.stcl textarea { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+.stlist { display: grid; gap: 6px; }
+.stli { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }

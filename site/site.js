@@ -1,7 +1,7 @@
-// 交大盃官方網站（公開）：首頁、最新消息、歷屆紀錄、常見問題、交通資訊。資料用 REST 讀，不開即時連線。
+// 交大盃官方網站（公開）：首頁、最新消息、歷屆成績、常見問題、交通資訊。資料用 REST 讀，不開即時連線。
 // 最新消息在 news（內文圖片 newsimg、列表縮圖 newsthumb）；名次在 history，頒獎照片在 awardthumb／awardimg；
 // 首頁的本屆進度看大會台的比賽設定、報名管理的日期與報名期程，以及管理首頁按的公開（site/show）；
-// 常見問題讀報名系統的 Q&A；交通資訊在 site/info（管理首頁編輯）。
+// 常見問題讀報名系統的 Q&A；交通資訊在 site/info、住宿建議在 site/stay（管理首頁編輯）。
 import { FIREBASE, ROOT, CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/config.js';
 import { icon } from '../live/js/ui.js';
 import { mergeHistory, histKey } from '../live/js/history.js';
@@ -18,7 +18,7 @@ const $ = s => document.querySelector(s);
 const get = p => fetch(`${FIREBASE.databaseURL}/${encodeURI(p)}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);
 const parse = v => { try { return typeof v === 'string' ? JSON.parse(v) : v || {}; } catch (e) { return {}; } };
 
-const data = { news: null, thumb: {}, img: {}, hist: mergeHistory(null), meta: {}, reg: null, show: {}, award: {}, info: null };
+const data = { stay: {}, news: null, thumb: {}, img: {}, hist: mergeHistory(null), meta: {}, reg: null, show: {}, award: {}, info: null };
 const fmtD = d => String(d || '').replace(/-/g, '.');
 const schedUrl = n => (n && n !== CUR_ED && ARCHIVED.includes(n) ? `${base}live/?ed=${n}` : `${base}live/`);
 const edName = n => `第${toCn(n)}屆`;
@@ -35,8 +35,8 @@ function navItems() {
     { t: '最新消息', h: 'news/', on: page === 'news', sub: [['全部消息', 'news/'], ...CATS.map(c => [c, `news/?c=${encodeURIComponent(c)}`])] },
     { t: '報名', h: 'reg/', on: page === 'faq', sub: [['報名', 'reg/'], ['常見問題', 'faq/']] },
     { t: '賽程', h: 'live/', sub: [[`${edName(CUR_ED)}賽程`, 'live/'], ...ARCHIVED.filter(n => n !== CUR_ED).sort((a, b) => b - a).map(n => [`${edName(n)}賽程紀錄`, `live/?ed=${n}`])] },
-    { t: '歷屆紀錄', h: 'records/', on: page === 'records', sub: [...eds, ['全部歷屆', 'records/']] },
-    { t: '交通資訊', h: 'info/', on: page === 'info' },
+    { t: '歷屆成績', h: 'records/', on: page === 'records', sub: [...eds, ['全部歷屆', 'records/']] },
+    { t: '交通與住宿', h: 'info/', on: page === 'info' },
   ];
 }
 function drawNav() {
@@ -76,7 +76,7 @@ function home() {
     ${sg ? `<section class="sstage"><div><span class="stag">${sg.tag}</span><h2>${esc(sg.h)}</h2>${sg.p ? `<p>${esc(sg.p)}</p>` : ''}</div>${sg.b.length ? `<div class="sbtns">${sg.b.map(([h, t, ic]) => `<a class="sbtn2" href="${h}">${icon(ic)}${t}</a>`).join('')}</div>` : ''}</section>` : ''}
     <section class="ssec"><div class="shead"><h2>最新消息</h2><a href="${base}news/">全部消息${icon('chevright')}</a></div>
       ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}</section>
-    <section class="ssec slinks">${[['reg/', 'edit', '報名'], ['live/', 'bracket', '賽程'], ['records/', 'trophy', '歷屆紀錄'], ['info/', 'pin', '交通資訊']].map(([h, ic, t]) => `<a href="${base}${h}"><span class="sli">${icon(ic)}</span><b>${t}</b>${icon('chevright')}</a>`).join('')}</section>`);
+    <section class="ssec slinks">${[['reg/', 'edit', '報名'], ['live/', 'bracket', '賽程'], ['records/', 'trophy', '歷屆成績'], ['info/', 'pin', '交通與住宿']].map(([h, ic, t]) => `<a href="${base}${h}"><span class="sli">${icon(ic)}</span><b>${t}</b>${icon('chevright')}</a>`).join('')}</section>`);
 }
 
 // ---------------- 最新消息 ----------------
@@ -110,11 +110,11 @@ function loadFor(b) {
   Promise.all([...imgs.map(k => get(`newsimg/${k}`).then(v => { data.img[k] = v || ''; })), ...eds.map(e => get(awardPath('thumb', e)).then(v => { data.award[histKey(e)] = v || {}; }))]).then(draw);
 }
 
-// ---------------- 歷屆紀錄 ----------------
+// ---------------- 歷屆成績 ----------------
 let q = '', jumped = false;
 function records() {
   if (!$('#rq')) {
-    shell(`<section class="ssec"><div class="shead"><h2>歷屆紀錄</h2></div>
+    shell(`<section class="ssec"><div class="shead"><h2>歷屆成績</h2></div>
       <label class="sbox">${icon('search')}<input id="rq" class="search" type="search" placeholder="學校或姓名"></label><div id="recs"></div></section>`);
     $('#rq').addEventListener('input', ev => { q = ev.target.value.trim(); drawRecs(); });
   } else shell();
@@ -128,7 +128,7 @@ function drawRecs() {
   host.innerHTML = list.length ? list.map(y => {
     const n = edNum(y.edition);
     return `<section class="srec" id="e${n}" data-ed="${esc(y.edition)}"><div class="srh"><h3><span>${y.year}</span>${esc(y.edition)}</h3><span class="spacer"></span>
-      ${n >= 13 ? `<a class="sbtn2" href="${schedUrl(n)}">${icon('bracket')}完整賽程</a>` : ''}</div>
+      ${n >= 13 ? `<a class="sbtn2" href="${schedUrl(n)}">完整賽程</a>` : ''}</div>
       ${resultsHtml(data.hist, y.edition, base, { thumbs: data.award[histKey(y.edition)], mark: q, only: !!q, link: false })}</section>`;
   }).join('') : '<div class="sempty">查無相關紀錄</div>';
   watchRecs();
@@ -166,15 +166,23 @@ function drawFaq() {
     + `<p class="small muted sfaqm">其他問題請來信 <a href="${GMAIL}" target="_blank" rel="noopener">${MAIL}</a>，或私訊<a href="${FB_URL}" target="_blank" rel="noopener">臉書粉絲專頁</a>。</p>`;
 }
 
-// ---------------- 交通資訊 ----------------
+// ---------------- 交通與住宿 ----------------
+/** 住宿建議（管理首頁新增，存在 site/stay）：以名稱和地址為主，點了開 Google 地圖 */
+function stayHtml() {
+  const list = Object.values(data.stay || {}).filter(x => x && x.n).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  if (!list.length) return '';
+  return `<div class="ssub"><h3>住宿建議</h3></div><div class="sstay">${list.map(x => `<div class="stc">
+    <div class="stn"><b>${esc(x.n)}</b>${x.u ? `<a class="stm" href="${esc(x.u)}" target="_blank" rel="noopener" aria-label="${esc(x.n)} Google 地圖" title="Google 地圖">${icon('map')}</a>` : ''}</div>
+    ${x.a ? `<p class="saddr">${icon('pin')}${esc(x.a)}</p>` : ''}${x.c ? `<p class="stcm">${esc(x.c)}</p>` : ''}${x.r ? `<p class="stby">${esc(x.r)}</p>` : ''}</div>`).join('')}</div>`;
+}
 function info() {
   const x = data.info || INFO_DEFAULT;
   if (data.info === null) return shell('<section class="ssec"><p class="muted">讀取中。</p></section>');
-  shell(`<section class="ssec"><div class="shead"><h2>交通資訊</h2></div>
+  shell(`<section class="ssec"><div class="shead"><h2>交通與住宿</h2></div>
     <div class="sinfo"><iframe class="smap" title="地圖" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(x.map || x.addr || '')}&output=embed"></iframe>
       <div class="sinfot"><h3>${esc(x.name || '')}</h3><p class="saddr">${icon('pin')}${esc(x.addr || '')}</p>
         <a class="sbtn2" href="${esc(x.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.map || x.addr || '')}`)}" target="_blank" rel="noopener">${icon('map')}Google 地圖</a>
-        <div class="nbody">${mdHtml(x.b || '', {})}</div></div></div></section>`);
+        <div class="nbody">${mdHtml(x.b || '', {})}</div></div></div>${stayHtml()}</section>`);
 }
 
 // ---------------- 頒獎照片放大、手機選單 ----------------
@@ -200,7 +208,8 @@ const need = {
   reg: page === 'home' || page === 'faq', info: page === 'info',
 };
 Promise.all([need.news ? get('news') : null, need.thumb ? get('newsthumb') : null, get('history'), need.meta ? get(`${ROOT}/pub/meta`) : null,
-  need.reg ? get(`reg/${REG_ROOT}/settings`) : null, page === 'home' ? get(`site/show/${REG_ROOT}`) : null, need.info ? get('site/info') : null]).then(([n, th, h, meta, reg, show, inf]) => {
+  need.reg ? get(`reg/${REG_ROOT}/settings`) : null, page === 'home' ? get(`site/show/${REG_ROOT}`) : null, need.info ? get('site/info') : null, need.info ? get('site/stay') : null]).then(([n, th, h, meta, reg, show, inf, stay]) => {
+  data.stay = stay || {};
   data.news = n || {}; data.thumb = th || {}; data.hist = mergeHistory(h);
   data.meta = parse(meta); data.reg = { ...defaultSettings(), ...parse(reg) }; data.show = show || {}; data.info = inf || INFO_DEFAULT;
   draw();

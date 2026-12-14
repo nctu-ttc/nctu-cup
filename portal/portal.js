@@ -6,7 +6,7 @@ import { refreshBrand } from '../live/js/brand.js';
 import { mergeHistory } from '../live/js/history.js';
 import { newsInit, newsPanel, newsClick, newsToggle, newsInput, newsFile } from './news.js';
 import { awardsInit, awardsPanel, awardsClick, awardsToggle, awardsChange } from './awards.js';
-import { siteInit, sitePanel, infoPanel, siteToggle, siteClick, siteInput } from './siteadmin.js';
+import { siteInit, sitePanel, infoPanel, stayPanel, siteToggle, siteClick, siteInput } from './siteadmin.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = s => document.querySelector(s);
@@ -122,7 +122,7 @@ function render() {
     </div></div>
 
     <div class="panel"><h2>相關資源</h2><div class="res">
-      <a href="${base}" target="_blank" rel="noopener"><b>交大盃官網</b><span>最新消息、報名、賽程、歷屆紀錄</span></a>
+      <a href="${base}" target="_blank" rel="noopener"><b>交大盃官網</b><span>最新消息、報名、賽程、歷屆成績</span></a>
       <a href="https://drive.google.com/drive/folders/0B_KMKWo0zKnPVE1VeHpnc1ZBM1E?resourcekey=0-P_QbL-eiKH57OAcQ0aN30Q&amp;usp=sharing" target="_blank" rel="noopener"><b>歷屆交大盃雲端資料夾</b><span>請用女桌或交大盃信箱帳號開啟</span></a>
       <a href="${base}guide/"><b>系統功能總覽與注意事項</b><span>各頁面功能、當日流程與注意事項</span></a>
       <a href="https://docs.google.com/spreadsheets/d/1oXrar8-PJ2dkPQxfqPcpRjuZymbHljeCh486AXuX5Cc/edit?usp=sharing" target="_blank" rel="noopener"><b>猛將資料庫試算表</b><span>歷屆名次，請用女桌或交大盃信箱開啟編輯</span></a>
@@ -131,7 +131,7 @@ function render() {
       <a href="https://github.com/zz12777/JDB_draw" target="_blank" rel="noopener"><b>程式碼</b><span>GitHub 上的抽籤系統與當日系統</span></a>
     </div></div>
 
-    ${sitePanel()}${newsPanel()}${awardsPanel()}${infoPanel()}${msgPanel()}${contactPanel()}
+    ${sitePanel()}${newsPanel()}${awardsPanel()}${infoPanel()}${stayPanel()}${msgPanel()}${contactPanel()}
     ${st.base ? adminPanel() + archPanel() : ''}`;
 }
 
@@ -221,7 +221,7 @@ const arch = { open: false, lock: null, busy: false, step: '' };
 const edName = n => `第${toCn(n)}屆`;
 newsInit({ db, database, once, render, toast, icon, esc, askDel, base, mergeHistory, edName });
 awardsInit({ db, database, once, render, toast, icon, esc, askDel, mergeHistory });
-siteInit({ db, database, once, render, toast, icon, esc, base });
+siteInit({ db, database, once, render, toast, icon, esc, base, askDel });
 async function loadLock() {
   const v = await once(() => db.get(db.ref(database, `${ROOT}/lock`)).then(x => x.val()).catch(() => null));
   arch.lock = v === true; render();

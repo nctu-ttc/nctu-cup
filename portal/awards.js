@@ -1,4 +1,4 @@
-// 管理首頁：頒獎照片。每一屆每個項目一張，官網的歷屆紀錄與成績公告消息會帶出來。
+// 管理首頁：頒獎照片。每一屆每個項目一張，官網的歷屆成績與成績公告消息會帶出來。
 // 原圖存在 awardimg/屆/項目（點開才載入），縮圖存在 awardthumb/屆/項目（列表用）。
 import { ANN_ORDER, ANN_NAME } from '../live/js/model.js';
 import { histKey } from '../live/js/history.js';

@@ -946,6 +946,33 @@
         "$other": {
           ".validate": false
         }
+      },
+      "stay": {
+        "$id": {
+          ".write": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
+          ".validate": "$id.matches(/^s[0-9a-z]+$/) && newData.hasChildren(['n','ts'])",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+          },
+          "u": {
+            ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().matches(/^(https:\\/\\/.*)?$/)"
+          },
+          "a": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "r": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "c": {
+            ".validate": "newData.isString() && newData.val().length <= 500"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     }
   }

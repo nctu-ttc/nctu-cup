@@ -1,12 +1,12 @@
 // 管理首頁：官網本屆進度（公開日期、公開報名時段）與交通資訊。
-// 公開設定存在 site/show/報名系統這一屆（d 日期、r 報名時段）；交通資訊存在 site/info。
+// 公開設定存在 site/show/報名系統這一屆（d 日期、r 報名時段）；交通資訊存在 site/info；住宿建議存在 site/stay。
 import { REG_ROOT, ROOT } from '../live/js/config.js';
 import { defaultSettings } from '../reg/js/model.js';
 import { mdHtml } from '../site/md.js';
 import { STEPS, stageOf, INFO_DEFAULT } from '../site/site-data.js';
 
-let C = null; // { db, database, once, render, toast, icon, esc, base }
-const st = { open: false, iopen: false, reg: null, show: {}, meta: {}, info: null, draft: null };
+let C = null; // { db, database, once, render, toast, icon, esc, base, askDel }
+const st = { sopen: false, stay: {}, sedit: null, open: false, iopen: false, reg: null, show: {}, meta: {}, info: null, draft: null };
 export const siteInit = ctx => { C = ctx; };
 const parse = v => { try { return typeof v === 'string' ? JSON.parse(v) : v || {}; } catch (e) { return {}; } };
 const fail = e => C.toast(/permission/i.test(e.message || '') ? '資料庫規則尚未更新' : e.message);
@@ -14,7 +14,8 @@ const dt = s => String(s || '').replace('T', ' ').replace(/-/g, '/');
 
 async function load() {
   const { db, database, once } = C, g = p => db.get(db.ref(database, p)).then(x => x.val()).catch(() => null);
-  const [reg, show, meta, info] = await once(() => Promise.all([g(`reg/${REG_ROOT}/settings`), g(`site/show/${REG_ROOT}`), g(`${ROOT}/pub/meta`), g('site/info')]));
+  const [reg, show, meta, info, stay] = await once(() => Promise.all([g(`reg/${REG_ROOT}/settings`), g(`site/show/${REG_ROOT}`), g(`${ROOT}/pub/meta`), g('site/info'), g('site/stay')]));
+  st.stay = stay || {};
   st.reg = { ...defaultSettings(), ...parse(reg) }; st.show = show || {}; st.meta = parse(meta); st.info = info || INFO_DEFAULT;
   C.render();
 }
@@ -49,12 +50,33 @@ export function infoPanel() {
   const d = st.draft || st.info;
   return `<div class="panel">${head}
     <div class="ngrid3"><label>場地<input data-if="name" value="${esc(d.name)}" maxlength="60"></label><label>地址<input data-if="addr" value="${esc(d.addr)}" maxlength="100"></label><label>地圖顯示位置<input data-if="map" value="${esc(d.map)}" maxlength="100"></label><label>Google 地圖網址<input data-if="url" value="${esc(d.url || '')}" maxlength="300"></label></div>
-    <div class="row" style="margin:8px 0 6px;gap:6px"><a class="small" href="${base}info/" target="_blank" rel="noopener">看官網交通資訊</a><span class="spacer"></span>${st.draft ? `<button class="btn ghost sm" data-icancel>取消</button><button class="btn sm" data-isave>${icon('check')}儲存</button>` : ''}</div>
+    <div class="row" style="margin:8px 0 6px;gap:6px"><a class="small" href="${base}info/" target="_blank" rel="noopener">看官網交通與住宿</a><span class="spacer"></span>${st.draft ? `<button class="btn ghost sm" data-icancel>取消</button><button class="btn sm" data-isave>${icon('check')}儲存</button>` : ''}</div>
     <div class="hgrid2"><textarea id="itext" rows="14" maxlength="10000">${esc(d.b)}</textarea><div class="nprev nbody" id="iprev">${mdHtml(d.b, {})}</div></div></div>`;
 }
 
+/** 住宿建議：名稱、Google 地圖連結、地址、推薦人、簡評 */
+export function stayPanel() {
+  const { icon, esc, base } = C;
+  const head = `<div class="row phead" data-popen="stayOpen" role="button" tabindex="0" aria-expanded="${st.sopen}"><h2 style="margin:0">${icon('home')}住宿建議</h2><span class="spacer"></span>${icon(st.sopen ? 'chevup' : 'chevdown')}</div>`;
+  if (!st.sopen) return `<div class="panel">${head}</div>`;
+  if (!st.reg) return `<div class="panel">${head}<p class="muted">讀取中。</p></div>`;
+  const list = Object.entries(st.stay).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0)), e = st.sedit;
+  const form = e ? `<div class="nedit"><div class="ngrid3">
+      <label><span>住宿名稱<b class="req">*</b></span><input data-sf="n" value="${esc(e.n || '')}" maxlength="60"></label>
+      <label>Google 地圖連結<input data-sf="u" value="${esc(e.u || '')}" maxlength="300" placeholder="https://maps.app.goo.gl/..."></label>
+      <label>地址<input data-sf="a" value="${esc(e.a || '')}" maxlength="100"></label>
+      <label>推薦人<input data-sf="r" value="${esc(e.r || '')}" maxlength="40" placeholder="第十三屆 北科 推薦"></label></div>
+    <label class="stcl">簡評<textarea data-sf="c" rows="3" maxlength="500">${esc(e.c || '')}</textarea></label>
+    <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn ghost sm" data-scancel>取消</button><button class="btn sm" data-ssave>${icon('check')}儲存</button></div></div>` : '';
+  return `<div class="panel">${head}
+    <div class="row" style="margin:10px 0;gap:6px"><a class="small" href="${base}info/" target="_blank" rel="noopener">看官網交通與住宿</a><span class="spacer"></span>${e ? '' : `<button class="btn sm" data-snew>${icon('plus')}新增住宿</button>`}</div>
+    ${form}
+    ${list.length ? `<div class="stlist">${list.map(([id, x]) => `<div class="stli"><div><b>${esc(x.n)}</b>${x.a ? `<div class="small muted">${esc(x.a)}</div>` : ''}${x.r ? `<div class="small muted">${esc(x.r)}</div>` : ''}</div><span class="spacer"></span>
+      <button class="btn ghost sm" data-sedit="${id}" title="編輯" aria-label="編輯">${icon('edit')}</button><button class="btn ghost sm" data-sdel="${id}" title="刪除" aria-label="刪除">${icon('trash')}</button></div>`).join('')}</div>` : (e ? '' : '<p class="muted">還沒有住宿建議。</p>')}</div>`;
+}
+
 export function siteToggle(k, open) {
-  if (k === 'siteOpen') st.open = open; else if (k === 'infoOpen') st.iopen = open; else return;
+  if (k === 'stayOpen') st.sopen = open; else if (k === 'siteOpen') st.open = open; else if (k === 'infoOpen') st.iopen = open; else return;
   if (open && !st.reg) load();
 }
 export async function siteClick(t) {
@@ -65,6 +87,24 @@ export async function siteClick(t) {
     return true;
   }
   if ('icancel' in d) { st.draft = null; C.render(); return true; }
+  if ('snew' in d) { st.sedit = { id: null }; C.render(); const n = document.querySelector('[data-sf="n"]'); if (n) n.focus(); return true; }
+  if (d.sedit) { st.sedit = { id: d.sedit, ...st.stay[d.sedit] }; C.render(); return true; }
+  if ('scancel' in d) { st.sedit = null; C.render(); return true; }
+  if ('ssave' in d) {
+    const f = k => (document.querySelector(`[data-sf="${k}"]`) || {}).value || '';
+    const v = { n: f('n').trim().slice(0, 60), u: f('u').trim().slice(0, 300), a: f('a').trim().slice(0, 100), r: f('r').trim().slice(0, 40), c: f('c').trim().slice(0, 500), ts: (st.sedit.id && st.stay[st.sedit.id].ts) || Date.now() };
+    if (!v.n) { C.toast('請填住宿名稱'); return true; }
+    if (v.u && !/^https:\/\//.test(v.u)) { C.toast('Google 地圖連結要以 https:// 開頭'); return true; }
+    const id = st.sedit.id || `s${Date.now().toString(36)}`;
+    try { await once(() => db.set(db.ref(database, `site/stay/${id}`), v)); st.stay[id] = v; st.sedit = null; C.toast('已儲存'); C.render(); } catch (e) { fail(e); }
+    return true;
+  }
+  if (d.sdel) {
+    const x = st.stay[d.sdel]; if (!x) return true;
+    if (!(await C.askDel(`刪除住宿建議「${x.n}」？`, ''))) return true;
+    try { await once(() => db.remove(db.ref(database, `site/stay/${d.sdel}`))); delete st.stay[d.sdel]; C.toast('已刪除'); C.render(); } catch (e) { fail(e); }
+    return true;
+  }
   if ('isave' in d) {
     const x = st.draft, v = { name: x.name.trim().slice(0, 60), addr: x.addr.trim().slice(0, 100), map: x.map.trim().slice(0, 100), url: String(x.url || '').trim().slice(0, 300), b: x.b.slice(0, 10000) };
     try { await once(() => db.set(db.ref(database, 'site/info'), v)); st.info = v; st.draft = null; C.toast('已儲存'); C.render(); } catch (e) { fail(e); }
