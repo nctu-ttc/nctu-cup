@@ -8,7 +8,7 @@ const $ = s => document.querySelector(s);
 const key = email => String(email || '').toLowerCase().replace(/\./g, ',');
 const base = new URL('../', import.meta.url).href;
 // 章節標題對應的頁面，標題旁放開啟按鈕
-const PAGES = [['抽籤系統', 'draw/'], ['大會台', 'live/desk.html'], ['簽到處', 'live/checkin.html'], ['裁判紀錄區', 'live/ref.html'], ['即時賽程', 'live/'], ['線上點單', 'live/lineup.html'], ['首頁', '']];
+const PAGES = [['抽籤系統', 'draw/'], ['大會台', 'live/desk.html'], ['簽到處', 'live/checkin.html'], ['裁判紀錄區', 'live/ref.html'], ['即時賽程', 'live/'], ['線上點單', 'live/lineup.html'], ['管理首頁', 'admin/'], ['官網', '']];
 const st = { ready: false, user: null, admin: false, data: null, loaded: false, error: '', busy: '' };
 
 const [{ initializeApp }, db, au] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-database.js`), import(`${SDK}firebase-auth.js`)]);

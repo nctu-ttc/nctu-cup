@@ -28,6 +28,9 @@ export function mdHtml(text, ctx = {}) {
       else (list = list || []).push({ t: inline(m[2], ctx), sub: [] });
       continue;
     }
+    // 整行只有一個連結：做成連結按鈕，和內文區隔
+    const lk = line.trim().match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+    if (lk) { flushP(); flushL(); out.push(`<p class="nlinkp"><a class="nlinkb" href="${esc(lk[2])}" target="_blank" rel="noopener">${esc(lk[1])}<span aria-hidden="true">›</span></a></p>`); continue; }
     flushL(); para.push(inline(line.trim(), ctx));
   }
   flushP(); flushL();

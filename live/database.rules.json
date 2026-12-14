@@ -940,6 +940,9 @@
         "b": {
           ".validate": "newData.isString() && newData.val().length <= 10000"
         },
+        "url": {
+          ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().matches(/^(https:\\/\\/.*)?$/)"
+        },
         "$other": {
           ".validate": false
         }

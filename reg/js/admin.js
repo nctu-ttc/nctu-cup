@@ -17,12 +17,12 @@ const TABS = [['sheet', '報名回覆', 'table'], ['quota', '名額', 'bars'], [
 function render() {
   const st = getState(), u = getUser();
   if (!DEMO && (!u.ready || !u.email || !u.admin || !st.loaded)) {
-    $('#top').innerHTML = header(st.settings, '報名管理', u.email ? `<span class="who">${icon('user')}<span>${esc(u.email)}</span></span><button class="btn ghost sm" data-gout>登出</button>` : '');
+    $('#top').innerHTML = header(st.settings, '報名管理', u.email ? `<span class="who">${icon('user')}<span>${esc(u.email)}</span></span><button class="btn ghost sm" data-gout>登出</button>` : '', '../admin/');
     $('#tabs').innerHTML = '';
     $('#main').innerHTML = `<div class="panel narrow center">${!u.ready || (u.admin && !st.loaded) ? '<p class="muted">讀取中。</p>' : !u.email ? '<h2>報名管理</h2><p class="small">僅限管理員</p><button class="btn" data-glogin>以 Google 帳號登入</button>' : `<p>${esc(u.email)} 沒有管理員權限，請先在首頁加入管理員。</p><button class="btn ghost" data-gout>改用其他帳號</button>`}</div>`;
     return;
   }
-  $('#top').innerHTML = header(st.settings, '報名管理', DEMO ? `<label class="rolesel">示範身分<select data-role><option value="finance" ${fin() ? 'selected' : ''}>總召、總務</option><option value="admin" ${fin() ? '' : 'selected'}>管理員</option></select></label>` : `<span class="who">${icon('user')}<span>${esc(u.email)}</span></span><button class="btn ghost sm" data-gout>登出</button>`);
+  $('#top').innerHTML = header(st.settings, '報名管理', DEMO ? `<label class="rolesel">示範身分<select data-role><option value="finance" ${fin() ? 'selected' : ''}>總召、總務</option><option value="admin" ${fin() ? '' : 'selected'}>管理員</option></select></label>` : `<span class="who">${icon('user')}<span>${esc(u.email)}</span></span><button class="btn ghost sm" data-gout>登出</button>`, '../admin/');
   const unpaid = Object.values(st.regs).filter(r => leadOf(st, r) === r && payState(st, r) === 'reported').length;
   const badge = k => (k === 'pay' && unpaid && fin() ? `<span class="badge">${unpaid}</span>` : '');
   $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'pay' || fin()).map(([k, t, ic]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(ic)}${t}${badge(k)}</button>`).join('');

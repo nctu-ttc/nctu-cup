@@ -61,11 +61,14 @@ body.site #main { flex: 1; width: 100%; box-sizing: border-box; }
 .sres .al .lb { color: var(--muted, #667); flex: none; width: 3em; }
 .sres .sbtn, .nbody .sbtn, .nbody a.sbtn { background: var(--blue); border-color: var(--blue); color: #fff; text-decoration: none; margin-top: 6px; }
 .sback { display: inline-flex; align-items: center; gap: 2px; margin-top: 20px; color: var(--blue); text-decoration: none; }
-.slinks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 42vw), 1fr)); gap: 12px; }
-.slinks a { display: grid; gap: 4px; background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--yellow); border-radius: 10px; padding: 16px; color: inherit; text-decoration: none; }
-.slinks .icon { width: 26px; height: 26px; color: var(--blue); }
-.slinks b { font-size: 17px; color: var(--blue); }
-.slinks span { font-size: 13px; color: var(--muted, #667); }
+.slinks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; background: var(--blue); border-radius: 14px; padding: 14px; }
+.slinks a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; color: #fff; text-decoration: none; background: rgba(255,255,255,.06); }
+.slinks a:hover { background: rgba(255,255,255,.14); }
+.slinks .sli { width: 42px; height: 42px; border-radius: 50%; background: var(--yellow); color: var(--blue); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.slinks .sli .icon { width: 22px; height: 22px; }
+.slinks b { font-size: 17px; flex: 1; }
+.slinks > a > .icon { width: 18px; height: 18px; opacity: .7; }
+@media (max-width: 760px) { .slinks { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; gap: 8px; } .slinks a { padding: 10px; gap: 8px; } .slinks .sli { width: 36px; height: 36px; } .slinks b { font-size: 15px; } }
 #foot { background: var(--blue); color: #fff; margin-top: 30px; }
 .sfoot { max-width: 1100px; margin: 0 auto; padding: 20px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
 .sfl { display: flex; flex-wrap: wrap; gap: 8px 18px; }
@@ -97,7 +100,6 @@ body.site .ctfoot { padding-bottom: 8px; }
 /* 臉書圖示保留原色 */
 .fbi { flex: none; }
 .sbtn .fbi { width: 20px; height: 20px; }
-.slinks .fbi { width: 28px; height: 28px; }
 /* 本屆進度 */
 .sstage { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; justify-content: space-between; margin: -34px 20px 0; padding: 18px 22px; background: #fff; border-radius: 14px; border-left: 6px solid var(--yellow); box-shadow: 0 8px 28px rgba(20,35,59,.14); }
 .sstage h2 { margin: 6px 0 2px; font-size: 22px; color: #14233b; }
@@ -145,7 +147,7 @@ body.site .sbox { margin-bottom: 16px; background: #fff; }
 .sfaqm { margin-top: 16px; }
 .sfaqm a { color: var(--blue); }
 /* 交通資訊 */
-.sinfo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.sinfo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; }
 .smap { width: 100%; height: 100%; min-height: 380px; border: 0; border-radius: 8px; background: #eef1f6; }
 .sinfot h3 { margin: 0 0 6px; font-size: 22px; color: #14233b; }
 .saddr { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 16px; color: #333; }
@@ -153,4 +155,11 @@ body.site .sbox { margin-bottom: 16px; background: #fff; }
 .sinfot .nbody { margin-top: 8px; font-size: 15px; }
 .sinfot .nbody h3 { font-size: 16px; margin: 16px 0 4px; }
 .sinfot .nbody ul { margin: 0; }
-@media (max-width: 760px) { .sinfo { grid-template-columns: minmax(0, 1fr); padding: 14px; } .smap { min-height: 280px; } }
+@media (max-width: 760px) { .sinfo { grid-template-columns: minmax(0, 1fr); gap: 18px; } .smap { min-height: 280px; } }
+
+/* 內文中整行的連結 */
+.nbody a { text-underline-offset: 3px; }
+.nlinkp { margin: 18px 0 6px; }
+.nbody .nlinkb { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border: 1.5px solid var(--blue); border-radius: 10px; color: var(--blue); font-weight: 700; font-size: 17px; text-decoration: none; background: #fff; }
+.nbody .nlinkb:hover { background: #eef3fb; }
+.nbody .nlinkb span { font-size: 22px; line-height: 1; }

@@ -6,7 +6,6 @@ import { FIREBASE, ROOT, CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/config.js
 import { icon } from '../live/js/ui.js';
 import { mergeHistory, histKey } from '../live/js/history.js';
 import { toCn } from '../js/util.js';
-import { mountContact } from '../live/js/contact.js';
 import { defaultSettings } from '../reg/js/model.js';
 import { mdHtml, esc, plain, firstImg } from './md.js';
 import { CATS, FB_URL, FB_ICON, resultsHtml, edNum, awardPath, INFO_DEFAULT, stageOf } from './site-data.js';
@@ -34,7 +33,7 @@ function navItems() {
   const eds = data.hist.slice(0, 8).map(y => [y.edition, `records/#e${edNum(y.edition)}`]);
   return [
     { t: '最新消息', h: 'news/', on: page === 'news', sub: [['全部消息', 'news/'], ...CATS.map(c => [c, `news/?c=${encodeURIComponent(c)}`])] },
-    { t: '報名', h: 'reg/', on: page === 'faq', sub: [['線上報名', 'reg/'], ['常見問題', 'faq/']] },
+    { t: '報名', h: 'reg/', on: page === 'faq', sub: [['報名', 'reg/'], ['常見問題', 'faq/']] },
     { t: '賽程', h: 'live/', sub: [[`${edName(CUR_ED)}賽程`, 'live/'], ...ARCHIVED.filter(n => n !== CUR_ED).sort((a, b) => b - a).map(n => [`${edName(n)}賽程紀錄`, `live/?ed=${n}`])] },
     { t: '歷屆紀錄', h: 'records/', on: page === 'records', sub: [...eds, ['全部歷屆', 'records/']] },
     { t: '交通資訊', h: 'info/', on: page === 'info' },
@@ -77,10 +76,7 @@ function home() {
     ${sg ? `<section class="sstage"><div><span class="stag">${sg.tag}</span><h2>${esc(sg.h)}</h2>${sg.p ? `<p>${esc(sg.p)}</p>` : ''}</div>${sg.b.length ? `<div class="sbtns">${sg.b.map(([h, t, ic]) => `<a class="sbtn2" href="${h}">${icon(ic)}${t}</a>`).join('')}</div>` : ''}</section>` : ''}
     <section class="ssec"><div class="shead"><h2>最新消息</h2><a href="${base}news/">全部消息${icon('chevright')}</a></div>
       ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}</section>
-    <section class="ssec slinks"><a href="${base}reg/">${icon('edit')}<b>報名</b><span>報名期間以 Google 帳號報名、回報匯款</span></a>
-      <a href="${base}live/">${icon('bracket')}<b>賽程</b><span>籤表、時間表、秩序冊，比賽當天即時比分</span></a>
-      <a href="${base}records/">${icon('trophy')}<b>歷屆紀錄</b><span>第一屆到現在的名次與頒獎照片</span></a>
-      <a href="${base}info/">${icon('pin')}<b>交通資訊</b><span>場地地址、地圖、停車與大眾運輸</span></a></section>`);
+    <section class="ssec slinks">${[['reg/', 'edit', '報名'], ['live/', 'bracket', '賽程'], ['records/', 'trophy', '歷屆紀錄'], ['info/', 'pin', '交通資訊']].map(([h, ic, t]) => `<a href="${base}${h}"><span class="sli">${icon(ic)}</span><b>${t}</b>${icon('chevright')}</a>`).join('')}</section>`);
 }
 
 // ---------------- 最新消息 ----------------
@@ -130,9 +126,9 @@ function drawRecs() {
   const hit = y => !q || Object.values(y.p).some(r => r.some(([, v]) => v.includes(q)));
   const list = data.hist.filter(hit);
   host.innerHTML = list.length ? list.map(y => {
-    const n = edNum(y.edition), rn = resultNews(y.edition);
+    const n = edNum(y.edition);
     return `<section class="srec" id="e${n}" data-ed="${esc(y.edition)}"><div class="srh"><h3><span>${y.year}</span>${esc(y.edition)}</h3><span class="spacer"></span>
-      ${rn ? `<a class="sbtn2" href="${base}news/?id=${encodeURIComponent(rn.id)}">${icon('trophy')}成績公告</a>` : ''}${n >= 13 ? `<a class="sbtn2" href="${schedUrl(n)}">${icon('bracket')}完整賽程</a>` : ''}</div>
+      ${n >= 13 ? `<a class="sbtn2" href="${schedUrl(n)}">${icon('bracket')}完整賽程</a>` : ''}</div>
       ${resultsHtml(data.hist, y.edition, base, { thumbs: data.award[histKey(y.edition)], mark: q, only: !!q, link: false })}</section>`;
   }).join('') : '<div class="sempty">查無相關紀錄</div>';
   watchRecs();
@@ -177,7 +173,7 @@ function info() {
   shell(`<section class="ssec"><div class="shead"><h2>交通資訊</h2></div>
     <div class="sinfo"><iframe class="smap" title="地圖" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(x.map || x.addr || '')}&output=embed"></iframe>
       <div class="sinfot"><h3>${esc(x.name || '')}</h3><p class="saddr">${icon('pin')}${esc(x.addr || '')}</p>
-        <a class="sbtn2" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.map || x.addr || '')}" target="_blank" rel="noopener">${icon('map')}Google 地圖</a>
+        <a class="sbtn2" href="${esc(x.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.map || x.addr || '')}`)}" target="_blank" rel="noopener">${icon('map')}Google 地圖</a>
         <div class="nbody">${mdHtml(x.b || '', {})}</div></div></div></section>`);
 }
 
@@ -198,7 +194,7 @@ document.addEventListener('click', async ev => {
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { const h = document.getElementById('slight'); if (h) h.innerHTML = ''; } });
 
 const draw = () => ({ news, records, faq, info }[page] || home)();
-draw(); mountContact();
+draw();
 const need = {
   news: page !== 'faq' && page !== 'info', thumb: page === 'home' || page === 'news', meta: page === 'home',
   reg: page === 'home' || page === 'faq', info: page === 'info',

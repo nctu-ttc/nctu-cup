@@ -881,5 +881,8 @@ mark.tbhl { background: var(--yellow); color: var(--ink); font-weight: 700; padd
 .top a.tlogo { display: flex; flex: none; border: 0; padding: 0; border-radius: 50%; }
 .top a.tlogo:hover { background: none; opacity: .85; }
 .livebadge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: var(--yellow); color: #14233b; font-size: 12px; font-weight: 700; line-height: 1.6; vertical-align: 1px; }
-.annmore { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 12px; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; color: var(--blue); font-weight: 700; text-decoration: none; }
-.annmore .icon { width: 18px; height: 18px; }
+.annmore { display: flex; justify-content: flex-end; margin: -4px 0 12px; }
+.annmore .btn { text-decoration: none; }
+/* 報名系統：標誌與標題連回官網 */
+.top a.thome { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; font-size: inherit; min-width: 0; }
+.top a.thome:hover { background: none; opacity: .9; }

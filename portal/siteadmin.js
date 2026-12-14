@@ -48,7 +48,7 @@ export function infoPanel() {
   if (!st.info) return `<div class="panel">${head}<p class="muted">讀取中。</p></div>`;
   const d = st.draft || st.info;
   return `<div class="panel">${head}
-    <div class="ngrid3"><label>場地<input data-if="name" value="${esc(d.name)}" maxlength="60"></label><label>地址<input data-if="addr" value="${esc(d.addr)}" maxlength="100"></label><label>地圖搜尋<input data-if="map" value="${esc(d.map)}" maxlength="100"></label></div>
+    <div class="ngrid3"><label>場地<input data-if="name" value="${esc(d.name)}" maxlength="60"></label><label>地址<input data-if="addr" value="${esc(d.addr)}" maxlength="100"></label><label>地圖顯示位置<input data-if="map" value="${esc(d.map)}" maxlength="100"></label><label>Google 地圖網址<input data-if="url" value="${esc(d.url || '')}" maxlength="300"></label></div>
     <div class="row" style="margin:8px 0 6px;gap:6px"><a class="small" href="${base}info/" target="_blank" rel="noopener">看官網交通資訊</a><span class="spacer"></span>${st.draft ? `<button class="btn ghost sm" data-icancel>取消</button><button class="btn sm" data-isave>${icon('check')}儲存</button>` : ''}</div>
     <div class="hgrid2"><textarea id="itext" rows="14" maxlength="10000">${esc(d.b)}</textarea><div class="nprev nbody" id="iprev">${mdHtml(d.b, {})}</div></div></div>`;
 }
@@ -66,7 +66,7 @@ export async function siteClick(t) {
   }
   if ('icancel' in d) { st.draft = null; C.render(); return true; }
   if ('isave' in d) {
-    const x = st.draft, v = { name: x.name.trim().slice(0, 60), addr: x.addr.trim().slice(0, 100), map: x.map.trim().slice(0, 100), b: x.b.slice(0, 10000) };
+    const x = st.draft, v = { name: x.name.trim().slice(0, 60), addr: x.addr.trim().slice(0, 100), map: x.map.trim().slice(0, 100), url: String(x.url || '').trim().slice(0, 300), b: x.b.slice(0, 10000) };
     try { await once(() => db.set(db.ref(database, 'site/info'), v)); st.info = v; st.draft = null; C.toast('已儲存'); C.render(); } catch (e) { fail(e); }
     return true;
   }

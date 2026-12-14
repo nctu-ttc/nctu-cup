@@ -26,7 +26,8 @@ const TABS = [['sched', '賽程'], ['time', '時間表'], ['live', '桌況/廣�
 const TAB_ICON = { book: 'book', sched: 'bracket', time: 'clock', ann: 'trophy', live: 'tables', hist: 'medal' };
 
 /** 比賽日期當天顯示「進行中」 */
-const liveNow = s => { if (VIEW_ED) return false; const d = new Date(), t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return (s.dates || []).includes(t); };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const liveNow = s => !VIEW_ED && (s.dates || []).includes(today());
 function render() {
   const s0 = held(getState());
   // 大會台按「公開」之前，籤表、時間表、秩序冊都不顯示
@@ -37,8 +38,10 @@ function render() {
   // 標題帶屆數，搜尋「交大盃第十三屆賽程」比較容易找到
   document.title = `${s.edition || ''}交大盃賽程與成績 | 交大盃全國大專院校桌球錦標賽`;
   $('#top').innerHTML = header(s, VIEW_ED ? '賽程紀錄' : `賽程${liveNow(s) ? '<span class="livebadge">進行中</span>' : ''}`, VIEW_ED ? [] : [['線上點單', 'lineup.html']], { extra: lostButton() + fbButton() + contactButton(), keep: true, home: '../' });
-  if (tab === 'time' && !s.sched) tab = 'sched';
-  $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'time' || s.sched).map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(TAB_ICON[k])}<span>${t}</span></button>`).join('');
+  // 比賽結束後（或看往年）不需要桌況/廣播
+  const over = !!VIEW_ED || ((s.dates || []).filter(Boolean).length > 0 && today() > (s.dates || []).filter(Boolean).slice(-1)[0]);
+  if ((tab === 'time' && !s.sched) || (tab === 'live' && over)) tab = 'sched';
+  $('#tabs').innerHTML = TABS.filter(([k]) => (k !== 'time' || s.sched) && (k !== 'live' || !over)).map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(TAB_ICON[k])}<span>${t}</span></button>`).join('');
   // 還沒自己選項目時跟著預設走（第二天男團打完自動換社團）
   if (!evPicked || !curEv || !D.events.some(e => e.name === curEv)) curEv = D.events[0] ? defaultEv(s, D, byPill(D.events)) : null;
   // 搜尋框只建立一次，之後只更新下方內容（重畫輸入框會打斷注音等輸入法）
@@ -140,7 +143,7 @@ function viewAnn(s, key) {
   const curList = ANN_ORDER.map(ev => [ev, key ? rows(ev).filter(([, v]) => v && v.includes(key)) : rows(ev)]).filter(([, r]) => r.length);
   const current = () => `<div class="panel ann"><h2>${esc(s.annTitle || '成績公告')}</h2>
     ${!any && !key ? '<p class="muted" style="text-align:center;margin:4px 0 12px">成績尚未公布</p>' : ''}${curList.length ? grid(curList) : '<p class="muted small" style="text-align:center">查無相關成績。</p>'}</div>`;
-  return `${current()}<a class="annmore" href="../records/">${icon('trophy')}歷屆紀錄${icon('chevright')}</a>`;
+  return `${current()}<div class="annmore"><a class="btn ghost sm" href="../records/">${icon('trophy')}歷屆紀錄${icon('chevright')}</a></div>`;
 }
 
 const shown = m => m.status !== 'wait' && m.status !== 'ready';
