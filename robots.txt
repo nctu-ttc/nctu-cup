@@ -1,5 +1,6 @@
 User-agent: *
-Allow: /live/
+Allow: /
+Disallow: /admin/
 Disallow: /live/desk.html
 Disallow: /live/ref.html
 Disallow: /live/checkin.html

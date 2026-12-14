@@ -21,7 +21,7 @@ import { lostButton, openLost } from './lost.js';
 import { sideTargets, followBtn, toggleFollow, followList, labelOf, pendingNotes, markSeen, noteHtml } from './follow.js';
 
 let evPicked = false;
-let tab = 'sched', curEv = null, hy = null, q = '', zoom = 1, detail = null, composing = false;
+let tab = ['sched', 'live', 'ann', 'book'].includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'sched', curEv = null, hy = null, q = '', zoom = 1, detail = null, composing = false;
 let D = null;
 const TABS = [['sched', '賽程'], ['time', '時間表'], ['live', '桌況/廣播'], ['ann', '成績公告'], ['book', '秩序冊']];
 const TAB_ICON = { book: 'book', sched: 'bracket', time: 'clock', ann: 'trophy', live: 'tables', hist: 'medal' };
@@ -31,14 +31,14 @@ function render() {
   // 決賽籤號要等大會台按「確定並公開」才顯示
   D = derive({ ...s, events: (s.events || []).map(e => (e.finalPub ? e : { ...e, finalPos: {} })) });
   // 標題帶屆數，搜尋「交大盃第十三屆賽程」比較容易找到
-  document.title = `${s.edition || ''}交大盃即時賽程與成績 | 交大盃全國大專院校桌球錦標賽`;
-  $('#top').innerHTML = header(s, '即時賽程', [['線上點單', 'lineup.html']], { extra: lostButton() + fbButton() + contactButton(), keep: true });
+  document.title = `${s.edition || ''}交大盃${VIEW_ED ? '賽程' : '即時賽程'}與成績 | 交大盃全國大專院校桌球錦標賽`;
+  $('#top').innerHTML = header(s, VIEW_ED ? '賽程紀錄' : '即時賽程', VIEW_ED ? [] : [['線上點單', 'lineup.html']], { extra: lostButton() + fbButton() + contactButton(), keep: true });
   if (tab === 'time' && !s.sched) tab = 'sched';
   $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'time' || s.sched).map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(TAB_ICON[k])}<span>${t}</span></button>`).join('');
   // 還沒自己選項目時跟著預設走（第二天男團打完自動換社團）
   if (!evPicked || !curEv || !D.events.some(e => e.name === curEv)) curEv = D.events[0] ? defaultEv(s, D, byPill(D.events)) : null;
   // 搜尋框只建立一次，之後只更新下方內容（重畫輸入框會打斷注音等輸入法）
-  if (!$('#q')) $('#main').innerHTML = `${VIEW_ED ? `<div class="edbar">${icon('book')}<span>第${toCn(VIEW_ED)}屆紀錄</span><span class="spacer"></span><a href="./">回到本屆</a></div>` : ''}<label class="sbox">${icon('search')}<input id="q" class="search" type="search" placeholder="學校、隊名或姓名"></label><div style="height:12px"></div><div id="content"></div>`;
+  if (!$('#q')) $('#main').innerHTML = `${VIEW_ED ? `<div class="edbar">${icon('book')}<span>第${toCn(VIEW_ED)}屆賽程紀錄</span><span class="spacer"></span><a href="../">交大盃官網</a><a href="./">本屆即時賽程</a></div>` : ''}<label class="sbox">${icon('search')}<input id="q" class="search" type="search" placeholder="學校、隊名或姓名"></label><div style="height:12px"></div><div id="content"></div>`;
   if ($('#q').value !== q && !composing) $('#q').value = q;
   // 搜尋只在賽程、成績公告、桌況出現，各自只找當頁的內容
   $('.sbox').style.display = tab === 'time' || tab === 'book' ? 'none' : '';

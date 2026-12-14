@@ -66,7 +66,7 @@ function itemCard(x) {
 
 function render() {
   $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">場務管理</div></div><span class="spacer"></span>
-    <div class="top-actions"><div class="top-group"><a href="./">${icon('map')}場佈地圖</a><a href="${base}">${icon('home')}首頁</a></div>${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
+    <div class="top-actions"><div class="top-group"><a href="./">${icon('map')}場佈地圖</a><a href="${base}admin/">${icon('home')}首頁</a></div>${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
   if (!st.ready) return;
   if (!st.admin) {
     $('#main').innerHTML = `<div class="login"><img src="${base}live/img/logo.png" alt="" data-brand><h2>場務管理</h2>

@@ -3,6 +3,8 @@ import { FIREBASE, ADMINS, ROOT, CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/c
 import { toCn } from '../js/util.js';
 import { esc, icon, toast, sysNav } from '../live/js/ui.js';
 import { refreshBrand } from '../live/js/brand.js';
+import { mergeHistory } from '../live/js/history.js';
+import { newsInit, newsPanel, newsClick, newsToggle, newsInput, newsFile } from './news.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = s => document.querySelector(s);
@@ -126,7 +128,7 @@ function render() {
       <a href="https://github.com/zz12777/JDB_draw" target="_blank" rel="noopener"><b>程式碼</b><span>GitHub 上的抽籤系統與當日系統</span></a>
     </div></div>
 
-    ${msgPanel()}${contactPanel()}
+    ${newsPanel()}${msgPanel()}${contactPanel()}
     ${st.base ? adminPanel() + archPanel() : ''}`;
 }
 
@@ -214,6 +216,7 @@ function adminPanel() {
 const CLEAR = ['sign', 'checkin', 'teamacl', 'myteams', 'refauth', 'reftry', 'online'];
 const arch = { open: false, lock: null, busy: false, step: '' };
 const edName = n => `第${toCn(n)}屆`;
+newsInit({ db, database, once, render, toast, icon, esc, askDel, base, mergeHistory, edName });
 async function loadLock() {
   const v = await once(() => db.get(db.ref(database, `${ROOT}/lock`)).then(x => x.val()).catch(() => null));
   arch.lock = v === true; render();
@@ -344,10 +347,12 @@ document.addEventListener('pointerdown', ev => { if (ev.target.id === 'cv' && cr
 document.addEventListener('pointermove', ev => { if (!drag) return; cr.x = drag.ox + ev.clientX - drag.x; cr.y = drag.oy + ev.clientY - drag.y; clamp(); paint(); });
 document.addEventListener('pointerup', () => { drag = null; });
 document.addEventListener('input', ev => {
+  if (newsInput(ev.target)) return;
   if (ev.target.id === 'vz') { cr.zoom = Number(ev.target.value); clamp(); paint(); }
   if (ev.target.id === 'vb') { cr.bg = ev.target.value; paint(); }
 });
 document.addEventListener('change', async ev => {
+  if (await newsFile(ev.target)) return;
   if (ev.target.dataset && (ev.target.dataset.fbpub || ev.target.dataset.fbr)) { saveFb(ev.target.dataset.fbpub || ev.target.dataset.fbr); return; }
   if (ev.target.dataset && ev.target.dataset.nick) {
     try { await db.update(db.ref(database, `admins/${ev.target.dataset.nick}`), { name: ev.target.value.trim().slice(0, 30) }); toast('已更新暱稱'); } catch (err) { toast(`更新失敗：${err.message}`); }
@@ -384,10 +389,11 @@ function showQr(url) {
 }
 
 document.addEventListener('click', async ev => {
-  const po = ev.target.closest('[data-popen]'); if (po) { const k = po.dataset.popen; msg[k] = !msg[k]; render(); return; }
+  const po = ev.target.closest('[data-popen]'); if (po) { const k = po.dataset.popen; msg[k] = !msg[k]; if (k === 'newsOpen') newsToggle(msg[k]); render(); return; }
   const t = ev.target.closest('button, a[data-signout]');
   if (!t) return;
   const d = t.dataset;
+  if (await newsClick(t)) return;
   if ('arch' in d) { runArch(); return; }
   if (d.qr) { showQr(d.qr); return; }
   if (d.fbdel) {

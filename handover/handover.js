@@ -106,7 +106,7 @@ function pastPanel() {
 
 function render() {
   $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">交接</div></div><span class="spacer"></span>
-    <div class="top-actions"><div class="top-group"><a href="${base}">${icon('home')}首頁</a></div>${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
+    <div class="top-actions"><div class="top-group"><a href="${base}admin/">${icon('home')}首頁</a></div>${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
   if (!st.ready) return;
   if (!st.admin) {
     $('#main').innerHTML = `<div class="login"><img src="${base}live/img/logo.png" alt="" data-brand><h2>交接</h2>
