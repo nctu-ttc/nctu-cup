@@ -1,11 +1,11 @@
 // 交接：只有管理員能用。總召設定本屆幹部（一個職位可以多人），幹部在這裡寫交接，寫完的和歷屆的交接都在下方看得到。
-// 本屆以後的交接存在資料庫 handover/屆數；第九到第十二屆的整理在 past.js（固定不改）。
+// 本屆以後的交接存在資料庫 handover/e屆數；第九到第十二屆的整理由管理員匯入 handover/past（固定不改）。
+// 交接內容可能有抽籤、調籤等內部做法，所以全部只放在資料庫、只有管理員讀得到，不寫進公開的程式碼。
 // 只在讀寫時連線，開著這頁不佔資料庫同時連線名額。
 import { FIREBASE, ADMINS, CUR_ED } from '../live/js/config.js';
 import { esc, icon, toast } from '../live/js/ui.js';
 import { toCn } from '../js/util.js';
 import { flowCols } from '../venue/flow.js';
-import { PAST } from './past.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = s => document.querySelector(s);
@@ -50,12 +50,13 @@ function allEds() {
   });
   // 往年的幹部姓名存在資料庫 handover/names（e10總召：姓名），不放在程式裡
   const nm = (st.data || {}).names || {};
-  Object.keys(PAST).map(Number).sort((a, b) => b - a).forEach(ed => { if (!out.some(e => e.ed === ed)) out.push({ ed, docs: PAST[ed].map(x => ({ ...x, n: nm[`e${ed}${x.r}`] })) }); });
+  const past = (st.data || {}).past || {};
+  Object.keys(past).map(k => Number(k.slice(1))).sort((a, b) => b - a).forEach(ed => { if (!out.some(e => e.ed === ed)) out.push({ ed, docs: Object.values(past[`e${ed}`] || {}).map(x => ({ ...x, n: nm[`e${ed}${x.r}`] })) }); });
   return out;
 }
-const md = ts => { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+const md = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()}`; };
 /** 交接內文轉 HTML；{{代號|文字}} 有匯入連結時變成連結 */
-const docHtml = t => `<div class="hdoc">${flowCols(t).map(c => c.h).join('').replace(/\{\{([^|}]+)\|([^}]*)\}\}/g, (all, k, txt) => { const u = ((st.data || {}).links || {})[k]; return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${txt}</a>` : txt; }).replace(/\{\{img:([^}]+)\}\}/g, (all, k) => { const src = ((st.data || {}).img || {})[k]; return src ? `<img class="himg" src="${src}" alt="" loading="lazy">` : '<span class="muted small">（圖片）</span>'; }) || '<p class="muted">還沒寫內容。</p>'}</div>`;
+const docHtml = t => `<div class="hdoc">${flowCols(t).map(c => c.h).join('').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\{\{([^|}]+)\|([^}]*)\}\}/g, (all, k, txt) => { const u = ((st.data || {}).links || {})[k]; return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${txt}</a>` : txt; }).replace(/\{\{img:([^}]+)\}\}/g, (all, k) => { const src = ((st.data || {}).img || {})[k]; return src ? `<img class="himg" src="${src}" alt="" loading="lazy">` : '<span class="muted small">（圖片）</span>'; }) || '<p class="muted">還沒寫內容。</p>'}</div>`;
 
 function curPanel() {
   const list = rolesOf(CUR_ED);
@@ -64,8 +65,8 @@ function curPanel() {
     ${list.length ? `<div class="hroles">${list.map(x => `<div class="hrole" data-rid="${esc(x.id)}">
       <input class="hr" data-f="r" value="${esc(x.r)}" placeholder="職位" maxlength="20">
       <input class="hn" data-f="n" value="${esc(x.n)}" placeholder="姓名，多位用、分開" maxlength="80">
-      <span class="hst ${x.t ? 'ok' : ''}">${x.t ? `${icon('check')}已寫 ${md(x.ts)}` : '未寫'}</span>
-      <button class="btn sm" data-hedit="${esc(x.id)}">${icon('edit')}${x.t ? '修改' : '撰寫'}</button>
+      <span class="hst ${x.t ? 'ok' : ''}">${x.t ? `${md(x.ts)} 儲存` : '未寫'}</span>
+      <button class="btn ghost sm" data-hedit="${esc(x.id)}" title="${x.t ? '修改' : '撰寫'}" aria-label="${x.t ? '修改' : '撰寫'}">${icon('edit')}</button>
       <button class="btn ghost sm" data-hdel="${esc(x.id)}" title="刪除" aria-label="刪除">${icon('trash')}</button></div>`).join('')}</div>`
       : '<p class="muted">還沒設定幹部。</p>'}</div>`;
 }
@@ -84,7 +85,7 @@ function editPanel() {
   const x = rolesOf(CUR_ED).find(r => r.id === st.edit); if (!x) return '';
   const draft = st.draft !== undefined ? st.draft : (x.t || TEMPLATE);
   return `<div class="panel howrite"><div class="row"><h2 style="margin:0">${edName(CUR_ED)} ${esc(x.r)}交接</h2><span class="muted small">${esc(x.n || '')}</span><span class="spacer"></span>
-      <button class="btn ghost sm hbold" data-hbold title="粗體 Ctrl+B" aria-label="粗體"><b>B</b></button><label class="btn ghost sm" title="也可以直接貼上圖片">${icon('camera')}插入圖片<input type="file" accept="image/*" hidden id="himg"></label><button class="btn sm" data-hsave>${icon('check')}儲存</button><button class="btn ghost sm" data-hclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
+      <button class="btn ghost sm hbold" data-hbold title="粗體 Ctrl+B" aria-label="粗體"><b>B</b></button><button class="btn ghost sm" data-hlink title="連結：先選取要呈現的文字" aria-label="連結">${icon('link')}</button><label class="btn ghost sm" title="插入圖片，也可以直接貼上" aria-label="插入圖片">${icon('camera')}<input type="file" accept="image/*" hidden id="himg"></label><button class="btn sm" data-hsave>${icon('check')}儲存</button><button class="btn ghost sm" data-hclose aria-label="關閉" title="關閉">${icon('close')}</button></div>
     <p class="htip">${TIP}</p>
     <div class="hgrid"><div><div class="hlab">撰寫</div><textarea id="htext" rows="26" maxlength="20000">${esc(draft)}</textarea></div>
       <div><div class="hlab">呈現</div><div class="hprev" id="hprev">${docHtml(draft)}</div></div></div></div>`;
@@ -93,7 +94,7 @@ function pastPanel() {
   const eds = allEds(); if (!eds.length) return '';
   const cur = eds.find(e => e.ed === st.ved) || eds[0]; st.ved = cur.ed;
   const d = cur.docs[st.vi] || cur.docs[0];
-  const noLinks = ['links', 'names', 'img'].some(k => !Object.keys((st.data || {})[k] || {}).length);
+  const noLinks = ['past', 'links', 'names', 'img'].some(k => !Object.keys((st.data || {})[k] || {}).length);
   return `<div class="panel"><div class="row"><h2 style="margin:0">歷屆交接</h2><span class="spacer"></span>${noLinks ? `<label class="btn ghost sm">${icon('upload')}匯入往年資料<input type="file" accept=".json,application/json" hidden id="hlinks"></label>` : ''}</div><div style="height:10px"></div>
     <div class="pills">${eds.map(e => `<button class="${e.ed === cur.ed ? 'on' : ''}" data-hved="${e.ed}">${edName(e.ed)}</button>`).join('')}</div>
     <div class="pills hrpills">${cur.docs.map((x, i) => `<button class="${x === d ? 'on' : ''}" data-hvi="${i}">${esc(x.r)}</button>`).join('')}</div>
@@ -125,6 +126,16 @@ function bold() {
   else if (v.slice(a - 2, a) === '**' && v.slice(b, b + 2) === '**') { st.draft = v.slice(0, a - 2) + sel + v.slice(b + 2); ta.value = st.draft; ta.setSelectionRange(a - 2, b - 2); return refresh(); }
   else { out = `**${sel || '粗體'}**`; na = a + 2; nb = a + out.length - 2; }
   st.draft = v.slice(0, a) + out + v.slice(b); ta.value = st.draft; ta.focus(); ta.setSelectionRange(na, nb); refresh();
+}
+/** 選取的文字加上連結，寫成 [文字](網址) */
+function addLink() {
+  const ta = $('#htext'); if (!ta) return;
+  const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd, sel = v.slice(a, b).trim() || '連結';
+  let u = (prompt(`「${sel}」要連到哪個網址？`, 'https://') || '').trim();
+  if (!u || u === 'https://') return;
+  if (!/^https?:\/\//.test(u)) u = `https://${u}`;
+  const out = `[${sel}](${u})`;
+  st.draft = v.slice(0, a) + out + v.slice(b); ta.value = st.draft; ta.focus(); ta.setSelectionRange(a + out.length, a + out.length); refresh();
 }
 const refresh = () => { const p = $('#hprev'); if (p) p.innerHTML = docHtml(st.draft); };
 document.addEventListener('keydown', ev => { if (ev.target.id === 'htext' && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'b') { ev.preventDefault(); bold(); } });
@@ -164,12 +175,14 @@ document.addEventListener('change', async ev => {
       // 檔案格式：{ links: { 代號: 網址 }, names: { e10總召: 姓名 } }；舊格式整份都是連結
       const links = Object.fromEntries(Object.entries(v.links || (v.names ? {} : v)).filter(([k, u]) => typeof u === 'string' && u.startsWith('https://') && good(k)));
       const names = Object.fromEntries(Object.entries(v.names || {}).filter(([k, n]) => typeof n === 'string' && n.length <= 80 && good(k)));
+      const past = Object.fromEntries(Object.entries(v.past || {}).filter(([k, a]) => /^e\d+$/.test(k) && Array.isArray(a)).map(([k, a]) => [k, a.filter(x => x && typeof x.r === 'string' && typeof x.t === 'string').map(x => ({ r: x.r.slice(0, 20), t: x.t.slice(0, 20000) }))]));
       const img = Object.fromEntries(Object.entries(v.images || {}).filter(([k, u]) => typeof u === 'string' && u.startsWith('data:image/') && u.length <= 600000 && good(k)));
-      if (!Object.keys(links).length && !Object.keys(names).length && !Object.keys(img).length) throw new Error('檔案裡沒有資料');
+      if (![links, names, img, past].some(o => Object.keys(o).length)) throw new Error('檔案裡沒有資料');
       const up = {}; if (Object.keys(links).length) up.links = links; if (Object.keys(names).length) up.names = names;
       for (const [k, u] of Object.entries(img)) up[`img/${k}`] = u;
-      await once(() => db.update(R(), up)); if (up.links) st.data.links = up.links; if (up.names) st.data.names = up.names; st.data.img = { ...(st.data.img || {}), ...img };
-      toast(`已匯入 ${Object.keys(links).length} 個連結、${Object.keys(names).length} 位幹部、${Object.keys(img).length} 張圖`); render();
+      if (Object.keys(past).length) up.past = past;
+      await once(() => db.update(R(), up)); if (up.past) st.data.past = up.past; if (up.links) st.data.links = up.links; if (up.names) st.data.names = up.names; st.data.img = { ...(st.data.img || {}), ...img };
+      toast(`已匯入 ${Object.keys(past).length} 屆交接、${Object.keys(links).length} 個連結、${Object.keys(names).length} 位幹部、${Object.keys(img).length} 張圖`); render();
     } catch (e) { toast(`匯入失敗：${e.message}`); }
     return;
   }
@@ -181,12 +194,13 @@ document.addEventListener('change', async ev => {
 });
 document.addEventListener('input', ev => { if (ev.target.id !== 'htext') return; st.draft = ev.target.value; const p = $('#hprev'); if (p) p.innerHTML = docHtml(st.draft); });
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-hbold],[data-signin],[data-signout],[data-hseed],[data-hadd],[data-hdel],[data-hedit],[data-hclose],[data-hsave],[data-hved],[data-hvi]'); if (!t) return;
+  const t = ev.target.closest('[data-hlink],[data-hbold],[data-signin],[data-signout],[data-hseed],[data-hadd],[data-hdel],[data-hedit],[data-hclose],[data-hsave],[data-hved],[data-hvi]'); if (!t) return;
   ev.preventDefault();
   const d = t.dataset, n = node();
   if ('signin' in d) au.signInWithPopup(auth, new au.GoogleAuthProvider()).catch(err => toast(`登入失敗：${err.message}`));
   else if ('signout' in d) au.signOut(auth);
   else if ('hbold' in d) bold();
+  else if ('hlink' in d) addLink();
   else if ('hseed' in d) {
     const up = {}; ROLES.forEach((r, i) => { up[`r${i + 1}`] = { r, o: i + 1 }; });
     try { await once(() => db.update(R(`e${CUR_ED}`), up)); Object.assign(n, up); render(); } catch (e) { fail(e); }

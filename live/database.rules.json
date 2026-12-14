@@ -832,6 +832,23 @@
         "$k": {
           ".validate": "newData.isString() && newData.val().length <= 600000 && newData.val().beginsWith('data:image/')"
         }
+      },
+      "past": {
+        "$e": {
+          ".validate": "$e.matches(/^e[0-9]+$/)",
+          "$i": {
+            ".validate": "newData.hasChildren(['r', 't'])",
+            "r": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "t": {
+              ".validate": "newData.isString() && newData.val().length <= 20000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
       }
     }
   }
