@@ -46,5 +46,5 @@ export const POLL_SECONDS = 15;
  * 「聯繫我們」有新留言時寄信通知：Google Apps Script 網頁應用程式的網址（用交大盃帳號部署，只寄到交大盃信箱）。
  * 空白就不寄信，留言一樣存在資料庫、首頁看得到。
  */
-export const NOTIFY_URL = '';
+export const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbyhOOCYZ7WefuNkd-K9d7Othm5coHzZqZzJh4gL1ZW5l-QxS-DUV002lKsK9Vids21-/exec';
 
