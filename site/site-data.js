@@ -81,13 +81,13 @@ export function stageOf({ meta: m = {}, reg, show, base, resultNews = () => null
   const at = s => (s ? new Date(/T/.test(s) ? s : `${s}T00:00`).getTime() : NaN);
   const live = { ed: liveEd, dates: ld };
   const sched = [`${base}live/`, '賽程', 'bracket'], regB = [`${base}reg/`, '報名', 'edit'], faqB = [`${base}faq/`, '常見問題', 'help'];
-  if (ld.includes(t)) return { ...live, n: 6, tag: '進行中', h: `${liveEd}比賽進行中`, p: '比分與桌況即時更新', b: [sched] };
+  if (ld.includes(t)) return { ...live, n: 6, tag: '進行中', h: `${liveEd}比賽進行中`, p: '比分與桌況即時更新', b: [[`${base}live/`, '即時賽程', 'bracket'], [`${base}live/lineup.html`, '填寫點單', 'edit']] };
   if ((same || done) && !(same && done)) {
     const ued = same ? liveEd : r.edition || `第${toCn(regN)}屆`, ud = same && ld.length ? ld : (r.dates || []).filter(Boolean);
     const up = { ed: ued, dates: ud }, when = ud.map(md).join('、'), before = !ud.length || t < ud[0];
     if (same && m.open && before) return { ...up, n: 5, tag: '賽程公布', h: `${ued}賽程已公布`, p: when ? `比賽日期 ${when}` : '', b: [sched] };
     if (sh.r && tl.open) {
-      if (now < at(tl.open)) return { ...up, n: 2, tag: '即將報名', h: `${ued}報名 ${mdt(tl.open)} 開始`, p: `報名截止 ${mdt(tl.close)}${when ? `，比賽日期 ${when}` : ''}`, b: [regB, faqB] };
+      if (now < at(tl.open)) return { ...up, n: 2, tag: '即將報名', h: `${ued}報名 ${mdt(tl.open)} 開始`, p: `報名截止 ${mdt(tl.close)}`, b: [regB, faqB] };
       if (now < at(tl.close)) return { ...up, n: 3, tag: '報名中', h: `${ued}開放報名`, p: `報名截止 ${mdt(tl.close)}`, b: [regB, faqB] };
       if (before) return { ...up, n: 4, tag: '報名截止', h: `${ued}報名已截止`, p: tl.publish ? `預計 ${md(tl.publish)} 公布賽程` : '賽程準備中', b: [] };
     }

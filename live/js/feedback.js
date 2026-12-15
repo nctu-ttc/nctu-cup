@@ -3,7 +3,8 @@
 // 管理員在首頁回覆並勾選公開的，存在 fbpub，視窗下方大家都看得到。
 import { FIREBASE } from './config.js';
 import { anon } from './anon.js';
-import { LOCAL } from './store.js';
+// 官網也會用到這個檔，不載入賽程的資料模組
+const LOCAL = new URLSearchParams(location.search).has('local');
 import { esc, $ } from './ui.js';
 
 const ICON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';

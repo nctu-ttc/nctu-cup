@@ -8,6 +8,7 @@ import { mergeHistory, histKey } from '../live/js/history.js';
 import { toCn } from '../js/util.js';
 import { defaultSettings } from '../reg/js/model.js';
 import { mdHtml, esc, plain, firstImg } from './md.js';
+import '../live/js/feedback.js';
 import { CATS, FB_URL, FB_ICON, resultsHtml, edNum, awardPath, INFO_DEFAULT, stageOf, stayNotes } from './site-data.js';
 
 const MAIL = 'nctuttc@gmail.com';
@@ -50,7 +51,7 @@ function shell(inner) {
     $('#top').innerHTML = `<a class="sbrand" href="${base}"><img src="${base}live/img/logo.png" alt="" data-brand><span><b>交大盃</b><small>全國大專校院桌球錦標賽</small></span></a>
       <button class="smenu" data-smenu aria-label="選單" title="選單">${icon('menu')}</button><nav class="snav"></nav>`;
     $('#foot').innerHTML = `<div class="sfoot"><div><b>交大盃全國大專校院桌球錦標賽</b></div>
-      <div class="sfl"><a href="${FB_URL}" target="_blank" rel="noopener">${FB_ICON}粉絲專頁</a><a href="${GMAIL}" target="_blank" rel="noopener">${icon('mail')}${MAIL}</a><a href="${base}admin/" class="sadm">${icon('lock')}管理</a></div></div>`;
+      <div class="sfl"><a href="${FB_URL}" target="_blank" rel="noopener">${FB_ICON}粉絲專頁</a><a href="${GMAIL}" target="_blank" rel="noopener">${icon('mail')}${MAIL}</a><button class="sfbk" data-fb>${icon('chat')}問題與建議回報</button><a href="${base}admin/" class="sadm">${icon('lock')}管理</a></div></div>`;
   }
   drawNav();
   if (inner !== undefined) $('#main').innerHTML = inner;

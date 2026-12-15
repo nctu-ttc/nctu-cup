@@ -5,8 +5,7 @@ import { derive as derive0, EVENT_FULL, POINTS, fmtTime, sideText } from './mode
 import { getState, subscribe, onAuth, auth, teamKey, mailKey } from './store.js';
 import { esc, $, $$, icon, toast, header, lineName, whenFree } from './ui.js';
 import { me, onMe, signIn, signOut, watch, write, myKey } from './teamcloud.js';
-import { fbButton } from './feedback.js';
-import { mountContact, contactButton } from './contact.js';
+import { mountContact } from './contact.js';
 mountContact();
 
 const MAX_EDITORS = 3;
@@ -47,7 +46,7 @@ function render() {
 }
 function render0() {
   const s = getState();
-  $('#top').innerHTML = header(s, '線上點單', [['賽程', './']], { extra: fbButton() + contactButton(), account: me.email ? `<a href="#" data-out title="${esc(me.email)}">登出</a>` : '' });
+  $('#top').innerHTML = header(s, '線上點單', [['賽程', './']], { noEd: true, home: '../', account: me.email ? `<a href="#" data-out title="${esc(me.email)}">登出</a>` : '' });
   const main = $('#main');
   if (!me.ready) { main.innerHTML = '<div class="panel"><p class="muted">連線中。</p></div>'; return; }
   if (!me.email) {

@@ -179,3 +179,7 @@ body.site .sbox { margin-bottom: 16px; background: #fff; }
 .stcm { position: relative; margin: 8px 0 4px; padding: 10px 14px; background: #eef3fb; border-radius: 12px; line-height: 1.7; color: #14233b; white-space: pre-wrap; }
 .stcm::after { content: ''; position: absolute; left: 18px; bottom: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #eef3fb; }
 .stby { margin: 4px 0 0 6px; font-size: 13px; color: var(--muted, #667); }
+/* 頁尾的問題與建議回報 */
+.sfl .sfbk { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: #fff; opacity: .9; cursor: pointer; }
+.sfl .sfbk:hover { text-decoration: underline; }
+.sfl .sfbk .icon { width: 16px; height: 16px; }

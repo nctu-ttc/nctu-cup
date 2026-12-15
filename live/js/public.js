@@ -11,9 +11,8 @@ import { timetableHtml } from './ttview.js';
 const PILL_ORDER = ['男單', '女單', '男雙', '女雙', '男團', '女團', '社團'];
 const byPill = list => list.slice().sort((a, b) => PILL_ORDER.indexOf(a.name) - PILL_ORDER.indexOf(b.name));
 import { BOOK, bookHtml } from './book.js';
-import { fbButton } from './feedback.js';
 import { VIEW_ED } from './config.js';
-import { mountContact, contactButton } from './contact.js';
+import { mountContact } from './contact.js';
 mountContact();
 // 失物招領：頁首按鈕打開失物清單
 import { lostButton, openLost } from './lost.js';
@@ -37,7 +36,7 @@ function render() {
   D = derive({ ...s, events: (s.events || []).map(e => (e.finalPub ? e : { ...e, finalPos: {} })) });
   // 標題帶屆數，搜尋「交大盃第十三屆賽程」比較容易找到
   document.title = `${s.edition || ''}交大盃賽程與成績 | 交大盃全國大專院校桌球錦標賽`;
-  $('#top').innerHTML = header(s, VIEW_ED ? '賽程紀錄' : `賽程${liveNow(s) ? '<span class="livebadge">進行中</span>' : ''}`, VIEW_ED ? [] : [['線上點單', 'lineup.html']], { extra: lostButton() + fbButton() + contactButton(), keep: true, home: '../' });
+  $('#top').innerHTML = header(s, VIEW_ED ? '賽程紀錄' : `賽程${liveNow(s) ? '<span class="livebadge">進行中</span>' : ''}`, VIEW_ED ? [] : [['線上點單', 'lineup.html']], { extra: lostButton(), keep: true, home: '../' });
   // 比賽結束後（或看往年）不需要桌況/廣播
   const over = !!VIEW_ED || ((s.dates || []).filter(Boolean).length > 0 && today() > (s.dates || []).filter(Boolean).slice(-1)[0]);
   if ((tab === 'time' && !s.sched) || (tab === 'live' && over)) tab = 'sched';

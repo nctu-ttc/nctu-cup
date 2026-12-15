@@ -50,6 +50,7 @@ const ICONS = {
   home: '<path d="M2.5 7.5L8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5" fill="none"/>',
   chevleft: '<path d="M10 4L6 8l4 4" fill="none"/>',
   chevright: '<path d="M6 4l4 4-4 4" fill="none"/>',
+  chat: '<path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke-linejoin="round"/>',
   arrowright: '<path d="M2.5 8h11M9.5 4l4 4-4 4" fill="none"/>',
   pin: '<path d="M8 14.5s4.5-4.3 4.5-8a4.5 4.5 0 0 0-9 0c0 3.7 4.5 8 4.5 8z" fill="none"/><circle cx="8" cy="6.5" r="1.6" fill="none"/>',
   help: '<circle cx="8" cy="8" r="6.5" fill="none"/><path d="M6.2 6.2a1.9 1.9 0 0 1 3.6.6c0 1.3-1.8 1.6-1.8 2.7M8 11.4v.2" fill="none"/>',
@@ -255,7 +256,7 @@ const LINK_ICON = { 賽程: 'bracket', 即時賽程: 'bracket', 線上點單: 'c
 export function header(state, role, links = [], opt = {}) {
   const group = list => (list.length ? `<div class="top-group">${list.join('')}</div>` : '');
   const logo = '<img src="img/logo.png" alt="" data-brand>';
-  return `${opt.home ? `<a class="tlogo" href="${opt.home}" aria-label="交大盃官網" title="交大盃官網">${logo}</a>` : logo}<div><h1>${esc(state.title || '交大盃')}</h1><div class="sub">${esc(state.edition || '')}${role ? `　${role}` : ''}</div></div>
+  return `${opt.home ? `<a class="tlogo" href="${opt.home}" aria-label="交大盃官網" title="交大盃官網">${logo}</a>` : logo}<div><h1>${esc(state.title || '交大盃')}</h1><div class="sub">${opt.noEd ? '' : esc(state.edition || '')}${role ? `${opt.noEd ? '' : '　'}${role}` : ''}</div></div>
     <span class="spacer"></span><div class="top-actions">${opt.nav ? sysNav(opt.nav, '../', opt.newTab) : ''}${group([...(opt.extra ? [opt.extra] : []), ...links.map(l => `<a href="${l[1]}${location.search}"${opt.newTab ? ' target="_blank" rel="noopener"' : ''}${opt.keep ? ' data-keep' : ''}>${LINK_ICON[l[0]] ? icon(LINK_ICON[l[0]]) : ''}${l[0]}</a>`)])}${group(opt.account ? [opt.account] : [])}</div>`;
 }
 export { EVENT_FULL };
