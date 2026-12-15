@@ -23,7 +23,7 @@ function loadPub() {
   }).catch(() => {});
 }
 let pubOpen = false;
-const fmtT = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const fmtT = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const CHEV = up => `<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${up ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
 /** 公開的回饋：點開「紀錄」才顯示；回饋標時間，主辦方回應用藍框區分 */
 const pubHtml = () => (pub && pub.length ? `<button class="fbrec" data-fbrec aria-expanded="${pubOpen}">紀錄（${pub.length}）${CHEV(pubOpen)}</button>

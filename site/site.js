@@ -31,7 +31,7 @@ const resultNews = ed => newsList().find(x => String(x.b || '').includes(`{{resu
 // ---------------- 頁首、頁尾 ----------------
 /** 頁首分頁：滑鼠移上去展開子選單；手機用選單按鈕 */
 function navItems() {
-  const eds = data.hist.slice(0, 8).map(y => [y.edition, `records/#e${edNum(y.edition)}`]);
+  const eds = data.hist.slice(0, 4).map(y => [y.edition, `records/#e${edNum(y.edition)}`]);
   return [
     { t: '最新消息', h: 'news/', on: page === 'news' },
     { t: '報名', h: 'reg/', on: page === 'faq', sub: [['報名', 'reg/'], ['常見問題', 'faq/']] },

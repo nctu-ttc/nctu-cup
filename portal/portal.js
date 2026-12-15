@@ -5,7 +5,7 @@ import { esc, icon, toast, sysNav } from '../live/js/ui.js';
 import { refreshBrand } from '../live/js/brand.js';
 import { mergeHistory } from '../live/js/history.js';
 import { newsInit, newsPanel, newsClick, newsToggle, newsInput, newsFile } from './news.js';
-import { awardsInit, awardsPanel, awardsClick, awardsToggle, awardsChange } from './awards.js';
+import { awardsInit, awardsClick, awardsToggle, awardsChange } from './awards.js';
 import { siteInit, sitePanel, infoPanel, stayPanel, siteToggle, siteClick, siteInput } from './siteadmin.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -131,7 +131,7 @@ function render() {
       <a href="https://github.com/zz12777/JDB_draw" target="_blank" rel="noopener"><b>程式碼</b><span>GitHub 上的抽籤系統與當日系統</span></a>
     </div></div>
 
-    ${sitePanel()}${newsPanel()}${awardsPanel()}${infoPanel()}${stayPanel()}${msgPanel()}${contactPanel()}
+    ${sitePanel()}${newsPanel()}${infoPanel()}${stayPanel()}${msgPanel()}${contactPanel()}
     ${st.base ? adminPanel() + archPanel() : ''}`;
 }
 
