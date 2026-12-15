@@ -38,7 +38,7 @@ export function sitePanel() {
     ['', '', '<span class="small muted">自動</span>'],
   ];
   return `<div class="panel">${head}
-    ${sg ? `<p style="margin:10px 0 6px">官網目前顯示：<b>${esc(sg.h)}</b></p>` : ''}
+    <p style="margin:10px 0 6px">官網目前顯示：<b>${sg && sg.n !== 7 ? esc(sg.h) : '不顯示卡片'}</b></p>
     <ol class="ssteps">${STEPS.map((t, i) => `<li class="${i + 1 === cur ? 'on' : i + 1 < cur ? 'done' : ''}"><span class="sn">${i + 1}</span><b>${t}</b><span class="small">${rows[i][0]}</span><span class="spacer"></span>${rows[i][1]}${rows[i][2]}</li>`).join('')}</ol></div>`;
 }
 
