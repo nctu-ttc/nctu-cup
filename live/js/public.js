@@ -148,7 +148,7 @@ function viewAnn(s, key) {
   const curList = ANN_ORDER.map(ev => [ev, key ? rows(ev).filter(([, v]) => v && v.includes(key)) : rows(ev)]).filter(([, r]) => r.length);
   const current = () => `<div class="panel ann"><h2>${esc(s.annTitle || '成績公告')}</h2>
     ${!any && !key ? '<p class="muted" style="text-align:center;margin:4px 0 12px">成績尚未公布</p>' : ''}${curList.length ? grid(curList) : '<p class="muted small" style="text-align:center">查無相關成績。</p>'}</div>`;
-  return `${current()}<div class="annmore"><a class="btn ghost sm" href="../records/">${icon('trophy')}歷屆成績${icon('chevright')}</a></div>`;
+  return `${current()}<div class="annmore"><a class="btn ghost sm" href="../records/">${icon('trophy')}歷屆${icon('chevright')}</a></div>`;
 }
 
 const shown = m => m.status !== 'wait' && m.status !== 'ready';
