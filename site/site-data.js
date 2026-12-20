@@ -100,3 +100,53 @@ export function stageOf({ meta: m = {}, reg, show, base, resultNews = () => null
   if (ld.length && t < ld[0]) return { ...live, n: m.open ? 5 : 4, tag: m.open ? '賽程公布' : '報名截止', h: `${liveEd}${m.open ? '賽程已公布' : '賽程準備中'}`, p: `比賽日期 ${ld.map(md).join('、')}`, b: m.open ? [sched] : [] };
   return null;
 }
+
+/**
+ * 首頁的「報名」「賽程」兩顆大按鈕：{ reg, sched }，各是 { t 文字, h 網址（沒有＝灰色不能按）, s 小字, badge }。
+ * 依本屆進度（stageOf）決定，規則見管理首頁「官網本屆進度」與代改清單。
+ */
+export function heroButtons(ctx) {
+  const { meta: m = {}, reg, show, base, now = Date.now(), t = todayStr() } = ctx;
+  const r = reg || {}, sh = show || {}, tl = r.timeline || {}, sg = stageOf(ctx), n = sg ? sg.n : 0;
+  const at = s => (s ? new Date(/T/.test(s) ? s : `${s}T00:00`).getTime() : NaN);
+  const regN = Number(String(REG_ROOT).slice(1)) || CUR_ED, same = regN === CUR_ED;
+  const liveEd = m.edition || `第${toCn(CUR_ED)}屆`;
+  // 報名
+  let regB = { t: '報名', s: '報名尚未開放' };
+  if (n === 6) regB = { t: '填寫點單', h: `${base}live/lineup.html`, s: '比賽當天' };
+  else if (n >= 1 && n <= 5 && sh.r && tl.open) {
+    if (now < at(tl.open)) regB = { t: '報名', s: `${mdt(tl.open)} 開放` };
+    else if (now < at(tl.close)) regB = { t: '我要報名', h: `${base}reg/#reg`, s: `${mdt(tl.close)} 截止` };
+    else regB = { t: '報名紀錄', h: `${base}reg/#rec`, s: '報名已截止' };
+  }
+  // 賽程
+  let schedB;
+  if (n === 6) schedB = { t: '即時賽程', h: `${base}live/`, badge: '進行中' };
+  else if (n === 5) schedB = { t: `${sg.ed}賽程`, h: `${base}live/`, s: '賽程已公布' };
+  else if (n >= 1 && n <= 4) schedB = { t: '賽程', s: n === 4 && tl.publish ? `預計 ${md(tl.publish)} 公布` : '賽程尚未公布' };
+  else if (same && !(m.dates || []).filter(Boolean).length && ARCHIVED.length) {
+    // 封存換屆後、還沒公開新一屆：連到上一屆的賽程紀錄
+    const prev = Math.max(...ARCHIVED.filter(x => x < CUR_ED));
+    schedB = Number.isFinite(prev) ? { t: `第${toCn(prev)}屆賽程`, h: `${base}live/?ed=${prev}` } : { t: '賽程', s: '賽程尚未公布' };
+  } else schedB = { t: `${liveEd}賽程`, h: `${base}live/` };
+  return { reg: regB, sched: schedB };
+}
+
+/** 首頁與報名頁的時間軸：公開報名時段後才出現，比賽開始後不顯示。回傳 HTML 或 '' */
+export function timelineHtml(ctx) {
+  const { reg, show, meta: m = {}, now = Date.now(), t = todayStr() } = ctx;
+  const r = reg || {}, sh = show || {}, tl = r.timeline || {}, sg = stageOf(ctx), n = sg ? sg.n : 0;
+  if (!sh.r || !tl.open || !tl.close || n < 2 || n > 5) return '';
+  const dates = (sg.dates && sg.dates.length ? sg.dates : (r.dates || [])).filter(Boolean);
+  const at = s => (s ? new Date(/T/.test(s) ? s : `${s}T00:00`).getTime() : NaN);
+  const pts = [['開始報名', tl.open], ['報名截止', tl.close], ['賽程公布', tl.publish], ['比賽', dates[0]]].filter(([, v]) => v && !Number.isNaN(at(v)));
+  if (pts.length < 2) return '';
+  const a = at(pts[0][1]), b = at(pts[pts.length - 1][1]), pos = v => Math.max(0, Math.min(100, ((at(v) - a) / (b - a)) * 100));
+  const nowPos = Math.max(0, Math.min(100, ((now - a) / (b - a)) * 100));
+  const label = v => (/T/.test(v) ? mdt(v) : md(v));
+  return `<div class="stl" role="img" aria-label="${pts.map(([l, v]) => `${l} ${label(v)}`).join('，')}">
+    <div class="stlbar"><div class="stlfill" style="width:${nowPos}%"></div>
+      ${pts.map(([l, v]) => `<div class="stlpt ${at(v) <= now ? 'past' : ''}" style="left:${pos(v)}%"><span class="stll">${l}</span><b>${label(v)}</b><i></i></div>`).join('')}
+      ${now > a && now < b ? `<div class="stlnow" style="left:${nowPos}%"><span>今天</span></div>` : ''}</div>
+    <ol class="stlm">${pts.map(([l, v]) => `<li class="${at(v) <= now ? 'past' : ''}"><i></i><span>${l}</span><b>${label(v)}</b></li>`).join('')}</ol></div>`;
+}

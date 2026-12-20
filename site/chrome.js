@@ -1,0 +1,119 @@
+// 官網、報名、賽程、線上點單共用的頁首、頁名橫幅與頁尾。
+// 頁首：最新消息｜報名▾｜賽程▾｜歷屆▾｜交通與住宿｜其他▾｜使用者頭像（Google 登入，和報名系統共用同一個登入）。
+// 手機版收成選單按鈕。工作人員頁面（大會台、裁判、簽到處、報名管理）不用這個檔。
+import { FIREBASE, CUR_ED, ARCHIVED } from '../live/js/config.js';
+import { icon, esc } from '../live/js/ui.js';
+import { mergeHistory } from '../live/js/history.js';
+import { toCn } from '../js/util.js';
+import { FB_URL, FB_ICON, edNum } from './site-data.js';
+import '../live/js/feedback.js';
+
+const base = new URL('../', import.meta.url).href;
+const MAIL = 'nctuttc@gmail.com';
+const GMAIL = `https://mail.google.com/mail/?view=cm&fs=1&to=${MAIL}`;
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const OFFLINE = /[?&](demo|local)\b/.test(location.search) || !FIREBASE;
+const edName = n => `第${toCn(n)}屆`;
+const $ = s => document.querySelector(s);
+
+let opt = { page: '', banner: null };
+let hist = mergeHistory(null);
+const who = { ready: OFFLINE, user: null, signIn: null, signOut: null };
+let menuOpen = false;
+
+/** 某一屆的頁面：第十三屆起是那一屆的賽程（成績公告分頁），之前只有成績 */
+export function edUrl(n) {
+  if (n >= 13) return n === CUR_ED || !ARCHIVED.includes(n) ? `${base}live/?tab=ann` : `${base}live/?ed=${n}`;
+  return `${base}records/?ed=${n}`;
+}
+
+function navItems() {
+  const p = opt.page, eds = hist.slice(0, 4).map(y => [y.edition, edUrl(edNum(y.edition))]);
+  return [
+    { t: '最新消息', h: `${base}news/`, on: p === 'news' },
+    { t: '報名', h: `${base}reg/#reg`, on: p === 'reg', sub: [['我要報名', `${base}reg/#reg`], ['報名紀錄', `${base}reg/#rec`], ['賽務資訊', `${base}reg/#info`]] },
+    { t: '賽程', h: `${base}live/`, on: p === 'live' || p === 'lineup', sub: [[`${edName(CUR_ED)}賽程`, `${base}live/`], ['線上點單', `${base}live/lineup.html`]] },
+    { t: '歷屆', h: `${base}records/`, on: p === 'records', sub: [...eds, ['全部歷屆', `${base}records/`]] },
+    { t: '交通與住宿', h: `${base}info/`, on: p === 'info' },
+    { t: '其他', on: p === 'faq' || p === 'lost', sub: [['常見問題', `${base}faq/`], ['失物招領', `${base}live/?lost`]] },
+  ];
+}
+
+function userHtml() {
+  if (OFFLINE) return '';
+  const u = who.user;
+  if (!u) return `<button class="savatar" data-slogin aria-label="登入" title="以 Google 帳號登入">${icon('user')}</button>`;
+  const pic = u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span>${esc((u.email || '?')[0].toUpperCase())}</span>`;
+  return `<div class="sni dd sme"><button class="savatar on" aria-label="帳號" title="${esc(u.email || '')}">${pic}</button>
+    <div class="sdd right"><div class="sdme">${esc(u.email || '')}</div><a href="${base}reg/#rec">報名紀錄</a><button data-slogout>登出</button></div></div>`;
+}
+
+function drawTop() {
+  const top = $('#stop'); if (!top) return;
+  top.classList.toggle('open', menuOpen);
+  top.innerHTML = `<a class="sbrand" href="${base}"><img src="${base}live/img/logo.png" alt="" data-brand><span><b>交大盃</b><small>全國大專校院桌球錦標賽</small></span></a>
+    <nav class="snav">${navItems().map(x => `<div class="sni ${x.sub ? 'dd' : ''}">${x.h ? `<a href="${x.h}" class="${x.on ? 'on' : ''}">${x.t}${x.sub ? icon('chevdown') : ''}</a>` : `<button class="sother ${x.on ? 'on' : ''}" aria-haspopup="true">${x.t}${icon('chevdown')}</button>`}
+      ${x.sub ? `<div class="sdd">${x.sub.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join('')}</div>` : ''}</div>`).join('')}</nav>
+    <div class="suser">${userHtml()}</div>
+    <button class="smenu" data-smenu aria-label="選單" title="選單">${icon(menuOpen ? 'close' : 'menu')}</button>`;
+}
+
+function drawBanner() {
+  const el = $('#sbanner'); if (!el) return;
+  const b = opt.banner;
+  el.hidden = !b;
+  if (!b) return;
+  el.style.backgroundImage = `linear-gradient(180deg,rgba(15,40,90,.45),rgba(15,40,90,.85)),url('${base}site/hero.jpg')`;
+  el.innerHTML = `<div class="sbin">${b.sub ? `<p class="sed">${esc(b.sub)}</p>` : ''}<h1>${esc(b.title)}${b.badge ? `<span class="sbadge">${esc(b.badge)}</span>` : ''}</h1></div>`;
+}
+
+function drawFoot() {
+  const f = $('#sfoot'); if (!f) return;
+  f.innerHTML = `<div class="sfoot2"><div class="sfbrand"><img src="${base}live/img/logo.png" alt="" data-brand><div><b>交大盃</b><span>全國大專校院桌球錦標賽</span></div></div>
+    <ul class="sflist"><li><a href="${FB_URL}" target="_blank" rel="noopener">${FB_ICON}粉絲專頁</a></li><li><a href="${GMAIL}" target="_blank" rel="noopener">${icon('mail')}${MAIL}</a></li><li><button class="sfbk" data-fb>${icon('chat')}問題與建議回報</button></li></ul></div>
+    <div class="sfbot"><span>© 2026${new Date().getFullYear() > 2026 ? ` - ${new Date().getFullYear()}` : ''} 交大盃全國大專校院桌球錦標賽</span><a href="${base}admin/" class="sadm">管理員登入</a></div>`;
+}
+
+/** 在頁面上放共用頁首（最上面）、頁名橫幅與頁尾（最下面）。banner：{ title, sub, badge } 或 null */
+export function mountChrome(o = {}) {
+  opt = { ...opt, ...o };
+  document.body.classList.add('schrome');
+  if (!$('#stop')) { const h = document.createElement('header'); h.id = 'stop'; h.className = 'stop'; document.body.prepend(h); }
+  if (!$('#sbanner')) { const s = document.createElement('section'); s.id = 'sbanner'; s.className = 'sbanner'; s.hidden = true; $('#stop').after(s); }
+  if (!$('#sfoot')) { const f = document.createElement('footer'); f.id = 'sfoot'; document.body.append(f); }
+  drawTop(); drawBanner(); drawFoot();
+  if (!mountChrome.done) { mountChrome.done = true; loadHist(); authInit(); }
+}
+/** 換頁名橫幅（例如賽程頁讀到屆數之後） */
+export function setBanner(b) { opt.banner = b; drawBanner(); }
+/** 官網已經讀到歷屆名次時直接給，不用再讀一次 */
+export function setHist(list) { hist = list; drawTop(); }
+
+function loadHist() {
+  if (OFFLINE) return;
+  fetch(`${FIREBASE.databaseURL}/history.json`).then(r => (r.ok ? r.json() : null)).then(h => { if (h) { hist = mergeHistory(h); drawTop(); } }).catch(() => {});
+}
+
+/** Google 登入：和報名系統、線上點單共用同一個登入（Firebase 的 reg app） */
+async function authInit() {
+  if (OFFLINE) return;
+  try {
+    const [app, au] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-auth.js`)]);
+    const a = app.getApps().find(x => x.name === 'reg') || app.initializeApp(FIREBASE, 'reg');
+    const auth = au.getAuth(a);
+    who.signIn = () => au.signInWithPopup(auth, new au.GoogleAuthProvider()).catch(() => {});
+    who.signOut = () => au.signOut(auth);
+    au.onAuthStateChanged(auth, u => { who.ready = true; who.user = u; drawTop(); });
+  } catch (e) { /* 連不上就不顯示頭像 */ }
+}
+
+document.addEventListener('click', ev => {
+  const t = ev.target;
+  if (t.closest('[data-smenu]')) { menuOpen = !menuOpen; drawTop(); return; }
+  if (t.closest('[data-slogin]')) { if (who.signIn) who.signIn(); return; }
+  if (t.closest('[data-slogout]')) { if (who.signOut) who.signOut(); return; }
+  // 「其他」與頭像本身不跳頁，點了展開；點到選單外就收起來
+  const other = t.closest('.sother, .sme > .savatar');
+  document.querySelectorAll('.sni.tap').forEach(x => { if (!other || x !== other.parentElement) x.classList.remove('tap'); });
+  if (other) other.parentElement.classList.toggle('tap');
+});

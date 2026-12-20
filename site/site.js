@@ -8,8 +8,8 @@ import { mergeHistory, histKey } from '../live/js/history.js';
 import { toCn } from '../js/util.js';
 import { defaultSettings } from '../reg/js/model.js';
 import { mdHtml, esc, plain, firstImg } from './md.js';
-import '../live/js/feedback.js';
-import { CATS, FB_URL, FB_ICON, resultsHtml, edNum, awardPath, INFO_DEFAULT, stageOf, stayNotes } from './site-data.js';
+import { CATS, FB_URL, resultsHtml, edNum, awardPath, INFO_DEFAULT, stageOf, stayNotes, heroButtons, timelineHtml } from './site-data.js';
+import { mountChrome, setHist, edUrl } from './chrome.js';
 
 const MAIL = 'nctuttc@gmail.com';
 const GMAIL = `https://mail.google.com/mail/?view=cm&fs=1&to=${MAIL}`;
@@ -28,58 +28,47 @@ const newsList = () => Object.entries(data.news || {}).map(([id, x]) => ({ id, .
 /** 某屆的成績公告消息 */
 const resultNews = ed => newsList().find(x => String(x.b || '').includes(`{{results:${ed}}}`));
 
-// ---------------- 頁首、頁尾 ----------------
-/** 頁首分頁：滑鼠移上去展開子選單；手機用選單按鈕 */
-function navItems() {
-  const eds = data.hist.slice(0, 4).map(y => [y.edition, `records/#e${edNum(y.edition)}`]);
-  return [
-    { t: '最新消息', h: 'news/', on: page === 'news' },
-    { t: '報名', h: 'reg/', on: page === 'faq', sub: [['報名', 'reg/'], ['常見問題', 'faq/']] },
-    { t: '賽程', h: 'live/', sub: [[`${edName(CUR_ED)}賽程`, 'live/'], ...ARCHIVED.filter(n => n !== CUR_ED).sort((a, b) => b - a).map(n => [`${edName(n)}賽程紀錄`, `live/?ed=${n}`])] },
-    { t: '歷屆成績', h: 'records/', on: page === 'records', sub: [...eds, ['全部歷屆', 'records/']] },
-    { t: '交通與住宿', h: 'info/', on: page === 'info' },
-  ];
-}
-function drawNav() {
-  const nav = $('.snav'); if (!nav) return;
-  nav.innerHTML = navItems().map(x => `<div class="sni ${x.sub ? 'dd' : ''}"><a href="${base}${x.h}" class="${x.on ? 'on' : ''}">${x.t}${x.sub ? icon('chevdown') : ''}</a>
-    ${x.sub ? `<div class="sdd ${x.sub.length > 4 ? 'long' : ''}">${x.sub.map(([t, h]) => `<a href="${base}${h}">${esc(t)}</a>`).join('')}</div>` : ''}</div>`).join('')
-    + `<a href="${FB_URL}" target="_blank" rel="noopener" class="sfb" aria-label="Facebook 粉絲專頁" title="Facebook 粉絲專頁">${FB_ICON}</a>`;
-}
-function shell(inner) {
-  if (!$('.snav')) {
-    $('#top').innerHTML = `<a class="sbrand" href="${base}"><img src="${base}live/img/logo.png" alt="" data-brand><span><b>交大盃</b><small>全國大專校院桌球錦標賽</small></span></a>
-      <button class="smenu" data-smenu aria-label="選單" title="選單">${icon('menu')}</button><nav class="snav"></nav>`;
-    $('#foot').innerHTML = `<div class="sfoot"><div><b>交大盃全國大專校院桌球錦標賽</b></div>
-      <div class="sfl"><a href="${FB_URL}" target="_blank" rel="noopener">${FB_ICON}粉絲專頁</a><a href="${GMAIL}" target="_blank" rel="noopener">${icon('mail')}${MAIL}</a><button class="sfbk" data-fb>${icon('chat')}問題與建議回報</button><a href="${base}admin/" class="sadm">${icon('lock')}管理</a></div></div>`;
-  }
-  drawNav();
+// ---------------- 頁首、頁尾（共用，見 chrome.js） ----------------
+const BANNER = { news: '最新消息', records: '歷屆', faq: '常見問題', info: '交通與住宿' };
+function shell(inner, banner) {
+  mountChrome({ page, banner: banner !== undefined ? banner : (BANNER[page] ? { title: BANNER[page] } : null) });
   if (inner !== undefined) $('#main').innerHTML = inner;
+  reveal();
+}
+/** 捲到才淡入（只播一次；系統設定減少動態效果時不播） */
+// 已經淡入過的卡片：重畫時直接顯示，不再播一次
+let rio = null;
+const shown = new Set();
+function reveal() {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { document.querySelectorAll('.rv').forEach(el => el.classList.add('in')); return; }
+  if (!rio) rio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); shown.add(e.target.dataset.k); rio.unobserve(e.target); } }), { rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.rv:not(.in)').forEach((el, i) => { el.style.transitionDelay = `${Math.min(i, 6) * 60}ms`; rio.observe(el); });
 }
 
 /** 列表縮圖一張一張讀（資料庫不開放整批下載），讀到再畫一次 */
 function card(x) {
   const k = firstImg(x.b), src = k && data.thumb[k];
   if (k && !(k in data.thumb) && page !== 'records') { data.thumb[k] = ''; get(`newsthumb/${k}`).then(v => { if (v) { data.thumb[k] = v; draw(); } }); }
-  return `<a class="ncard" href="${base}news/?id=${encodeURIComponent(x.id)}">${src ? `<img src="${src}" alt="" loading="lazy">` : ''}<div><div class="nmeta"><span class="ncat">${esc(x.c || '公告')}</span>${fmtD(x.d)}</div><h3>${esc(x.t)}</h3><p>${esc(plain(x.b, 70))}</p></div></a>`;
+  return `<a class="ncard rv ${shown.has(x.id) ? 'in' : ''}" data-k="${esc(x.id)}" href="${base}news/?id=${encodeURIComponent(x.id)}">${src ? `<span class="nci"><img src="${src}" alt="" loading="lazy"></span>` : ''}<div><div class="nmeta"><span class="ncat">${esc(x.c || '公告')}</span>${fmtD(x.d)}</div><h3>${esc(x.t)}</h3><p>${esc(plain(x.b, 70))}</p><span class="nmore">閱讀更多${icon('arrowright')}</span></div></a>`;
 }
 
-// ---------------- 首頁：本屆進度 ----------------
-/** 本屆進度（規則在 site-data.js 的 stageOf） */
-const stage = () => stageOf({ meta: data.meta, reg: data.reg, show: data.show, base, resultNews });
-
+// ---------------- 首頁：兩顆大按鈕＋時間軸＋最新公告 ----------------
+const ctxOf = () => ({ meta: data.meta, reg: data.reg, show: data.show, base, resultNews });
+const bigBtn = (x, ic) => (x.h ? `<a class="sbig" href="${x.h}">${icon(ic)}<span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></a>`
+  : `<span class="sbig off" aria-disabled="true">${icon(ic)}<span><b>${esc(x.t)}</b><small>${esc(x.s || '')}</small></span></span>`);
 function home() {
-  const sg = data.reg === null ? null : stage();
-  const ed = sg ? sg.ed : data.meta.edition || edName(CUR_ED), dates = (sg ? sg.dates : data.meta.dates || []).filter(Boolean).map(fmtD);
+  const ready = data.reg !== null, sg = ready ? stageOf(ctxOf()) : null, hb = ready ? heroButtons(ctxOf()) : null;
+  const ed = sg && sg.n !== 7 ? sg.ed : data.meta.edition || edName(CUR_ED);
+  const dates = (sg && sg.n !== 7 ? sg.dates : data.meta.dates || []).filter(Boolean).map(fmtD);
   const list = newsList();
-  shell(`<section class="shero" style="background-image:linear-gradient(180deg,rgba(15,40,90,.35),rgba(15,40,90,.82)),url('${base}site/hero.jpg')">
+  shell(`<section class="shero" style="background-image:linear-gradient(180deg,rgba(15,40,90,.35),rgba(15,40,90,.85)),url('${base}site/hero.jpg')">
       <div class="shin"><p class="sed">${esc(ed)}${dates.length ? `　${dates.join(' - ')}` : ''}</p>
       <h1>TIBHAR 交大盃<br>全國大專校院桌球錦標賽</h1>
-      <div class="sbtns"><a class="sbtn" href="${base}live/">${icon('bracket')}賽程</a><a class="sbtn" href="${base}reg/">${icon('edit')}報名</a><a class="sbtn" href="${FB_URL}" target="_blank" rel="noopener">${FB_ICON}粉絲專頁</a></div></div></section>
-    ${sg && sg.n !== 7 ? `<section class="sstage"><div><span class="stag">${sg.tag}</span><h2>${esc(sg.h)}</h2>${sg.p ? `<p>${esc(sg.p)}</p>` : ''}</div>${sg.b.length ? `<div class="sbtns">${sg.b.map(([h, t, ic]) => `<a class="sbtn2" href="${h}">${icon(ic)}${t}</a>`).join('')}</div>` : ''}</section>` : ''}
-    <section class="ssec"><div class="shead"><h2>最新消息</h2><a href="${base}news/">全部消息${icon('chevright')}</a></div>
-      ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}</section>
-    <section class="ssec slinks">${[['reg/', 'edit', '報名'], ['live/', 'bracket', '賽程'], ['records/', 'trophy', '歷屆成績'], ['info/', 'pin', '交通與住宿']].map(([h, ic, t]) => `<a href="${base}${h}"><span class="sli">${icon(ic)}</span><b>${t}</b>${icon('chevright')}</a>`).join('')}</section>`);
+      <div class="sbigs">${hb ? bigBtn(hb.reg, 'edit') + bigBtn(hb.sched, 'bracket') : ''}</div></div></section>
+    ${ready ? timelineHtml(ctxOf()) : ''}
+    <section class="ssec"><div class="shead"><h2>最新公告</h2></div>
+      ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}
+      ${list.length > 0 ? `<a class="sall" href="${base}news/">查看所有公告${icon('arrowright')}</a>` : ''}</section>`, null);
 }
 
 // ---------------- 最新消息 ----------------
@@ -99,7 +88,7 @@ function news() {
       <div class="nbody">${mdHtml(x.b, resCtx())}</div><a class="sback" href="${base}news/">${icon('chevleft')}回最新消息</a></article>`);
   }
   const list = newsList().filter(x => !cat || x.c === cat);
-  shell(`<section class="ssec"><div class="shead"><h2>最新消息</h2></div>
+  shell(`<section class="ssec">
     <div class="pills scats"><a class="${cat ? '' : 'on'}" href="${base}news/">全部</a>${CATS.map(c => `<a class="${c === cat ? 'on' : ''}" href="${base}news/?c=${encodeURIComponent(c)}">${c}</a>`).join('')}</div>
     ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="nlist">${list.map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}</section>`);
 }
@@ -113,30 +102,35 @@ function loadFor(b) {
   Promise.all([...imgs.map(k => get(`newsimg/${k}`).then(v => { data.img[k] = v || ''; })), ...eds.map(e => get(awardPath('thumb', e)).then(v => { data.award[histKey(e)] = v || {}; }))]).then(draw);
 }
 
-// ---------------- 歷屆成績 ----------------
-let q = '', jumped = false;
+// ---------------- 歷屆 ----------------
+// records/：全部歷屆一頁看完，可搜尋；records/?ed=12：第十二屆以前某一屆的成績（第十三屆起是那一屆的賽程頁）
+let q = '';
+const recEd = Number(new URLSearchParams(location.search).get('ed')) || 0;
 function records() {
+  if (recEd) {
+    const y = data.hist.find(h => edNum(h.edition) === recEd);
+    if (recEd >= 13) { location.replace(edUrl(recEd)); return; }
+    return shell(`<section class="ssec">${data.news === null ? '<p class="muted">讀取中。</p>' : y ? `<div class="srec" data-ed="${esc(y.edition)}">${resultsHtml(data.hist, y.edition, base, { thumbs: data.award[histKey(y.edition)], link: false })}</div>` : '<div class="sempty">找不到這一屆的成績</div>'}
+      <a class="sback" href="${base}records/">${icon('chevleft')}全部歷屆</a></section>`, { title: y ? y.edition : '歷屆', sub: y ? String(y.year) : '' });
+  }
   if (!$('#rq')) {
-    shell(`<section class="ssec"><div class="shead"><h2>歷屆成績</h2></div>
-      <label class="sbox">${icon('search')}<input id="rq" class="search" type="search" placeholder="學校或姓名"></label><div id="recs"></div></section>`);
+    shell(`<section class="ssec"><label class="sbox">${icon('search')}<input id="rq" class="search" type="search" placeholder="學校或姓名"></label><div id="recs"></div></section>`);
     $('#rq').addEventListener('input', ev => { q = ev.target.value.trim(); drawRecs(); });
   } else shell();
   drawRecs();
 }
 function drawRecs() {
-  const host = $('#recs'); if (!host) return;
+  const host = $('#recs'); if (!host) { watchRecs(); return; }
   if (data.news === null) { host.innerHTML = '<p class="muted">讀取中。</p>'; return; }
   const hit = y => !q || Object.values(y.p).some(r => r.some(([, v]) => v.includes(q)));
   const list = data.hist.filter(hit);
   host.innerHTML = list.length ? list.map(y => {
     const n = edNum(y.edition);
     return `<section class="srec" id="e${n}" data-ed="${esc(y.edition)}"><div class="srh"><h3><span>${y.year}</span>${esc(y.edition)}</h3><span class="spacer"></span>
-      ${n >= 13 ? `<a class="sbtn2" href="${schedUrl(n)}">完整賽程</a>` : ''}</div>
+      ${n >= 13 ? `<a class="sbtn2" href="${schedUrl(n)}${schedUrl(n).includes('?') ? '&' : '?'}tab=sched">賽程紀錄</a>` : ''}</div>
       ${resultsHtml(data.hist, y.edition, base, { thumbs: data.award[histKey(y.edition)], mark: q, only: !!q, link: false })}</section>`;
   }).join('') : '<div class="sempty">查無相關紀錄</div>';
   watchRecs();
-  // 從頁首選單點某一屆進來：畫好後捲到那一屆
-  if (!jumped && location.hash) { jumped = true; const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
 }
 // 捲到哪一屆才載入那一屆的頒獎縮圖
 let io = null;
@@ -155,8 +149,7 @@ function watchRecs() {
 let fq = '';
 function faq() {
   if (!$('#fq')) {
-    shell(`<section class="ssec"><div class="shead"><h2>常見問題</h2></div>
-      <label class="sbox">${icon('search')}<input id="fq" class="search" type="search" placeholder="搜尋問題"></label><div id="faqs"></div></section>`);
+    shell(`<section class="ssec"><label class="sbox">${icon('search')}<input id="fq" class="search" type="search" placeholder="搜尋問題"></label><div id="faqs"></div></section>`);
     $('#fq').addEventListener('input', ev => { fq = ev.target.value.trim(); drawFaq(); });
   } else shell();
   drawFaq();
@@ -181,7 +174,7 @@ function stayHtml() {
 function info() {
   const x = data.info || INFO_DEFAULT;
   if (data.info === null) return shell('<section class="ssec"><p class="muted">讀取中。</p></section>');
-  shell(`<section class="ssec"><div class="shead"><h2>交通</h2></div>
+  shell(`<section class="ssec"><div class="ssub first"><h3>交通</h3></div>
     <div class="sinfo"><iframe class="smap" title="地圖" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(x.map || x.addr || '')}&output=embed"></iframe>
       <div class="sinfot"><h3>${esc(x.name || '')}</h3><p class="saddr">${icon('pin')}${esc(x.addr || '')}</p>
         <a class="sbtn2" href="${esc(x.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.map || x.addr || '')}`)}" target="_blank" rel="noopener">${icon('map')}Google 地圖</a>
@@ -190,7 +183,6 @@ function info() {
 
 // ---------------- 頒獎照片放大、手機選單 ----------------
 document.addEventListener('click', async ev => {
-  if (ev.target.closest('[data-smenu]')) { $('#top').classList.toggle('open'); return; }
   const b = ev.target.closest('[data-full]');
   if (b) {
     const [ed, evn] = b.dataset.full.split('|');
@@ -213,7 +205,7 @@ const need = {
 Promise.all([need.news ? get('news') : null, null, get('history'), need.meta ? get(`${ROOT}/pub/meta`) : null,
   need.reg ? get(`reg/${REG_ROOT}/settings`) : null, page === 'home' ? get(`site/show/${REG_ROOT}`) : null, need.info ? get('site/info') : null, need.info ? get('site/stay') : null]).then(([n, th, h, meta, reg, show, inf, stay]) => {
   data.stay = stay || {};
-  data.news = n || {}; data.hist = mergeHistory(h);
+  data.news = n || {}; data.hist = mergeHistory(h); setHist(data.hist);
   data.meta = parse(meta); data.reg = { ...defaultSettings(), ...parse(reg) }; data.show = show || {}; data.info = inf || INFO_DEFAULT;
   draw();
 });

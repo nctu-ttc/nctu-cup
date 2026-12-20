@@ -1,0 +1,75 @@
+/* 官網、報名、賽程、線上點單共用的頁首、頁名橫幅、頁尾 */
+body.schrome { min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; background: #f4f6fa; }
+body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
+
+/* 頁首 */
+.stop { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 12px; padding: 8px 24px; background: var(--blue); color: #fff; border-bottom: 3px solid var(--yellow); flex-wrap: wrap; }
+.sbrand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; margin-right: auto; }
+.sbrand img { width: 44px; height: 44px; border-radius: 50%; background: #fff; }
+.sbrand b { display: block; font-size: 20px; letter-spacing: 1px; }
+.sbrand small { display: block; font-size: 12px; opacity: .85; }
+.snav { display: flex; align-items: center; gap: 2px; }
+.snav a, .snav .sother { color: #fff; text-decoration: none; padding: 9px 12px; border-radius: 6px; font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; cursor: pointer; transition: background .15s; }
+.snav .sni > a .icon, .snav .sother .icon { width: 14px; height: 14px; opacity: .8; transition: transform .15s; }
+.snav a:hover, .snav .sother:hover { background: rgba(255,255,255,.14); }
+.snav a.on, .snav .sother.on { box-shadow: inset 0 -3px 0 var(--yellow); border-radius: 6px 6px 0 0; font-weight: 700; }
+.sni { position: relative; }
+.sdd { display: none; position: absolute; top: 100%; left: 0; min-width: 160px; background: #fff; border-radius: 10px; box-shadow: 0 12px 32px rgba(20,35,59,.22); padding: 6px; z-index: 50; animation: sddin .15s ease-out; }
+.sdd.right { left: auto; right: 0; }
+.sdd a, .sdd button { display: block; width: 100%; text-align: left; color: #14233b; padding: 9px 12px; font: inherit; font-size: 14px; white-space: nowrap; border-radius: 6px; background: none; border: 0; cursor: pointer; text-decoration: none; }
+.sdd a:hover, .sdd button:hover { background: #eef3fb; color: var(--blue); }
+.sdme { padding: 8px 12px 6px; font-size: 12px; color: var(--muted, #667); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.sni.dd:hover .sdd, .sni.dd:focus-within .sdd, .sni.tap .sdd { display: block; }
+.sni.dd:hover > a .icon, .sni.tap .sother .icon { transform: rotate(180deg); }
+@keyframes sddin { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.suser { display: flex; align-items: center; }
+.savatar { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.7); background: rgba(255,255,255,.08); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; overflow: hidden; font: inherit; font-weight: 700; transition: background .15s, border-color .15s; }
+.savatar:hover { background: rgba(255,255,255,.2); border-color: #fff; }
+.savatar .icon { width: 18px; height: 18px; }
+.savatar img { width: 100%; height: 100%; object-fit: cover; }
+.savatar.on { border-color: var(--yellow); }
+.smenu { display: none; background: none; border: 1px solid rgba(255,255,255,.45); color: #fff; border-radius: 6px; padding: 6px; cursor: pointer; }
+.smenu .icon { width: 22px; height: 22px; }
+
+/* 頁名橫幅：照片橫向滿版 */
+.sbanner { background-size: cover; background-position: center 45%; color: #fff; }
+.sbanner[hidden] { display: none; }
+.sbin { max-width: 1100px; margin: 0 auto; padding: 34px 24px 26px; }
+.sbin h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0,0,0,.35); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sbin .sed { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--yellow); letter-spacing: 1px; }
+.sbadge { font-size: 14px; background: var(--yellow); color: #14233b; border-radius: 999px; padding: 2px 10px; text-shadow: none; letter-spacing: 0; }
+
+/* 頁尾：整個視窗寬 */
+#sfoot { background: var(--blue); color: #fff; margin-top: 40px; }
+.sfoot2 { max-width: 1100px; margin: 0 auto; padding: 32px 24px 22px; display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: flex-start; }
+.sfbrand { display: flex; align-items: center; gap: 12px; }
+.sfbrand img { width: 56px; height: 56px; border-radius: 50%; background: #fff; }
+.sfbrand b { display: block; font-size: 20px; letter-spacing: 1px; }
+.sfbrand span { display: block; font-size: 13px; opacity: .85; }
+.sflist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sflist a, .sflist button { color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 15px; background: none; border: 0; padding: 0; cursor: pointer; opacity: .92; }
+.sflist a:hover, .sflist button:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.sflist .icon, .sflist .fbi { width: 18px; height: 18px; }
+.sfbot { max-width: 1100px; margin: 0 auto; padding: 14px 24px 20px; border-top: 1px solid rgba(255,255,255,.18); display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; font-size: 12px; opacity: .75; }
+.sfbot .sadm { color: #fff; opacity: .7; text-decoration: none; }
+.sfbot .sadm:hover { opacity: 1; text-decoration: underline; }
+
+@media (max-width: 860px) {
+  .stop { padding: 8px 14px; }
+  .smenu { display: inline-flex; order: 3; }
+  .suser { order: 2; }
+  .snav { display: none; order: 4; width: 100%; flex-direction: column; align-items: stretch; gap: 0; padding-bottom: 6px; }
+  .stop.open .snav { display: flex; }
+  .snav a, .snav .sother { padding: 11px 8px; font-size: 16px; width: 100%; }
+  .snav .sni > a .icon, .snav .sother .icon { display: none; }
+  .snav .sdd { display: block; position: static; box-shadow: none; background: none; padding: 0 0 4px 14px; min-width: 0; animation: none; }
+  .snav .sdd a { color: rgba(255,255,255,.82); padding: 7px 8px; }
+  .snav .sdd a:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .sbin { padding: 24px 16px 18px; }
+  .sfoot2 { padding: 26px 16px 18px; gap: 20px; }
+  .sfbot { padding: 12px 16px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sdd { animation: none; }
+  .snav a, .snav .sother, .savatar, .snav .icon { transition: none; }
+}
