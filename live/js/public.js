@@ -19,7 +19,8 @@ mountContact();
 // 失物招領：頁首按鈕打開失物清單
 import { openLost } from './lost.js';
 // 從官網選單「其他 > 失物招領」進來：直接打開失物清單
-if (new URLSearchParams(location.search).has('lost')) setTimeout(openLost, 0);
+// 舊連結 live/?lost：失物招領改成獨立頁面
+if (new URLSearchParams(location.search).has('lost')) location.replace(new URL('../lost/', location.href).href);
 import { sideTargets, followBtn, toggleFollow, followList, labelOf, pendingNotes, markSeen, noteHtml } from './follow.js';
 
 let evPicked = false;
@@ -40,7 +41,7 @@ function render() {
   // 決賽籤號要等大會台按「確定並公開」才顯示
   D = derive({ ...s, events: (s.events || []).map(e => (e.finalPub ? e : { ...e, finalPos: {} })) });
   // 標題帶屆數，搜尋「交大盃第十三屆賽程」比較容易找到
-  document.title = `${s.edition || ''}交大盃賽程與成績 | 交大盃全國大專院校桌球錦標賽`;
+  document.title = `${s.edition || ''}交大盃賽程與成績 | 交大盃全國大專校院桌球錦標賽`;
   // 共用頁首（官網選單）＋頁名橫幅；原本的頁首不用
   setBanner(VIEW_ED ? { title: `${s.edition || `第${toCn(VIEW_ED)}屆`}賽程紀錄` } : { title: `${s.edition || ''}賽程`, badge: liveNow(s) ? '進行中' : '' });
   // 比賽結束後（或看往年）不需要桌況/廣播
@@ -148,7 +149,7 @@ function viewAnn(s, key) {
   const curList = ANN_ORDER.map(ev => [ev, key ? rows(ev).filter(([, v]) => v && v.includes(key)) : rows(ev)]).filter(([, r]) => r.length);
   const current = () => `<div class="panel ann"><h2>${esc(s.annTitle || '成績公告')}</h2>
     ${!any && !key ? '<p class="muted" style="text-align:center;margin:4px 0 12px">成績尚未公布</p>' : ''}${curList.length ? grid(curList) : '<p class="muted small" style="text-align:center">查無相關成績。</p>'}</div>`;
-  return `${current()}<div class="annmore"><a class="btn ghost sm" href="../records/">${icon('trophy')}歷屆${icon('chevright')}</a></div>`;
+  return `${current()}<div class="annmore"><a class="btn ghost sm" href="../records/">歷屆成績</a></div>`;
 }
 
 const shown = m => m.status !== 'wait' && m.status !== 'ready';

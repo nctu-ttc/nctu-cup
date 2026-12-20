@@ -144,35 +144,45 @@ body.site .sbox { margin-bottom: 16px; background: #fff; }
 
 /* 首頁兩顆大按鈕：可以按的白框，滑鼠移上去變白底藍字；灰色的不能按 */
 .sbigs { display: flex; flex-wrap: wrap; gap: 14px; }
-.sbig { display: inline-flex; align-items: center; gap: 12px; min-width: 220px; padding: 14px 22px; border-radius: 14px; border: 2px solid rgba(255,255,255,.85); color: #fff; text-decoration: none; background: rgba(15,40,90,.35); backdrop-filter: blur(2px); transition: background .18s, color .18s, transform .18s, box-shadow .18s; }
-.sbig .icon { width: 28px; height: 28px; flex: none; }
-.sbig b { display: flex; align-items: center; gap: 8px; font-size: 20px; letter-spacing: 1px; }
+.sbig { display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: 12px; min-width: 220px; padding: 14px 26px; border-radius: 14px; border: 2px solid rgba(255,255,255,.85); color: #fff; text-decoration: none; background: rgba(15,40,90,.35); backdrop-filter: blur(2px); transition: background .18s, color .18s, transform .18s, box-shadow .18s; }
+.sbig b { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 20px; letter-spacing: 1px; }
 .sbig small { display: block; font-size: 13px; opacity: .85; margin-top: 2px; }
 .sbig em { font-style: normal; font-size: 12px; background: var(--yellow); color: #14233b; border-radius: 999px; padding: 1px 8px; letter-spacing: 0; }
 a.sbig:hover { background: #fff; color: var(--blue); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.25); }
 .sbig.off { border-color: rgba(255,255,255,.35); color: rgba(255,255,255,.6); background: rgba(40,48,64,.45); cursor: not-allowed; }
-@media (max-width: 640px) { .sbigs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .sbig { min-width: 0; padding: 12px 12px; gap: 8px; } .sbig b { font-size: 17px; } .sbig .icon { width: 22px; height: 22px; } }
+@media (max-width: 640px) { .sbigs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .sbig { min-width: 0; padding: 12px 12px; gap: 8px; } .sbig b { font-size: 17px; } }
 
-/* 時間軸 */
-.stl { margin: 26px 0 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 58px 48px 26px; }
-.stlbar { position: relative; height: 6px; border-radius: 3px; background: #dfe5ee; }
-.stlfill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--blue); }
-.stlpt { position: absolute; top: 50%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; }
-.stlpt i { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 4px solid #b8c3d4; margin: 0 auto; }
-.stlpt.past i { background: var(--blue); border-color: var(--blue); }
-.stlpt .stll, .stlpt b { position: absolute; left: 50%; transform: translateX(-50%); }
-.stlpt .stll { bottom: 42px; font-size: 14px; color: #333; }
-.stlpt b { bottom: 22px; font-size: 15px; color: var(--blue); }
-.stlnow { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 14px; height: 14px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 4px rgba(242,183,5,.3); }
-.stlnow span { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700; color: #8a6500; white-space: nowrap; }
+/* 時間軸：上面寫事項、中間圓點、下面寫日期；過去的點打勾，下一步黃框，今天是黃點 */
+.stl { margin: 26px 0 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 24px 16px 22px; box-shadow: 0 2px 10px rgba(20,35,59,.05); }
+.stlw { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); }
+.stlt { position: absolute; top: 41px; left: calc(50% / var(--n)); right: calc(50% / var(--n)); height: 4px; border-radius: 2px; background: #dfe5ee; }
+.stlfill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: linear-gradient(90deg, var(--blue-2, #2f5fb3), var(--blue)); }
+.stlnow { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 4px rgba(242,183,5,.28); }
+.stls { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.stls .stll { font-size: 14px; line-height: 20px; color: #5a6472; }
+.stls i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #c3ccd9; box-sizing: border-box; color: #fff; }
+.stls i svg { width: 13px; height: 13px; }
+.stls b { font-size: 15px; color: #8892a0; font-weight: 700; }
+.stls.past .stll { color: #333; }
+.stls.past i { background: var(--blue); border-color: var(--blue); }
+.stls.past b { color: var(--blue); }
+.stls.next .stll { color: var(--blue); font-weight: 700; }
+.stls.next i { border-color: var(--yellow); box-shadow: 0 0 0 4px rgba(242,183,5,.22); }
+.stls.next b { color: var(--blue); }
 .stlm { display: none; }
 @media (max-width: 640px) {
-  .stl { padding: 16px 18px; }
-  .stlbar { display: none; }
-  .stlm { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; }
-  .stlm li { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 10px; padding: 8px 0; position: relative; }
-  .stlm li i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid #b8c3d4; background: #fff; }
+  .stl { padding: 14px 18px; }
+  .stlw { display: none; }
+  .stlm { display: grid; list-style: none; margin: 0; padding: 0; }
+  .stlm li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 12px; padding: 9px 0; position: relative; color: #5a6472; }
+  .stlm li:not(:last-child)::after { content: ''; position: absolute; left: 10px; top: 31px; bottom: -9px; width: 2px; background: #dfe5ee; }
+  .stlm li.past:not(:last-child)::after { background: var(--blue); }
+  .stlm li i { position: relative; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #c3ccd9; background: #fff; box-sizing: border-box; color: #fff; }
+  .stlm li i svg { width: 13px; height: 13px; }
+  .stlm li.past { color: #333; }
   .stlm li.past i { background: var(--blue); border-color: var(--blue); }
+  .stlm li.next span { color: var(--blue); font-weight: 700; }
+  .stlm li.next i { border-color: var(--yellow); }
   .stlm li b { color: var(--blue); }
 }
 

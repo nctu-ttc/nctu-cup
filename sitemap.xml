@@ -5,6 +5,7 @@
   <url><loc>https://nctu-ttc.tw/records/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://nctu-ttc.tw/faq/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://nctu-ttc.tw/info/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://nctu-ttc.tw/lost/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://nctu-ttc.tw/reg/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://nctu-ttc.tw/live/</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://nctu-ttc.tw/live/?ed=13</loc><changefreq>yearly</changefreq><priority>0.7</priority></url>

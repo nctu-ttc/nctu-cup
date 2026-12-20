@@ -35,7 +35,7 @@ function navItems() {
     { t: '賽程', h: `${base}live/`, on: p === 'live' || p === 'lineup', sub: [[`${edName(CUR_ED)}賽程`, `${base}live/`], ['線上點單', `${base}live/lineup.html`]] },
     { t: '歷屆', h: `${base}records/`, on: p === 'records', sub: [...eds, ['全部歷屆', `${base}records/`]] },
     { t: '交通與住宿', h: `${base}info/`, on: p === 'info' },
-    { t: '其他', on: p === 'faq' || p === 'lost', sub: [['常見問題', `${base}faq/`], ['失物招領', `${base}live/?lost`]] },
+    { t: '其他', on: p === 'faq' || p === 'lost', sub: [['常見問題', `${base}faq/`], ['失物招領', `${base}lost/`]] },
   ];
 }
 
@@ -51,7 +51,7 @@ function userHtml() {
 function drawTop() {
   const top = $('#stop'); if (!top) return;
   top.classList.toggle('open', menuOpen);
-  top.innerHTML = `<a class="sbrand" href="${base}"><img src="${base}live/img/logo.png" alt="" data-brand><span><b>交大盃</b><small>全國大專校院桌球錦標賽</small></span></a>
+  top.innerHTML = `<a class="sbrand" href="${base}"><img src="${base}live/img/logo.png" alt="" data-brand><b>交大盃</b></a>
     <nav class="snav">${navItems().map(x => `<div class="sni ${x.sub ? 'dd' : ''}">${x.h ? `<a href="${x.h}" class="${x.on ? 'on' : ''}">${x.t}${x.sub ? icon('chevdown') : ''}</a>` : `<button class="sother ${x.on ? 'on' : ''}" aria-haspopup="true">${x.t}${icon('chevdown')}</button>`}
       ${x.sub ? `<div class="sdd">${x.sub.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join('')}</div>` : ''}</div>`).join('')}</nav>
     <div class="suser">${userHtml()}</div>

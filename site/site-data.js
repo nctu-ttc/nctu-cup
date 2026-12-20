@@ -149,12 +149,15 @@ function tlCore(tl, dates, now) {
   const at = s => (s ? new Date(/T/.test(s) ? s : `${s}T00:00`).getTime() : NaN);
   const pts = [['開始報名', tl.open], ['報名截止', tl.close], ['賽程公布', tl.publish], ['比賽', dates[0]]].filter(([, v]) => v && !Number.isNaN(at(v)));
   if (pts.length < 2) return '';
-  const a = at(pts[0][1]), b = at(pts[pts.length - 1][1]), pos = v => Math.max(0, Math.min(100, ((at(v) - a) / (b - a)) * 100));
-  const nowPos = Math.max(0, Math.min(100, ((now - a) / (b - a)) * 100));
-  const label = v => (/T/.test(v) ? mdt(v) : md(v));
+  const n = pts.length, label = v => (/T/.test(v) ? mdt(v) : md(v));
+  // 各點等距排列；今天落在哪兩點之間，就依比例填到那一段
+  let k = -1; pts.forEach(([, v], i) => { if (at(v) <= now) k = i; });
+  const frac = k >= 0 && k < n - 1 ? (now - at(pts[k][1])) / (at(pts[k + 1][1]) - at(pts[k][1])) : 0;
+  const fill = k < 0 ? 0 : Math.min(100, ((k + frac) / (n - 1)) * 100);
+  const next = k + 1, cls = i => (i <= k ? 'past' : i === next ? 'next' : '');
+  const CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   return `<div class="stl" role="img" aria-label="${pts.map(([l, v]) => `${l} ${label(v)}`).join('，')}">
-    <div class="stlbar"><div class="stlfill" style="width:${nowPos}%"></div>
-      ${pts.map(([l, v]) => `<div class="stlpt ${at(v) <= now ? 'past' : ''}" style="left:${pos(v)}%"><span class="stll">${l}</span><b>${label(v)}</b><i></i></div>`).join('')}
-      ${now > a && now < b ? `<div class="stlnow" style="left:${nowPos}%"><span>今天</span></div>` : ''}</div>
-    <ol class="stlm">${pts.map(([l, v]) => `<li class="${at(v) <= now ? 'past' : ''}"><i></i><span>${l}</span><b>${label(v)}</b></li>`).join('')}</ol></div>`;
+    <div class="stlw" style="--n:${n}"><div class="stlt"><div class="stlfill" style="width:${fill}%"></div>${k >= 0 && k < n - 1 ? `<div class="stlnow" style="left:${fill}%" title="今天"></div>` : ''}</div>
+      ${pts.map(([l, v], i) => `<div class="stls ${cls(i)}"><span class="stll">${l}</span><i>${i <= k ? CHECK : ''}</i><b>${label(v)}</b></div>`).join('')}</div>
+    <ol class="stlm">${pts.map(([l, v], i) => `<li class="${cls(i)}"><i>${i <= k ? CHECK : ''}</i><span>${l}</span><b>${label(v)}</b></li>`).join('')}</ol></div>`;
 }

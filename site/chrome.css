@@ -6,7 +6,7 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 .stop { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 12px; padding: 8px 24px; background: var(--blue); color: #fff; border-bottom: 3px solid var(--yellow); flex-wrap: wrap; }
 .sbrand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; margin-right: auto; }
 .sbrand img { width: 44px; height: 44px; border-radius: 50%; background: #fff; }
-.sbrand b { display: block; font-size: 20px; letter-spacing: 1px; }
+.sbrand b { display: block; font-size: 22px; letter-spacing: 2px; }
 .sbrand small { display: block; font-size: 12px; opacity: .85; }
 .snav { display: flex; align-items: center; gap: 2px; }
 .snav a, .snav .sother { color: #fff; text-decoration: none; padding: 9px 12px; border-radius: 6px; font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; cursor: pointer; transition: background .15s; }
@@ -32,9 +32,9 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 .smenu .icon { width: 22px; height: 22px; }
 
 /* 頁名橫幅：照片橫向滿版 */
-.sbanner { background-size: cover; background-position: center 45%; color: #fff; }
+.sbanner { background-size: cover; background-position: center 45%; color: #fff; height: 140px; display: flex; align-items: center; }
 .sbanner[hidden] { display: none; }
-.sbin { max-width: 1100px; margin: 0 auto; padding: 34px 24px 26px; }
+.sbin { width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
 .sbin h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0,0,0,.35); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sbin .sed { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--yellow); letter-spacing: 1px; }
 .sbadge { font-size: 14px; background: var(--yellow); color: #14233b; border-radius: 999px; padding: 2px 10px; text-shadow: none; letter-spacing: 0; }
@@ -65,7 +65,8 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
   .snav .sdd { display: block; position: static; box-shadow: none; background: none; padding: 0 0 4px 14px; min-width: 0; animation: none; }
   .snav .sdd a { color: rgba(255,255,255,.82); padding: 7px 8px; }
   .snav .sdd a:hover { background: rgba(255,255,255,.1); color: #fff; }
-  .sbin { padding: 24px 16px 18px; }
+  .sbanner { height: 108px; }
+  .sbin { padding: 0 16px; }
   .sfoot2 { padding: 26px 16px 18px; gap: 20px; }
   .sfbot { padding: 12px 16px 18px; }
 }
@@ -73,3 +74,7 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
   .sdd { animation: none; }
   .snav a, .snav .sother, .savatar, .snav .icon { transition: none; }
 }
+
+/* 共用頁首時：舊的頁首隱藏；彈出視窗蓋在頁首上面 */
+.schrome #top[hidden], .schrome .top[hidden] { display: none !important; }
+.schrome .modal-bg { z-index: 60; }

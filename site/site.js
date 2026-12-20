@@ -1,8 +1,9 @@
-// 交大盃官方網站（公開）：首頁、最新消息、歷屆成績、常見問題、交通資訊。資料用 REST 讀，不開即時連線。
+// 交大盃官方網站（公開）：首頁、最新消息、歷屆成績、常見問題、交通與住宿、失物招領。資料用 REST 讀，不開即時連線。
 // 最新消息在 news（內文圖片 newsimg、列表縮圖 newsthumb）；名次在 history，頒獎照片在 awardthumb／awardimg；
 // 首頁的本屆進度看大會台的比賽設定、報名管理的日期與報名期程，以及管理首頁按的公開（site/show）；
 // 常見問題讀報名系統的 Q&A；交通資訊在 site/info、往年選手住宿在 site/stay（管理首頁編輯）。
 import { FIREBASE, ROOT, CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/config.js';
+import { lostItems, lostCard, lostNoteHtml } from '../live/js/lost.js';
 import { icon } from '../live/js/ui.js';
 import { mergeHistory, histKey } from '../live/js/history.js';
 import { toCn } from '../js/util.js';
@@ -29,7 +30,7 @@ const newsList = () => Object.entries(data.news || {}).map(([id, x]) => ({ id, .
 const resultNews = ed => newsList().find(x => String(x.b || '').includes(`{{results:${ed}}}`));
 
 // ---------------- 頁首、頁尾（共用，見 chrome.js） ----------------
-const BANNER = { news: '最新消息', records: '歷屆', faq: '常見問題', info: '交通與住宿' };
+const BANNER = { news: '最新消息', records: '歷屆成績', faq: '常見問題', info: '交通與住宿', lost: '失物招領' };
 function shell(inner, banner) {
   mountChrome({ page, banner: banner !== undefined ? banner : (BANNER[page] ? { title: BANNER[page] } : null) });
   if (inner !== undefined) $('#main').innerHTML = inner;
@@ -54,8 +55,8 @@ function card(x) {
 
 // ---------------- 首頁：兩顆大按鈕＋時間軸＋最新公告 ----------------
 const ctxOf = () => ({ meta: data.meta, reg: data.reg, show: data.show, base, resultNews });
-const bigBtn = (x, ic) => (x.h ? `<a class="sbig" href="${x.h}">${icon(ic)}<span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></a>`
-  : `<span class="sbig off" aria-disabled="true">${icon(ic)}<span><b>${esc(x.t)}</b><small>${esc(x.s || '')}</small></span></span>`);
+const bigBtn = x => (x.h ? `<a class="sbig" href="${x.h}"><span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></a>`
+  : `<span class="sbig off" aria-disabled="true"><span><b>${esc(x.t)}</b><small>${esc(x.s || '')}</small></span></span>`);
 function home() {
   const ready = data.reg !== null, sg = ready ? stageOf(ctxOf()) : null, hb = ready ? heroButtons(ctxOf()) : null;
   const ed = sg && sg.n !== 7 ? sg.ed : data.meta.edition || edName(CUR_ED);
@@ -64,7 +65,7 @@ function home() {
   shell(`<section class="shero" style="background-image:linear-gradient(180deg,rgba(15,40,90,.35),rgba(15,40,90,.85)),url('${base}site/hero.jpg')">
       <div class="shin"><p class="sed">${esc(ed)}${dates.length ? `　${dates.join(' - ')}` : ''}</p>
       <h1>TIBHAR 交大盃<br>全國大專校院桌球錦標賽</h1>
-      <div class="sbigs">${hb ? bigBtn(hb.reg, 'edit') + bigBtn(hb.sched, 'bracket') : ''}</div></div></section>
+      <div class="sbigs">${hb ? bigBtn(hb.reg) + bigBtn(hb.sched) : ''}</div></div></section>
     ${ready ? timelineHtml(ctxOf()) : ''}
     <section class="ssec"><div class="shead"><h2>最新公告</h2></div>
       ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}
@@ -111,7 +112,7 @@ function records() {
     const y = data.hist.find(h => edNum(h.edition) === recEd);
     if (recEd >= 13) { location.replace(edUrl(recEd)); return; }
     return shell(`<section class="ssec">${data.news === null ? '<p class="muted">讀取中。</p>' : y ? `<div class="srec" data-ed="${esc(y.edition)}">${resultsHtml(data.hist, y.edition, base, { thumbs: data.award[histKey(y.edition)], link: false })}</div>` : '<div class="sempty">找不到這一屆的成績</div>'}
-      <a class="sback" href="${base}records/">${icon('chevleft')}全部歷屆</a></section>`, { title: y ? y.edition : '歷屆', sub: y ? String(y.year) : '' });
+      <a class="sback" href="${base}records/">${icon('chevleft')}全部歷屆</a></section>`, { title: y ? `${y.edition}成績` : '歷屆成績', sub: y ? String(y.year) : '' });
   }
   if (!$('#rq')) {
     shell(`<section class="ssec"><label class="sbox">${icon('search')}<input id="rq" class="search" type="search" placeholder="學校或姓名"></label><div id="recs"></div></section>`);
@@ -196,10 +197,18 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { const h = document.getElementById('slight'); if (h) h.innerHTML = ''; } });
 
-const draw = () => ({ news, records, faq, info }[page] || home)();
+// ---------------- 失物招領：大會在 lost/admin.html 拍照上傳 ----------------
+let lostData;
+function lost() {
+  if (lostData === undefined) { lostData = null; get('lost').then(v => { lostData = v || {}; draw(); }); }
+  const l = lostData ? lostItems(lostData) : [];
+  shell(`<section class="ssec">${lostNoteHtml(lostData)}${lostData === null ? '<p class="muted">讀取中。</p>' : l.length ? `<div class="lgrid">${l.map(x => lostCard(x)).join('')}</div>` : '<div class="sempty">目前沒有失物</div>'}</section>`);
+}
+
+const draw = () => ({ news, records, faq, info, lost }[page] || home)();
 draw();
 const need = {
-  news: page !== 'faq' && page !== 'info', thumb: page === 'home' || page === 'news', meta: page === 'home',
+  news: !['faq', 'info', 'lost'].includes(page), thumb: page === 'home' || page === 'news', meta: page === 'home',
   reg: page === 'home' || page === 'faq', info: page === 'info',
 };
 Promise.all([need.news ? get('news') : null, null, get('history'), need.meta ? get(`${ROOT}/pub/meta`) : null,
