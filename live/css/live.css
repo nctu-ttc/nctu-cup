@@ -911,3 +911,23 @@ mark.tbhl { background: var(--yellow); color: var(--ink); font-weight: 700; padd
 .mc.clk { cursor: pointer; transition: box-shadow .15s, border-color .15s; }
 .mc.clk:hover { box-shadow: 0 0 0 2px var(--blue-2) inset; }
 .mc.clk input, .mc.clk label, .mc.clk select { cursor: auto; }
+/* 大會台資料設定（新版）：編號步驟，做完的收起來打勾；目前連線是右上角小按鈕 */
+.sstep .phead { gap: 10px; }
+.sstep .snum { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; font-size: 14px; flex: none; }
+.sstep.done .snum { background: #e3ecf8; color: var(--blue); }
+.sstep.done:not(.open) h2 { color: var(--muted); }
+.sstep .snum .icon { width: 15px; height: 15px; }
+.sstep .sbody { margin-top: 12px; }
+.ssep { margin: 22px 4px 8px; font-size: 14px; color: var(--muted); font-weight: 500; }
+.conntop { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.connchip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+.connchip:hover { color: var(--blue); border-color: var(--blue-2); }
+.connchip .icon { width: 14px; height: 14px; }
+/* 大會台成績公告（新版） */
+.annt tr.pub td { background: #f6faf6; }
+.annt td .chip { margin-left: 6px; }
+.annfoot { margin-top: 12px; gap: 8px; }
+details.annmore2 { position: relative; }
+details.annmore2 > summary { list-style: none; cursor: pointer; }
+details.annmore2 > summary::-webkit-details-marker { display: none; }
+details.annmore2 > div { position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px rgba(20,35,59,.15); padding: 6px; display: flex; flex-wrap: wrap; gap: 4px; width: 260px; }

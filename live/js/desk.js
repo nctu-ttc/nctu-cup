@@ -304,6 +304,8 @@ function planned(m) {
 let rareOpen = false, qShow = true;
 // 裁判分組定義：放在裁判分頁最下方，預設收合
 let refDefOpen = false;
+// 裁判分頁：「人手不足時可支援」「暫不可擔任」預設收起
+const refMore = new Set();
 function refDefPanel() {
   const head = `<div class="row phead" data-refdef role="button" tabindex="0" aria-expanded="${refDefOpen}"><h2 style="margin:0">裁判分組定義</h2><span class="spacer"></span>${icon(refDefOpen ? 'chevup' : 'chevdown')}</div>`;
   if (!refDefOpen) return `<div class="panel">${head}</div>`;
@@ -1037,6 +1039,8 @@ function drawReminders(s) {
   return late.length ? `<div class="alertbox remind"><b>${late.join('、')}決賽籤已全部抽完超過 30 分鐘，尚未公開到即時賽程。</b>
     ${late.map(n => `<button class="btn sm" data-gopub="${esc(n)}">前往${esc(n)}決賽抽籤</button>`).join('')}</div>` : '';
 }
+// 決賽第一輪賽程和籤表內容重複，預設收起
+let frOpen = false;
 function viewDraw(s) {
   const teams = D.events.filter(e => e.team && e.final);
   if (!teams.length) return '<div class="panel"><p class="muted">尚無團體賽資料。</p></div>';
@@ -1072,7 +1076,7 @@ function viewDraw(s) {
   return `<div class="panel"><div class="row"><div class="pills">${teams.map(x => `<button class="${x.name === curEv ? 'on' : ''}" data-ev="${x.name}">${x.name}</button>`).join('')}</div>
       <span class="spacer"></span><button class="btn ghost sm" data-tierules>互咬規則</button></div>
     ${lock ? `<div class="small muted" style="margin:8px 0">${icon('check')}決賽已開打，分組冠亞與籤號已鎖定</div>` : ''}
-    <ul class="small" style="margin:6px 0 10px;padding-left:20px"><li>冠軍籤位：${marks.filter(x => x[1] === '冠').map(x => x[0]).join('、')}</li><li>亞軍籤位：${marks.filter(x => x[1] === '亞').map(x => x[0]).join('、')}</li><li>上半區：1 - ${half}、下半區：${half + 1} - ${e.final.size}</li></ul>
+    <p class="small muted" style="margin:6px 0 10px">冠軍籤位 ${marks.filter(x => x[1] === '冠').map(x => x[0]).join('、')}　亞軍籤位 ${marks.filter(x => x[1] === '亞').map(x => x[0]).join('、')}　上半區 1 - ${half}　下半區 ${half + 1} - ${e.final.size}</p>
     <div style="overflow-x:auto"><table class="list drawt"><thead><tr><th rowspan="2">組別</th><th rowspan="2">預賽戰績</th><th colspan="3" class="gc first gtop">冠軍</th><th colspan="3" class="gr first gtop">亞軍</th></tr>
       <tr><th class="gc first">隊伍</th><th class="gc">點名</th><th class="gc">籤號</th><th class="gr first">隊伍</th><th class="gr">點名</th><th class="gr">籤號</th></tr></thead><tbody>
     ${e.groups.map(g => `<tr><td class="dgl"><b>${g.letter}</b></td><td class="small dgr">${g.table.rows.map(r => `<div>${r.rank}. ${esc(r.team)} ${r.w} 勝 ${r.l} 敗${g.table.all && r.lot ? ' <span style="color:var(--red)">需抽籤</span>' : ''}</div>`).join('')}
@@ -1080,9 +1084,9 @@ function viewDraw(s) {
     </tbody></table></div></div>
     <div class="panel"><div class="row"><h2 style="margin:0">決賽籤表</h2><span class="spacer"></span>
       ${se.finalPub ? `<span class="small muted">${fmtTime(se.finalPub)} 已公開到即時賽程</span><button class="btn ghost sm" data-fprint>${icon('print')}列印</button>${lock ? '' : '<button class="btn ghost sm" data-fpub="0">取消公開</button>'}`
-        : `${drawDone(e, se) ? '' : '<span class="small muted">全部抽完後才能公開</span>'}<button class="btn sm" data-fpub="1" ${drawDone(e, se) ? '' : 'disabled'}>${icon('check')}確定並公開</button>`}</div>
+        : `${drawDone(e, se) ? '' : '<span class="small muted">全部抽完後才能公開</span>'}<button class="btn yellow" data-fpub="1" ${drawDone(e, se) ? '' : 'disabled'}>${icon('check')}確定並公開</button>`}</div>
     <div class="treebox" style="margin-top:10px">${bracketSvg(e.matches.filter(m => m.stage === 'F'), true, { pos: true }).svg}</div></div>
-    <div class="panel"><h2>決賽第一輪賽程</h2><table class="list frt"><thead><tr><th>場次</th><th colspan="3">賽程</th></tr></thead><tbody>
+    <div class="panel"><div class="row phead" data-fropen role="button" tabindex="0" aria-expanded="${frOpen}"><h2 style="margin:0">決賽第一輪賽程</h2><span class="spacer"></span>${icon(frOpen ? 'chevup' : 'chevdown')}</div>${frOpen ? `<table class="list frt" style="margin-top:8px"><thead><tr><th>場次</th><th colspan="3">賽程</th></tr></thead><tbody>
       ${e.matches.filter(m => m.stage === 'F').filter(m => m.src.some(x => x.pos != null)).map(m => {
         const side = x => {
           if (!x || x.pos == null) return `<span class="muted">${esc(x && x.pending ? x.pending : '')}</span>`;
@@ -1090,7 +1094,7 @@ function viewDraw(s) {
           return `<span class="ftag">${x.pos}</span><span class="ftag soft">${esc(seed)}</span>${x.name ? `<b>${esc(x.name)}</b>` : '<span class="muted">待抽籤</span>'}`;
         };
         return `<tr><td class="nowrap">${esc(m.no)}</td><td class="fs">${side(m.A)}</td><td class="fvs">vs</td><td class="fs">${side(m.B)}</td></tr>`;
-      }).join('')}</tbody></table>
+      }).join('')}</tbody></table>` : ''}
 </div>`;
 }
 
@@ -1303,10 +1307,13 @@ function viewRefs(s) {
   const { now, soon, later, onDuty } = busyPeople(s);
   const sub = `<div class="row" style="margin-bottom:12px"><div class="pills">${[['avail', '可擔任裁判'], ['count', '擔任次數']].map(([k, t]) => `<button class="${refTab === k ? 'on' : ''}" data-reftab="${k}">${t}</button>`).join('')}</div><span class="spacer"></span>
     ${s.refcode ? `<span class="small">裁判密碼 <b style="font-size:16px;letter-spacing:1px">${esc(s.refcode)}</b></span>` : `<span class="small" style="color:var(--red)">未設定裁判密碼</span>`}
-    <button class="btn ghost sm" data-staffopen aria-expanded="${staffOpen}">${icon(staffOpen ? 'chevup' : 'chevdown')}${staffOpen ? '收合裁判資料設定' : '裁判資料設定'}</button></div>`;
-  const editor = `<div><div class="panel"><div class="row"><h2 style="margin:0">裁判資料設定</h2></div>
-      ${staffEditor(s, 'tab')}</div></div>`;
-  const wrap = body => `${sub}<div class="${staffOpen ? 'desk' : ''}"><div>${body}</div>${staffOpen ? editor : ''}</div>`;
+</div>`;
+  // 裁判設定：自己人名單、當天新增香山裁判、分組定義，合成一塊放最下面，預設收起
+  const setting = `<div class="panel"><div class="row phead" data-staffopen role="button" tabindex="0" aria-expanded="${staffOpen}"><h2 style="margin:0">裁判設定</h2><span class="small muted">${refSummary(s)}</span><span class="spacer"></span>${icon(staffOpen ? 'chevup' : 'chevdown')}</div>
+    ${staffOpen ? `<div style="margin-top:12px">${staffEditor(s, 'tab')}</div>
+      <h3>當天新增香山裁判</h3><div class="row"><input type="text" id="xs-name" placeholder="姓名，多位用空白分隔" style="flex:1;min-width:180px"><button class="btn sm" data-addxs>${icon('plus')}新增</button></div>
+      <div style="margin-top:12px">${refDefPanel()}</div>` : ''}</div>`;
+  const wrap = body => `${sub}<div>${body}</div>${setting}`;
   if (refTab === 'count') {
     const names = [...new Set([...staff, ...cnt.keys()])].sort((a, b) => (cnt.get(b) || 0) - (cnt.get(a) || 0) || a.localeCompare(b, 'zh-Hant'));
     return wrap(`<div class="panel"><h2>擔任次數</h2><p class="small muted">個人賽一場計一次，團體賽一點計一次。</p>
@@ -1339,11 +1346,9 @@ function viewRefs(s) {
   }).join('')}</div></div>`;
   return wrap(`${tkPanel()}${handPanel(s)}${swapPanel()}${watchPanel()}${strip}
     <div class="panel"><h2>可擔任裁判（${free.length}）</h2>
-      ${staff.length ? (free.length ? cols(free) : '<p class="small muted">目前沒有空閒的裁判。</p>') : '<p class="muted small">請先按「裁判資料設定」輸入自己人裁判名單，香山裁判也在那裡新增。</p>'}</div>
-    ${spare.length ? `<div class="panel"><h2>人手不足時可支援（${spare.length}）</h2><p class="small muted">還沒要打的人和體資。滑鼠移到姓名上（平板點一下姓名）可以看到他的下一場。</p>${cols(spare, true)}</div>` : ''}
-    ${rest.length ? `<div class="panel"><h2>暫不可擔任（${rest.length}）</h2><table class="list restt"><tbody>${rest.map(n => `<tr><td>${orgTag(s, n)}${esc(n)}</td><td class="muted">${why(n)}</td><td class="small muted" style="text-align:right">${cnt.get(n) || 0} 次</td></tr>`).join('')}</tbody></table></div>` : ''}
-    ${refDefPanel()}
-    ${staffOpen ? `<div class="panel"><h2>當天新增香山裁判</h2><div class="row"><input type="text" id="xs-name" placeholder="姓名，多位用空白分隔" style="flex:1;min-width:180px"><button class="btn sm" data-addxs>${icon('plus')}新增</button></div></div>` : ''}`);
+      ${staff.length ? (free.length ? cols(free) : '<p class="small muted">目前沒有空閒的裁判。</p>') : '<p class="muted small">請先在最下面「裁判設定」輸入自己人裁判名單，香山裁判也在那裡新增。</p>'}</div>
+    ${spare.length ? `<div class="panel"><div class="row phead" data-refmore="spare" role="button" tabindex="0" aria-expanded="${refMore.has('spare')}"><h2 style="margin:0">人手不足時可支援（${spare.length}）</h2><span class="spacer"></span>${icon(refMore.has('spare') ? 'chevup' : 'chevdown')}</div>${refMore.has('spare') ? `<p class="small muted">還沒要打的人和體資。滑鼠移到姓名上（平板點一下姓名）可以看到他的下一場。</p>${cols(spare, true)}` : ''}</div>` : ''}
+    ${rest.length ? `<div class="panel"><div class="row phead" data-refmore="rest" role="button" tabindex="0" aria-expanded="${refMore.has('rest')}"><h2 style="margin:0">暫不可擔任（${rest.length}）</h2><span class="spacer"></span>${icon(refMore.has('rest') ? 'chevup' : 'chevdown')}</div>${refMore.has('rest') ? `<table class="list restt" style="margin-top:8px"><tbody>${rest.map(n => `<tr><td>${orgTag(s, n)}${esc(n)}</td><td class="muted">${why(n)}</td><td class="small muted" style="text-align:right">${cnt.get(n) || 0} 次</td></tr>`).join('')}</tbody></table>` : ''}</div>` : ''}`);
 }
 
 // ---------------- 成績公告 ----------------
@@ -1375,23 +1380,25 @@ function strongRows(s) {
   });
   return rows;
 }
+// 每個項目只有「填名次」一顆；公布放最下面一顆主要按鈕（一次公布所有名次齊全、還沒公布的項目）
+const annEdit = new Set(), annDraft = {};
+const annVal = (s, ev) => { const e = D.events.find(x => x.name === ev); return (s.podium || {})[ev] || annDraft[ev] || podiumText(e); };
+const annReady = v => !!(v && v.c && v.r);
 function viewAnn(s) {
   const pub = s.podium || {};
+  const todo = ANN_ORDER.filter(ev => !pub[ev] && annReady(annVal(s, ev)));
   return `<div class="panel"><div class="row"><h2 style="margin:0">成績公告</h2><span class="spacer"></span>
-      <label class="small">標題 <input type="text" data-ann-title value="${esc(s.annTitle || '')}" style="width:300px"></label>
-      <button class="btn ghost sm" data-strong ${Object.keys(pub).length ? '' : 'disabled'}>${icon('copy')}複製猛將資料庫格式</button></div>
-    <table class="list"><thead><tr><th>項目</th>${ANN_KEYS.map(k => `<th>${k[1]}</th>`).join('')}<th></th></tr></thead><tbody>
+      <label class="small">標題 <input type="text" data-ann-title value="${esc(s.annTitle || '')}" style="width:300px"></label></div>
+    <table class="list annt"><thead><tr><th>項目</th>${ANN_KEYS.map(k => `<th>${k[1]}</th>`).join('')}<th></th></tr></thead><tbody>
     ${ANN_ORDER.map(ev => {
-      const e = D.events.find(x => x.name === ev);
-      const auto = podiumText(e);
-      const p = pub[ev];
-      const ready = auto && auto.c && auto.r;
-      return `<tr><td class="nowrap"><b>${ANN_NAME[ev]}</b></td>${ANN_KEYS.map(([k]) => `<td>${p
-        ? `<input type="text" data-ann="${ev}|${k}" value="${esc(p[k] || '')}" style="width:100%;min-width:120px">`
-        : `<span class="${auto && auto[k] ? '' : 'muted'}">${esc((auto && auto[k]) || '未產生')}</span>`}</td>`).join('')}
-        <td class="nowrap">${p ? `<span class="chip playing">已公布</span> <button class="btn ghost sm" data-unpub="${ev}">取消公布</button>`
-          : `<button class="btn sm" data-pub="${ev}" ${ready ? '' : 'disabled'}>公布</button>`}</td></tr>`;
-    }).join('')}</tbody></table></div>${histPanel()}`;
+      const p = pub[ev], v = annVal(s, ev), ed = annEdit.has(ev);
+      return `<tr class="${p ? 'pub' : ''}"><td class="nowrap"><b>${ANN_NAME[ev]}</b>${p ? '<span class="chip playing">已公布</span>' : ''}</td>${ANN_KEYS.map(([k]) => `<td>${ed
+        ? `<input type="text" data-${p ? 'ann' : 'anndraft'}="${ev}|${k}" value="${esc((v && v[k]) || '')}" style="width:100%;min-width:120px">`
+        : `<span class="${v && v[k] ? '' : 'muted'}">${esc((v && v[k]) || '未產生')}</span>`}</td>`).join('')}
+        <td class="nowrap r"><button class="btn ghost sm" data-annedit="${ev}" aria-pressed="${ed}">${icon(ed ? 'check' : 'edit')}${ed ? '完成' : '填名次'}</button></td></tr>`;
+    }).join('')}</tbody></table>
+    <div class="row annfoot">${Object.keys(pub).length ? `<button class="btn ghost sm" data-strong>${icon('copy')}複製猛將資料庫格式</button>` : ''}${ANN_ORDER.some(ev => pub[ev]) ? `<details class="annmore2"><summary class="btn ghost sm">取消公布</summary><div>${ANN_ORDER.filter(ev => pub[ev]).map(ev => `<button class="btn ghost sm" data-unpub="${ev}">${ANN_NAME[ev]}</button>`).join('')}</div></details>` : ''}
+      <span class="spacer"></span><button class="btn yellow" data-pubready ${todo.length ? '' : 'disabled'}>${icon('check')}${todo.length ? `公布 ${todo.length} 個項目` : '沒有可公布的項目'}</button></div></div>`;
 }
 
 // ---------------- 歷屆名次（可修改，存到資料庫 history） ----------------
@@ -1453,6 +1460,8 @@ function histClick(d) {
 // 每個連上資料庫的大會台、簽到處、裁判紀錄區分頁都會報到，關掉、斷線或切到背景超過 1 分鐘就自動消失
 let conns = {}, onlineOpen = false;
 let impOpen = null; // 匯入籤表：全部匯入後預設收合
+// 資料設定的步驟：stepOpen 是做完但手動打開的，stepShut 是沒做完但手動收起的
+const stepOpen = new Set(), stepShut = new Set();
 const ROLE_NAME = { desk: '大會台', checkin: '簽到處', ref: '裁判紀錄區' };
 onOnline(v => { conns = v; if (tab === 'setup') bgRender(); });
 function connPanel() {
@@ -1460,7 +1469,7 @@ function connPanel() {
   const by = Object.keys(ROLE_NAME).map(r => [r, list.filter(x => x.r === r)]);
   const sum = by.filter(([, l]) => l.length).map(([r, l]) => `${ROLE_NAME[r]} ${l.length}`).join('、');
   const head = `<div class="row phead" data-onlineopen role="button" tabindex="0" aria-expanded="${onlineOpen}"><h2 style="margin:0">目前連線（${list.length}）</h2><span class="small muted">${esc(sum)}</span><span class="spacer"></span>${icon(onlineOpen ? 'chevup' : 'chevdown')}</div>`;
-  if (!onlineOpen) return `<div class="panel">${head}</div>`;
+  if (!onlineOpen) return `<div class="conntop"><button class="connchip" data-onlineopen title="${esc(sum)}">${icon('user')}目前連線 ${list.length}</button></div>`;
   return `<div class="panel">${head}<div class="orgcols" style="margin-top:10px">${by.map(([r, l]) => `<div><h3>${ROLE_NAME[r]} ${l.length}</h3><table class="list"><tbody>${l.sort((a, b) => String(a.t).localeCompare(String(b.t), undefined, { numeric: true }) || String(a.n).localeCompare(String(b.n), 'zh-Hant')).map(x => `<tr><td>${esc(x.n || '未填姓名')}</td><td class="small muted" style="text-align:right">${x.t ? `第 ${esc(x.t)} 桌　` : ''}${fmtTime(x.ts)}</td></tr>`).join('') || '<tr><td class="muted small">無</td></tr>'}</tbody></table></div>`).join('')}</div></div>`;
 }
 const confirmOff = t => { if (t.dataset.sure) return true; t.dataset.sure = 1; t.textContent = '再按一次取消公開'; return false; };
@@ -1475,27 +1484,41 @@ function viewSetup(s) {
   const atOf = ev => (s.events.find(x => x.name === ev) || {}).at;
   const impAt = (at, file) => `${at ? `${impTime(at)} 匯入` : ''}${file ? `<div class="muted">${esc(file)}</div>` : ''}`;
   const impN = EVENT_ORDER.filter(ev => D.events.some(x => x.name === ev)).length, impShow = impOpen ?? impN < EVENT_ORDER.length;
-  return `${connPanel()}<div class="panel"><h2>賽事</h2><div class="row">
+  // 依照準備順序編號；做完的步驟收起來顯示打勾，點標題可以再打開
+  const t = s.dates || [], [aclN, aclAll] = aclDone(s);
+  const steps = [
+    ['賽事', !!(s.title && s.edition && t[0]), `${esc(s.edition || '')} ${esc(t.filter(Boolean).join('、'))}`, `<div class="row">
       <label>名稱 <input type="text" data-set="title" value="${esc(s.title)}" style="width:120px"></label>
       <label>屆數 <input type="text" data-set="edition" value="${esc(s.edition)}" style="width:120px"></label>
       <label>球桌數 <input type="number" min="2" max="60" data-set="tables" value="${s.tables}" style="width:80px"></label>
-      <label>第一天 <input type="date" data-date="0" value="${esc((s.dates || [])[0] || '')}"></label>
-      <label>第二天 <input type="date" data-date="1" value="${esc((s.dates || [])[1] || '')}"></label></div></div>
-    <div class="panel"><div class="row"><div class="row phead" data-impopen role="button" tabindex="0" aria-expanded="${impShow}" style="flex:1"><h2 style="margin:0">匯入最終籤表（Excel 檔）</h2><span class="small muted">${impN}/${EVENT_ORDER.length}</span>${icon(impShow ? 'chevup' : 'chevdown')}</div><label class="btn sm">${icon('upload')}一次選擇多個檔案<input type="file" accept=".xlsx" multiple hidden data-impall></label></div>
-      ${impShow ? `<table class="list"><thead><tr><th>項目</th><th>匯入時間</th><th></th></tr></thead><tbody>
+      <label>第一天 <input type="date" data-date="0" value="${esc(t[0] || '')}"></label>
+      <label>第二天 <input type="date" data-date="1" value="${esc(t[1] || '')}"></label></div>`],
+    ['匯入最終籤表', impN === EVENT_ORDER.length, `${impN} / ${EVENT_ORDER.length} 項`, `<div class="row" style="margin-bottom:8px"><label class="btn sm">${icon('upload')}一次選擇多個檔案<input type="file" accept=".xlsx" multiple hidden data-impall></label></div>
+      <table class="list"><thead><tr><th>項目</th><th>匯入時間</th><th></th></tr></thead><tbody>
       ${EVENT_ORDER.map(ev => { const e = D.events.find(x => x.name === ev); return `<tr><td><b>${ev}</b></td><td class="small">${e ? impAt(atOf(ev), fileOf(ev)) || '已匯入' : '<span class="muted">尚未匯入</span>'}</td>
-        <td><label class="btn ghost sm">${icon('upload')}選擇檔案<input type="file" accept=".xlsx" hidden data-imp="${ev}"></label></td></tr>`; }).join('')}</tbody></table>` : ''}</div>
-    ${openPanel(s, impN)}
-    <div class="panel"><h2>匯入參賽名單（Word 檔）</h2>
-      <div class="row"><label class="btn ghost sm">${icon('upload')}選擇參賽名單<input type="file" accept=".docx" hidden data-roster></label>
+        <td><label class="btn ghost sm">${icon('upload')}選擇檔案<input type="file" accept=".xlsx" hidden data-imp="${ev}"></label></td></tr>`; }).join('')}</tbody></table>`],
+    ['匯入參賽名單', !!s.rosterFile, esc(s.rosterFile || ''), `<div class="row"><label class="btn ghost sm">${icon('upload')}選擇參賽名單 Word<input type="file" accept=".docx" hidden data-roster></label>
       <span class="small">${impAt(s.rosterAt, s.rosterFile)}</span></div>
       ${rosterGuess.length ? `<p class="small">籤表隊名與名單寫法不同，已依校名對應，請確認：${esc(rosterGuess.join('、'))}</p>` : ''}
-      ${rosterMiss.length ? `<p class="small" style="color:var(--red)">名單中找不到以下隊伍，排點時請直接輸入姓名：${esc(rosterMiss.join('、'))}</p>` : ''}</div>
-    <div class="panel"><h2>匯入賽程時間表（Excel 檔）</h2>
-      <div class="row"><label class="btn ghost sm">${icon('upload')}選擇賽程時間表<input type="file" accept=".xlsx" hidden data-sched></label>
-      <span class="small">${s.sched ? impAt(s.sched.at, s.sched.file) : ''}</span></div></div>
-    ${aclPanel(s)}
-    <div class="panel"><div class="row"><h2 style="margin:0">裁判資料設定</h2><span class="spacer"></span><span class="small muted">${refSummary(s)}</span><button class="btn ghost sm" data-staffset>${icon('list')}${staffSetOpen ? '收合' : '展開'}</button></div>${staffSetOpen ? staffEditor(s, 'set') : ''}</div>
+      ${rosterMiss.length ? `<p class="small" style="color:var(--red)">名單中找不到以下隊伍，排點時請直接輸入姓名：${esc(rosterMiss.join('、'))}</p>` : ''}`],
+    ['匯入賽程時間表', !!s.sched, s.sched ? esc(s.sched.file || '') : '', `<div class="row"><label class="btn ghost sm">${icon('upload')}選擇賽程時間表 Excel<input type="file" accept=".xlsx" hidden data-sched></label>
+      <span class="small">${s.sched ? impAt(s.sched.at, s.sched.file) : ''}</span></div>`],
+    ['線上點單權限', aclAll > 0 && aclN === aclAll, `${aclN} / ${aclAll} 隊已設定聯絡人`, aclPanel(s, true)],
+    ['裁判資料', !!(s.staff || []).length, refSummary(s), staffEditor(s, 'set')],
+    ['公開賽程', !!s.open, s.open ? '已公開' : '', `<div class="row"><span class="pill ${s.open ? 'ok' : ''}">${s.open ? '已公開' : '未公開'}</span><span class="spacer"></span>
+      ${s.open ? '<button class="btn ghost sm" data-pubopen="0">取消公開</button>' : `<button class="btn sm" data-pubopen="1" ${impN ? '' : 'disabled'}>${icon('check')}公開</button>`}</div>`],
+  ];
+  // 只展開下一個還沒做完的步驟
+  const next = steps.findIndex(x => !x[1]);
+  const box = ([title, done, sum, body], i) => {
+    const open = stepOpen.has(i) || (i === next && !stepShut.has(i));
+    return `<div class="panel sstep ${done ? 'done' : ''} ${open ? 'open' : ''}"><div class="row phead" data-sstep="${i}" role="button" tabindex="0" aria-expanded="${open}">
+      <span class="snum">${done ? icon('check') : i + 1}</span><h2 style="margin:0">${title}</h2><span class="small muted">${done ? sum : ''}</span><span class="spacer"></span>${icon(open ? 'chevup' : 'chevdown')}</div>
+      ${open ? `<div class="sbody">${body}</div>` : ''}</div>`;
+  };
+  return `${connPanel()}${steps.map(box).join('')}
+    <h3 class="ssep">其他</h3>
+    ${histPanel()}
     ${parkPanel(s)}
     <div class="panel"><h2>更正姓名</h2>
       <div class="row" style="gap:8px;flex-wrap:wrap"><input id="rnfrom" placeholder="原本" maxlength="20" style="width:120px"><span>→</span><input id="rnto" placeholder="改成" maxlength="20" style="width:120px"><button class="btn sm" data-rename>更正</button></div>
@@ -1577,14 +1600,14 @@ function fixStaleAcl(s) {
   });
   return up;
 }
-function aclPanel(s) {
+function aclPanel(s, bodyOnly) {
   const list = teamList(s), acl = s.teamacl || {}, stale = staleAcl(s);
   const own = k => Object.entries(acl[k] || {}).filter(([, v]) => v === 'owner').map(([e]) => e.replace(/,/g, '.'));
   const edList = k => Object.entries(acl[k] || {}).filter(([, v]) => v === 'editor').map(([e]) => e.replace(/,/g, '.'));
   const done = list.filter(t => own(t.key).length).length;
   const head = `<div class="row"><h2 style="margin:0">線上點單權限</h2><span class="spacer"></span><span class="small muted">${done} / ${list.length} 隊已設定聯絡人</span><button class="btn ghost sm" data-aclopen>${icon('list')}${aclOpen ? '收合' : '展開'}</button></div>`;
-  if (!aclOpen) return `<div class="panel">${head}</div>`;
-  return `<div class="panel">${head}
+  if (!aclOpen && !bodyOnly) return `<div class="panel">${head}</div>`;
+  return `${bodyOnly ? '' : `<div class="panel">${head}`}
     <p class="small muted">匯入報名表單回應（男子組、女子組、社會組可一次選多個檔案），依隊名帶入「聯絡人 email」欄的信箱，沒填的隊伍留空。信箱只存在資料庫，只有大會台與本人看得到。參賽隊伍登入 <b>nctu-ttc.tw/live/lineup.html</b> 填寫。</p>
     <div class="row"><label class="btn ghost sm">${icon('upload')}匯入報名表單回應<input type="file" accept=".xlsx,.csv" multiple hidden data-aclimp></label>
       <button class="btn ghost sm danger" data-aclwipe>清除全部權限與線上點單</button></div>
@@ -1593,8 +1616,10 @@ function aclPanel(s) {
     ${aclMiss.length ? `<p class="small" style="color:var(--red)">報名表中有這些隊名在籤表找不到，請手動填寫：${esc(aclMiss.join('、'))}</p>` : ''}
     <table class="list" style="margin-top:8px"><thead><tr><th>項目</th><th>隊伍</th><th>聯絡人信箱</th><th>共同編輯（聯絡人可自行增減，最多 3 個；大會台不限）</th></tr></thead><tbody>
     ${list.map(t => `<tr><td class="nowrap">${esc(t.ev)}</td><td>${esc(t.team)}</td><td><input type="email" data-aclown="${esc(t.key)}" value="${esc(own(t.key).join(', '))}" placeholder="未設定" style="width:100%;min-width:200px"></td><td><input type="text" data-acled="${esc(t.key)}" value="${esc(edList(t.key).join(', '))}" placeholder="以逗號分隔" style="width:100%;min-width:220px"></td></tr>`).join('')}
-    </tbody></table></div>`;
+    </tbody></table>${bodyOnly ? '' : '</div>'}`;
 }
+/** 線上點單權限：已設定聯絡人的隊數 */
+const aclDone = s => { const acl = s.teamacl || {}, list = teamList(s); return [list.filter(t => Object.values(acl[t.key] || {}).includes('owner')).length, list.length]; };
 /** 這次寫入會被拿掉權限的信箱 */
 function aclRemoved(key, up) {
   const pre = `teamacl/${key}/`;
@@ -1807,6 +1832,7 @@ async function importRoster(file) {
 // 擬信催交：照常打開信件程式，稍後記下擬信時間（先讓連結動作完成再重畫）
 document.addEventListener('click', ev => {
   if (ev.target.closest('[data-onlineopen]')) { onlineOpen = !onlineOpen; render(); return; }
+  const ss = ev.target.closest('[data-sstep]'); if (ss) { const i = Number(ss.dataset.sstep), open = ss.getAttribute('aria-expanded') === 'true'; stepOpen.delete(i); stepShut.delete(i); (open ? stepShut : stepOpen).add(i); render(); return; }
   if (ev.target.closest('[data-impopen]')) { const n = EVENT_ORDER.filter(e => D.events.some(x => x.name === e)).length; impOpen = !(impOpen ?? n < EVENT_ORDER.length); render(); return; }
   if (ev.target.closest('[data-watchopen]')) { watchOpen = !watchOpen; render(); return; }
   if (ev.target.closest('[data-olopen]')) { olOpen = !olOpen; render(); return; }
@@ -1829,6 +1855,14 @@ document.addEventListener('click', async ev => {
     return;
   }
   if (d.pub) { const e = D.events.find(x => x.name === d.pub); const v = podiumText(e); update(s => { s.podium = { ...(s.podium || {}), [d.pub]: v }; }); syncHistory(); toast(`${ANN_NAME[d.pub]} 已公布`); return; }
+  if ('fropen' in d) { frOpen = !frOpen; render(); return; }
+  if (d.annedit) { annEdit.has(d.annedit) ? annEdit.delete(d.annedit) : annEdit.add(d.annedit); render(); return; }
+  if ('pubready' in d) {
+    const st = getState(), list = ANN_ORDER.filter(ev => !(st.podium || {})[ev] && annReady(annVal(st, ev)));
+    if (!list.length) return;
+    const vals = Object.fromEntries(list.map(ev => [ev, { ...annVal(st, ev) }]));
+    update(x => { x.podium = { ...(x.podium || {}), ...vals }; }); list.forEach(ev => { delete annDraft[ev]; annEdit.delete(ev); }); syncHistory(); toast(`已公布：${list.map(ev => ANN_NAME[ev]).join('、')}`); return;
+  }
   if (d.unpub) { update(s => { const p = { ...(s.podium || {}) }; delete p[d.unpub]; s.podium = p; }); syncHistory(); return; }
   if (d.rollset) { const [k, v] = d.rollset.split('|'); update(s => { const se = s.events.find(x => x.name === curEv); se.roll = se.roll || {}; se.roll[k] = se.roll[k] === v ? '' : v; }); return; }
   if (d.fpub) {
@@ -1908,6 +1942,7 @@ document.addEventListener('click', async ev => {
   if ('rareopen' in d) { rareOpen = !rareOpen; render(); return; }
   if ('qshow' in d) { qShow = !qShow; render(); return; }
   if ('refdef' in d) { refDefOpen = !refDefOpen; render(); return; }
+  if (d.refmore) { refMore.has(d.refmore) ? refMore.delete(d.refmore) : refMore.add(d.refmore); render(); return; }
   if (d.round) { roundOpen.has(d.round) ? roundOpen.delete(d.round) : roundOpen.add(d.round); render(); return; }
   if ('mailall' in d) { mailAll = !mailAll; render(); return; }
   if ('aclopen' in d) { aclOpen = !aclOpen; render(); return; }
@@ -2120,6 +2155,7 @@ document.addEventListener('change', async ev => {
   else if (d.roll) update(s => { const se = s.events.find(x => x.name === curEv); se.roll = se.roll || {}; se.roll[d.roll] = t.value; });
   else if (d.fpos) update(s => { const se = s.events.find(x => x.name === curEv); se.finalPos = se.finalPos || {}; se.finalPos[d.fpos] = t.value ? Number(t.value) || '' : ''; });
   else if (d.date) update(s => { s.dates = (s.dates || ['', '']).slice(); s.dates[Number(d.date)] = t.value; });
+  else if (d.anndraft) { const [ev, k] = d.anndraft.split('|'); annDraft[ev] = { ...(annDraft[ev] || podiumText(D.events.find(x => x.name === ev)) || {}), [k]: t.value.trim() }; render(); }
   else if (d.ann) { const [ev, k] = d.ann.split('|'); update(s => { s.podium = { ...(s.podium || {}) }; s.podium[ev] = { ...s.podium[ev], [k]: t.value.trim() }; }); syncHistory(); }
   else if (d.annTitle != null) update(s => { s.annTitle = t.value.trim(); });
   else if (d.set) update(s => {
