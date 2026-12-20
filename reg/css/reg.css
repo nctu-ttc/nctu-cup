@@ -228,3 +228,17 @@ table.kv.pay { table-layout: fixed; } table.kv.pay td { overflow-wrap: anywhere;
 .pastebox textarea { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
 .evh .btn[data-paste] { margin-left: auto; }
 .evh .avail + .btn[data-paste] { margin-left: 8px; }
+/* ---- 報名管理：次要分頁靠右、報名回覆五欄與展開 ---- */
+.tabs .tsp { flex: 1; }
+.tabs button.tsub { font-size: 13px; padding: 11px 10px; }
+.frow select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; }
+.gsheet.short td.c-name { font-weight: 700; }
+.gsheet tr.open td { background: var(--blue-soft); }
+.gsheet tr.xrow { cursor: default; }
+.gsheet tr.xrow td { background: #fbfcfe; white-space: normal; padding: 10px 12px; }
+.gsheet tr.xrow:hover td { background: #fbfcfe; }
+.xgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 16px; margin-bottom: 8px; }
+.xgrid div { font-size: 13px; }
+.xgrid span { display: block; font-size: 11px; color: var(--muted); }
+.sbox input { min-width: 0; width: 100%; }
+@media (max-width: 640px) { .frow .sbox { flex: 1 1 100%; order: 3; } .frow .spacer { display: none; } }

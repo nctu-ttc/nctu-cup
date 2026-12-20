@@ -1,4 +1,4 @@
-// 參賽者系統原型：管理頁（報名回覆表格、名額、候補遞補、繳費對帳、修改紀錄、設定）
+// 報名管理：報名回覆、名額、候補遞補、繳費對帳、修改紀錄、設定（含常見問題）
 import { GROUPS, EVENTS, KIND, UNIT_WORD, STATUS_TEXT, PAY_TEXT, TL_LABEL, phase, quotaOf, waitRank, stOf, isCapped, timelineFrom, feeOf, payState, paidSum, leadOf, batchRegs, entryName, fmtMoney, fmtTime, fmtDT, fmtRange } from './model.js';
 import { getState, update, subscribe, resetDemo, DEMO, getUser, onUser, signIn, signOut, wipeRegs } from './store.js';
 import { esc, $, $$, icon, toast, header, demoBar } from './ui.js';
@@ -6,13 +6,13 @@ import { esc, $, $$, icon, toast, header, demoBar } from './ui.js';
 const ROLE_KEY = 'jdb-reg-role';
 let role = (() => { try { return localStorage.getItem(ROLE_KEY) || 'finance'; } catch (e) { return 'finance'; } })(); // admin | finance（總召、總務）
 let tab = 'sheet';
-const sheet = { name: 'team', q: '', ev: '', st: '', sort: null, dir: 1 };
+const sheet = { q: '', ev: '', st: '', sort: null, dir: 1 };
 let detail = null; // 打開明細的報名 id
 // 連資料庫時：管理員都看得到繳費與對帳，不另外分總務身分
 const fin = () => (DEMO ? role === 'finance' : true); // 連資料庫時：管理員都看得到繳費與對帳
 const BY = () => (DEMO ? (fin() ? 'finance@example.com' : 'admin@example.com') : getUser().email);
 
-const TABS = [['sheet', '報名回覆', 'table'], ['quota', '名額', 'bars'], ['wait', '候補遞補', 'list'], ['pay', '繳費對帳', 'money'], ['req', '修改紀錄', 'swap'], ['qa', 'Q&A', 'help'], ['set', '設定', 'gear']];
+const TABS = [['sheet', '報名回覆'], ['quota', '名額'], ['wait', '候補遞補'], ['pay', '繳費對帳'], ['req', '修改紀錄', 1], ['set', '設定', 1]];
 
 function render() {
   const st = getState(), u = getUser();
@@ -25,72 +25,80 @@ function render() {
   $('#top').innerHTML = header(st.settings, '報名管理', DEMO ? `<label class="rolesel">示範身分<select data-role><option value="finance" ${fin() ? 'selected' : ''}>總召、總務</option><option value="admin" ${fin() ? '' : 'selected'}>管理員</option></select></label>` : `<span class="who">${icon('user')}<span>${esc(u.email)}</span></span><button class="btn ghost sm" data-gout>登出</button>`, '../admin/');
   const unpaid = Object.values(st.regs).filter(r => leadOf(st, r) === r && payState(st, r) === 'reported').length;
   const badge = k => (k === 'pay' && unpaid && fin() ? `<span class="badge">${unpaid}</span>` : '');
-  $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'pay' || fin()).map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${t}${badge(k)}</button>`).join('');
+  $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'pay' || fin()).map(([k, t, sub]) => `${k === 'req' ? '<span class="tsp"></span>' : ''}<button class="${tab === k ? 'on' : ''}${sub ? ' tsub' : ''}" data-tab="${k}">${t}${badge(k)}</button>`).join('');
   if (tab === 'pay' && !fin()) tab = 'sheet';
-  $('#main').innerHTML = (DEMO ? demoBar('<button class="btn ghost sm" data-reset>重設示範資料</button>') : '') + ({ sheet: viewSheet, quota: viewQuota, wait: viewWait, pay: viewPay, req: viewReq, qa: viewQa, set: viewSet }[tab])(st);
+  $('#main').innerHTML = (DEMO ? demoBar('<button class="btn ghost sm" data-reset>重設示範資料</button>') : '') + ({ sheet: viewSheet, quota: viewQuota, wait: viewWait, pay: viewPay, req: viewReq, set: st2 => viewSet(st2) + viewQa(st2) }[tab])(st);
   drawDetail();
 }
 
 // ---------------- 報名回覆（像試算表） ----------------
 const evSum = r => EVENTS.map(ev => { const n = r.entries.filter(e => e.ev === ev && e.status !== 'out').length; return n ? `${ev}${n}` : ''; }).filter(Boolean).join(' ');
 const stText = (st, e) => { const k = stOf(st, e); return k === 'wait' ? `${isCapped(st, e) ? '備取' : '候補'} ${waitRank(st, e)}` : STATUS_TEXT[k]; };
-function sheetDef(st) {
+function sheetDef(st, name) {
   const base = r => [['contact', '聯絡人', r.contact.name], ['email', 'email', r.contact.email], ['phone', '手機', r.contact.phone || ''], ['pay', '繳費狀態', PAY_TEXT[payState(st, r)]]];
-  if (sheet.name === 'team') {
-    return {
-      rows: Object.values(st.regs).flatMap(r => r.entries.filter(e => KIND[e.ev] === 'team').map(e => ({ r, e, cells: [['ts', '時間戳記', fmtTime(e.ts), e.ts], ['ev', '項目', e.ev], ['unit', '單位', r.unit], ['name', '隊名', e.name], ['coach', '教練', e.coach], ['leader', '領隊', e.leader], ['captain', '隊長', e.captain],
-        ['members', '隊員', (e.members || []).join('、')], ['n', '人數', (e.members || []).length, (e.members || []).length], ['st', '狀態', stText(st, e)], ...base(r)] }))),
-    };
+  if (name === 'team') {
+    return Object.values(st.regs).flatMap(r => r.entries.filter(e => KIND[e.ev] === 'team').map(e => ({ r, e, cells: [['ts', '時間戳記', fmtTime(e.ts), e.ts], ['ev', '項目', e.ev], ['unit', '單位', r.unit], ['name', '隊名', e.name], ['coach', '教練', e.coach], ['leader', '領隊', e.leader], ['captain', '隊長', e.captain],
+      ['members', '隊員', (e.members || []).join('、')], ['n', '人數', (e.members || []).length, (e.members || []).length], ['st', '狀態', stText(st, e)], ...base(r)] })));
   }
-  if (sheet.name === 'ind') {
-    return { rows: Object.values(st.regs).flatMap(r => r.entries.filter(e => KIND[e.ev] !== 'team').map(e => ({ r, e, cells: [['ts', '時間戳記', fmtTime(e.ts), e.ts], ['ev', '項目', e.ev], ['unit', '單位', r.unit], ['name', '選手', entryName(e)], ['st', '狀態', stText(st, e)], ...base(r)] }))) };
+  if (name === 'ind') {
+    return Object.values(st.regs).flatMap(r => r.entries.filter(e => KIND[e.ev] !== 'team').map(e => ({ r, e, cells: [['ts', '時間戳記', fmtTime(e.ts), e.ts], ['ev', '項目', e.ev], ['unit', '單位', r.unit], ['name', '選手', entryName(e)], ['st', '狀態', stText(st, e)], ...base(r)] })));
   }
-  return {
-    rows: Object.values(st.regs).map(r => { const f = feeOf(st, r); return { r, e: null, cells: [['ts', '時間戳記', fmtTime(r.createdAt), r.createdAt], ['grp', '組別', GROUPS[r.group].name], ['unit', '單位', r.unit], ['contact', '聯絡人', r.contact.name], ['email', 'email', r.contact.email], ['phone', '手機', r.contact.phone || ''],
-      ['eds', '共同管理', (r.editors || []).join('、')], ['sum', '報名項目', evSum(r)], ['park', '停車證', r.parking || 0, r.parking || 0], ...(fin() ? (leadOf(st, r) === r ? [['fee', '應繳', f.total, f.total], ['paid', '已回報', paidSum(st, r), paidSum(st, r)]] : [['fee', '應繳', '併上筆'], ['paid', '已回報', '']]) : []), ['pay', '繳費狀態', PAY_TEXT[payState(st, r)]], ['note', '備註', r.note || ''], ['upd', '最後修改', fmtTime(r.updatedAt), r.updatedAt]] }; }),
-  };
+  return Object.values(st.regs).map(r => { const f = feeOf(st, r); return { r, e: null, cells: [['ts', '時間戳記', fmtTime(r.createdAt), r.createdAt], ['grp', '組別', GROUPS[r.group].name], ['unit', '單位', r.unit], ['contact', '聯絡人', r.contact.name], ['email', 'email', r.contact.email], ['phone', '手機', r.contact.phone || ''],
+    ['eds', '共同管理', (r.editors || []).join('、')], ['sum', '報名項目', evSum(r)], ['park', '停車證', r.parking || 0, r.parking || 0], ...(fin() ? (leadOf(st, r) === r ? [['fee', '應繳', f.total, f.total], ['paid', '已回報', paidSum(st, r), paidSum(st, r)]] : [['fee', '應繳', '併上筆'], ['paid', '已回報', '']]) : []), ['pay', '繳費狀態', PAY_TEXT[payState(st, r)]], ['note', '備註', r.note || ''], ['upd', '最後修改', fmtTime(r.updatedAt), r.updatedAt]] }; });
 }
-function sheetRows(st) {
-  let rows = sheetDef(st).rows;
-  if (sheet.ev) rows = rows.filter(x => (x.e ? x.e.ev === sheet.ev : GROUPS[x.r.group].events.includes(sheet.ev)));
-  if (sheet.st) rows = rows.filter(x => (x.e ? stOf(st, x.e) === sheet.st : true));
+/** 表格預設只顯示五欄，其餘點一列展開 */
+const SHORT = { entry: ['name', 'ev', 'st', 'contact', 'pay'], unit: ['unit', 'grp', 'sum', 'contact', 'pay'] };
+const shortCols = x => SHORT[x.e ? 'entry' : 'unit'].map(k => { const c = x.cells.find(y => y[0] === k); return k === 'name' && c ? [k, '隊名／選手', c[2], c[3]] : c; });
+const isUnit = () => sheet.ev === 'unit';
+function sheetRows(st, name) {
+  const names = name ? [name] : isUnit() ? ['unit'] : sheet.ev ? [KIND[sheet.ev] === 'team' ? 'team' : 'ind'] : ['team', 'ind'];
+  let rows = names.flatMap(n => sheetDef(st, n));
+  if (sheet.ev && !isUnit()) rows = rows.filter(x => x.e.ev === sheet.ev);
+  if (sheet.st && !isUnit()) rows = rows.filter(x => stOf(st, x.e) === sheet.st);
   const ts = sheet.q.split(/\s+/).filter(Boolean);
   if (ts.length) rows = rows.filter(x => { const t = x.cells.map(c => c[2]).join(' '); return ts.every(k => t.includes(k)); });
-  const k = sheet.sort;
+  const k = sheet.sort, cell = (x, key) => x.cells.find(c => c[0] === key);
   rows = rows.slice().sort((a, b) => {
     if (!k) return (a.cells[0][3] || 0) - (b.cells[0][3] || 0);
-    const ca = a.cells.find(c => c[0] === k), cb = b.cells.find(c => c[0] === k);
+    const ca = cell(a, k), cb = cell(b, k);
     const va = ca ? (ca[3] ?? ca[2]) : '', vb = cb ? (cb[3] ?? cb[2]) : '';
     return (typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb), 'zh-Hant')) * sheet.dir;
   });
   return rows;
 }
+const rowKey = x => `${x.r.id}|${x.e ? x.e.id : ''}`;
+let openRow = '';
 function viewSheet(st) {
   const rows = sheetRows(st);
-  const cols = (rows[0] || sheetDef(st).rows[0] || { cells: [] }).cells;
-  const evs = sheet.name === 'team' ? EVENTS.filter(e => KIND[e] === 'team') : sheet.name === 'ind' ? EVENTS.filter(e => KIND[e] !== 'team') : EVENTS;
-  const pill = (k, v, t, cur) => `<button class="${cur === v ? 'on' : ''}" data-${k}="${v}">${t}</button>`;
-  return `<div class="panel"><div class="row"><div class="seg">${[['team', '團體賽'], ['ind', '個人賽'], ['unit', '報名單位']].map(([k, t]) => pill('sheet', k, t, sheet.name)).join('')}</div>
-      <label class="sbox">${icon('search')}<input id="sq" type="search" placeholder="搜尋學校、隊名、姓名、email" value="${esc(sheet.q)}"></label><span class="spacer"></span>
-      <span class="small muted">${rows.length} 筆</span><button class="btn ghost sm" data-xlsx>${icon('download')}匯出 Excel</button></div>
-    <div class="row" style="margin-top:8px"><div class="pills">${pill('fev', '', '全部項目', sheet.ev)}${evs.map(e => pill('fev', e, e, sheet.ev)).join('')}</div>
-      ${sheet.name !== 'unit' ? `<div class="pills">${pill('fst', '', '全部狀態', sheet.st)}${pill('fst', 'ok', '正取', sheet.st)}${pill('fst', 'unpaid', '待匯款', sheet.st)}${pill('fst', 'wait', '候補', sheet.st)}${pill('fst', 'out', '已退出', sheet.st)}</div>` : ''}</div>
-    <div class="gsheet"><table><thead><tr><th class="rn"></th>${cols.map(c => `<th data-sort="${c[0]}" class="${sheet.sort === c[0] ? 'on' : ''}">${esc(c[1])}${sheet.sort === c[0] ? (sheet.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map((x, i) => `<tr data-rid="${x.r.id}" class="${x.e && stOf(st, x.e) === 'out' ? 'dim' : x.e && stOf(st, x.e) === 'wait' ? 'waitrow' : x.e && stOf(st, x.e) === 'unpaid' ? 'unpaidrow' : ''}"><td class="rn">${i + 1}</td>${x.cells.map(c => `<td class="c-${c[0]}">${esc(c[2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  const head = rows[0] ? shortCols(rows[0]) : SHORT[isUnit() ? 'unit' : 'entry'].map(k => [k, { name: '隊名／選手', ev: '項目', st: '狀態', contact: '聯絡人', pay: '繳費狀態', unit: '單位', grp: '組別', sum: '報名項目' }[k]]);
+  const opt = (v, t, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${t}</option>`;
+  const cls = x => (x.e && stOf(st, x.e) === 'out' ? 'dim' : x.e && stOf(st, x.e) === 'wait' ? 'waitrow' : x.e && stOf(st, x.e) === 'unpaid' ? 'unpaidrow' : '');
+  const more = x => { const shown = SHORT[x.e ? 'entry' : 'unit']; return `<tr class="xrow"><td colspan="${head.length + 1}"><div class="xgrid">${x.cells.filter(c => !shown.includes(c[0]) && c[2] !== '' && c[2] != null).map(c => `<div><span>${esc(c[1])}</span>${esc(c[2])}</div>`).join('')}</div><button class="btn ghost sm" data-unit="${x.r.id}">單位明細</button></td></tr>`; };
+  return `<div class="panel"><div class="row frow">
+      <select data-fev aria-label="項目">${opt('', '全部項目', sheet.ev)}${EVENTS.map(e => opt(e, e, sheet.ev)).join('')}${opt('unit', '報名單位', sheet.ev)}</select>
+      ${isUnit() ? '' : `<select data-fst aria-label="狀態">${opt('', '全部狀態', sheet.st)}${opt('ok', '正取', sheet.st)}${opt('unpaid', '待匯款', sheet.st)}${opt('wait', '候補', sheet.st)}${opt('out', '已退出', sheet.st)}</select>`}
+      <label class="sbox">${icon('search')}<input id="sq" type="search" placeholder="搜尋" value="${esc(sheet.q)}"></label><span class="spacer"></span>
+      <span class="small muted">${rows.length} 筆</span><button class="btn ghost sm" data-xlsx aria-label="匯出 Excel" title="匯出 Excel">${icon('download')}Excel</button></div>
+    <div class="gsheet short"><table><thead><tr><th class="rn"></th>${head.map(c => `<th data-sort="${c[0]}" class="${sheet.sort === c[0] ? 'on' : ''}">${esc(c[1])}${sheet.sort === c[0] ? (sheet.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((x, i) => { const k = rowKey(x), o = openRow === k; return `<tr data-row="${esc(k)}" class="${cls(x)}${o ? ' open' : ''}"><td class="rn">${i + 1}</td>${shortCols(x).map(c => `<td class="c-${c[0]}">${esc(c ? c[2] : '')}</td>`).join('')}</tr>${o ? more(x) : ''}`; }).join('')}</tbody></table></div>
 </div>`;
 }
 async function exportXlsx(st) {
   if (!window.ExcelJS) { toast('Excel 元件載入中，請稍候再按一次'); return; }
-  const rows = sheetRows(st);
-  const cols = (rows[0] || { cells: [] }).cells;
-  const wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet({ team: '團體賽', ind: '個人賽', unit: '報名單位' }[sheet.name]);
-  ws.addRow(cols.map(c => c[1])).font = { bold: true };
-  rows.forEach(x => ws.addRow(x.cells.map(c => (c[0] === 'ts' || c[0] === 'upd' ? new Date(c[3]) : c[2]))));
-  ws.columns.forEach((c, i) => { c.width = Math.min(40, Math.max(8, ...rows.slice(0, 200).map(x => String(x.cells[i] ? x.cells[i][2] : '').length * 1.8), cols[i] ? cols[i][1].length * 2 : 8)); });
-  ws.getColumn(1).numFmt = 'yyyy/m/d hh:mm';
-  ws.views = [{ state: 'frozen', ySplit: 1 }];
+  const wb = new window.ExcelJS.Workbook();
+  const names = isUnit() ? ['unit'] : sheet.ev ? [KIND[sheet.ev] === 'team' ? 'team' : 'ind'] : ['team', 'ind'];
+  const TITLE = { team: '團體賽', ind: '個人賽', unit: '報名單位' };
+  names.forEach(n => {
+    const rows = sheetRows(st, n), cols = (rows[0] || sheetDef(st, n)[0] || { cells: [] }).cells;
+    const ws = wb.addWorksheet(TITLE[n]);
+    ws.addRow(cols.map(c => c[1])).font = { bold: true };
+    rows.forEach(x => ws.addRow(x.cells.map(c => (c[0] === 'ts' || c[0] === 'upd' ? new Date(c[3]) : c[2]))));
+    ws.columns.forEach((c, i) => { c.width = Math.min(40, Math.max(8, ...rows.slice(0, 200).map(x => String(x.cells[i] ? x.cells[i][2] : '').length * 1.8), cols[i] ? cols[i][1].length * 2 : 8)); });
+    ws.getColumn(1).numFmt = 'yyyy/m/d hh:mm';
+    ws.views = [{ state: 'frozen', ySplit: 1 }];
+  });
   const buf = await wb.xlsx.writeBuffer();
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf])); a.download = `報名回覆_${{ team: '團體賽', ind: '個人賽', unit: '報名單位' }[sheet.name]}.xlsx`; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf])); a.download = `報名回覆_${sheet.ev && !isUnit() ? sheet.ev : names.map(n => TITLE[n]).join('')}.xlsx`; a.click();
 }
 
 // ---------------- 名額 ----------------
@@ -190,13 +198,13 @@ function viewQa(st) {
   const s = st.settings, cur = JSON.stringify(s.qa || []);
   // 資料庫的 Q&A 變了（剛讀到、或別的裝置改過），而這邊沒有正在打的字：用資料庫的版本
   if (!qaDraft || (!qaTyping && cur !== qaBase)) { qaDraft = JSON.parse(cur); qaBase = cur; }
-  return `<div class="panel"><h2>報名 Q&amp;A</h2><p class="small muted" style="margin:0 0 10px">顯示在報名頁的 Q&amp;A 分頁，報名者點問題才看到回答。</p>
+  return `<div class="panel" id="qawrap"><h2>常見問題</h2><p class="small muted" style="margin:0 0 10px">顯示在官網常見問題頁</p>
     ${qaDraft.map((x, i) => `<div class="ebox" data-qi="${i}"><div class="row"><b>Q${i + 1}</b><span class="spacer"></span><button class="btn ghost sm" data-qup="${i}" ${i ? '' : 'disabled'} aria-label="上移">${icon('chevup')}</button><button class="btn ghost sm" data-qdown="${i}" ${i < qaDraft.length - 1 ? '' : 'disabled'} aria-label="下移">${icon('chevdown')}</button><button class="btn ghost sm danger" data-qdel="${i}">${icon('trash')}刪除</button></div>
       <label>問題<input data-qf="q" value="${esc(x.q)}"></label><label style="margin-top:6px">回答<textarea data-qf="a" rows="3">${esc(x.a)}</textarea></label></div>`).join('')}
     <button class="btn ghost sm" data-qadd>${icon('plus')}新增問題</button>
-    <h3>其他問題的聯絡方式</h3>
+    <h3>聯絡方式</h3>
     <div class="grid4"><label>聯絡信箱<select data-qmail>${MAILS.map(([m, t]) => `<option value="${m}" ${s.contactMail === m ? 'selected' : ''}>${t}（${m}）</option>`).join('')}</select></label><label>臉書粉專網址<input data-qfb value="${esc(s.fbUrl)}"></label></div>
-    <p class="small muted">報名頁會顯示：其他問題請來信 ${esc(s.contactMail)}，或私訊臉書粉專。</p>
+    
     <p class="small muted" id="qastat" style="margin:10px 0 0;text-align:right">修改後自動儲存</p></div>`;
 }
 /** Q&A 自動儲存：打字停 0.6 秒後存；新增、刪除、排序馬上存 */
@@ -214,6 +222,7 @@ function saveQa(now, noRead) {
   };
   if (now) go(); else qaTimer = setTimeout(go, 600);
 }
+function drawQa() { const w = $('#qawrap'); if (w) w.outerHTML = viewQa(getState()); }
 function readQa() { if (!qaDraft) return; $$('[data-qi]').forEach(box => { const x = qaDraft[Number(box.dataset.qi)]; x.q = $('[data-qf="q"]', box).value.trim(); x.a = $('[data-qf="a"]', box).value.trim(); }); }
 
 // ---------------- 設定 ----------------
@@ -298,8 +307,8 @@ function drawDetail() {
 
 // ---------------- 事件 ----------------
 document.addEventListener('click', ev => {
-  const row = ev.target.closest('tr[data-rid]');
-  if (row && !ev.target.closest('button,input')) { detail = row.dataset.rid; drawDetail(); return; }
+  const row = ev.target.closest('tr[data-row]');
+  if (row && !ev.target.closest('button,input')) { openRow = openRow === row.dataset.row ? '' : row.dataset.row; render(); return; }
   if (ev.target.classList.contains('modal-bg')) { if (showHist) { showHist = false; render(); return; } detail = null; drawDetail(); return; }
   const th = ev.target.closest('th[data-sort]');
   if (th) { const k = th.dataset.sort; if (sheet.sort === k) sheet.dir = -sheet.dir; else { sheet.sort = k; sheet.dir = 1; } render(); return; }
@@ -311,9 +320,7 @@ document.addEventListener('click', ev => {
   else if ('wipe' in d) { const n = Object.keys(st.regs).length; if (prompt(`清除全部 ${n} 筆報名資料（設定保留），無法復原。確定請輸入「清除」`) !== '清除') return; wipeRegs().then(() => toast('已清除')).catch(err => toast(`清除失敗：${err.message}`)); }
   else if ('reset' in d && DEMO) { if (confirm('重設示範資料？')) { resetDemo(); toast('已重設示範資料'); } }
   else if ('close' in d) { detail = null; drawDetail(); }
-  else if (d.sheet) { sheet.name = d.sheet; sheet.ev = ''; sheet.st = ''; sheet.sort = null; render(); }
-  else if (d.fev !== undefined) { sheet.ev = d.fev; render(); }
-  else if (d.fst !== undefined) { sheet.st = d.fst; render(); }
+  else if (d.unit) { detail = d.unit; drawDetail(); }
   else if ('xlsx' in d) exportXlsx(st);
   else if ('payx' in d) exportPay(st);
   else if (d.pf !== undefined) { payFilter = d.pf; render(); }
@@ -339,11 +346,11 @@ document.addEventListener('click', ev => {
   else if ('autotl' in d) { const tl = timelineFrom($('[data-s="d0"]').value); if (!tl) { toast('請先填比賽第一天'); return; } Object.entries(tl).forEach(([k, x]) => { const el = $(`[data-tl="${k}"]`); if (el) el.value = x; }); toast('已依比賽日期推算，確認後按「儲存設定」'); }
   else if ('archive' in d) { if (!confirm('把目前的名額、費用、期程存成今年的往年紀錄？')) return; update(n => { const s = n.settings; const rec = { edition: s.edition, year: Number((s.dates[0] || '').slice(0, 4)) || 0, dates: s.dates.slice(), events: JSON.parse(JSON.stringify(s.events)), parkingPrice: s.parkingPrice, timeline: { ...s.timeline }, notes: [] }; s.history = (s.history || []).filter(h => h.edition !== s.edition).concat(rec); }); toast('已存到往年紀錄'); }
   else if (d.usehist) { const h = (st.settings.history || []).find(x => x.edition === d.usehist); if (h && confirm(`套用${h.edition}的名額、費用與各項目限制，期程依今年比賽第一天推算？`)) { update(n => { EVENTS.forEach(ev => { if (h.events[ev]) n.settings.events[ev] = { ...h.events[ev] }; }); if (h.parkingPrice) n.settings.parkingPrice = h.parkingPrice; const tl = timelineFrom(n.settings.dates[0]); if (tl) n.settings.timeline = tl; }); showHist = false; render(); toast('已套用，期程依今年比賽第一天推算'); } }
-  else if ('qadd' in d) { readQa(); qaDraft.push({ id: Math.random().toString(36).slice(2, 8), q: '', a: '' }); render(); }
-  else if (d.qdel) { readQa(); qaDraft.splice(Number(d.qdel), 1); saveQa(true, true); render(); }
-  else if (d.qup || d.qdown) { readQa(); const i = Number(d.qup || d.qdown), j = d.qup ? i - 1 : i + 1; [qaDraft[i], qaDraft[j]] = [qaDraft[j], qaDraft[i]]; saveQa(true, true); render(); }
+  else if ('qadd' in d) { readQa(); qaDraft.push({ id: Math.random().toString(36).slice(2, 8), q: '', a: '' }); qaTyping = true; drawQa(); }
+  else if (d.qdel) { readQa(); qaDraft.splice(Number(d.qdel), 1); saveQa(true, true); drawQa(); }
+  else if (d.qup || d.qdown) { readQa(); const i = Number(d.qup || d.qdown), j = d.qup ? i - 1 : i + 1; [qaDraft[i], qaDraft[j]] = [qaDraft[j], qaDraft[i]]; saveQa(true, true); drawQa(); }
 });
-document.addEventListener('change', ev => { if (ev.target.matches('[data-role]')) { role = ev.target.value; try { localStorage.setItem(ROLE_KEY, role); } catch (e) { /* 無痕 */ } render(); } });
+document.addEventListener('change', ev => { if (ev.target.matches('[data-fev]')) { const was = isUnit(); sheet.ev = ev.target.value; if (was !== isUnit()) { sheet.sort = null; sheet.st = ''; } openRow = ''; render(); return; } if (ev.target.matches('[data-fst]')) { sheet.st = ev.target.value; openRow = ''; render(); return; } if (ev.target.matches('[data-role]')) { role = ev.target.value; try { localStorage.setItem(ROLE_KEY, role); } catch (e) { /* 無痕 */ } render(); } });
 let composing = false;
 document.addEventListener('compositionstart', () => { composing = true; });
 document.addEventListener('compositionend', ev => { composing = false; if (ev.target.id === 'sq') search(ev.target); });
@@ -351,8 +358,8 @@ document.addEventListener('input', ev => { if (ev.target.id === 'sq' && !composi
 function search(el) { sheet.q = el.value; const pos = el.selectionStart; render(); const n = $('#sq'); n.focus(); n.setSelectionRange(pos, pos); }
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && detail) { detail = null; drawDetail(); } });
 // 有人在打字（設定、備註）時，其他分頁的更新先不重畫
-document.addEventListener('input', ev => { if (tab === 'qa' && ev.target.closest('[data-qi], [data-qfb]')) saveQa(); });
-document.addEventListener('change', ev => { if (tab === 'qa' && ev.target.matches('[data-qmail]')) saveQa(true); });
+document.addEventListener('input', ev => { if (tab === 'set' && ev.target.closest('[data-qi], [data-qfb]')) saveQa(); });
+document.addEventListener('change', ev => { if (tab === 'set' && ev.target.matches('[data-qmail]')) saveQa(true); });
 onUser(() => render());
 subscribe(() => { const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.id !== 'sq') return; render(); });
 render();
