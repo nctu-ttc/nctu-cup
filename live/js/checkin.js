@@ -45,9 +45,7 @@ function render() {
   $('#main').innerHTML = `<div class="panel"><div class="row"><label class="sbox" style="flex:1;min-width:200px">${icon('search')}<input id="q" class="search" type="search" placeholder="學校或隊名" value="${esc(q)}"></label>
       <div class="pills"><button class="${onlyTodo ? '' : 'on'}" data-todo="0">全部</button><button class="${onlyTodo ? 'on' : ''}" data-todo="1">未簽到</button></div>
       <span class="small muted">已簽到 ${done} / ${all.length}</span>
-      <button class="btn ghost sm" data-dlsign>${icon('download')}下載簽到表 Word</button>
-      <button class="btn ghost sm" data-luprint>${icon('print')}列印線上點單說明（全部隊伍）</button></div>
-      <ul class="small muted" style="margin:8px 0 0;padding-left:20px"><li>資料以大會台匯入的各項目完成籤表為基準。大會台重新匯入後，簽到名單與簽到表會自動更新。</li><li>可以按 Ctrl+F（Mac 為 ⌘+F）搜尋學校。</li></ul></div>
+      <details class="ckmore"><summary class="btn ghost sm" aria-label="更多" title="更多">${icon('more')}</summary><div class="ckmenu"><button data-dlsign>${icon('download')}簽到表 Word</button><button data-luprint>${icon('print')}全部隊伍點單說明</button></div></details></div></div>
     ${body || '<div class="panel"><p class="small muted" style="text-align:center">沒有符合的名單。</p></div>'}`;
 }
 
@@ -151,6 +149,7 @@ subscribe(bg);
 onAuth(bg);
 
 document.addEventListener('click', ev => {
+  const dm = document.querySelector('details.ckmore[open]'); if (dm && (!ev.target.closest('details.ckmore') || ev.target.closest('.ckmenu button'))) dm.open = false;
   if (ev.target.classList && ev.target.classList.contains('modal-bg')) { dlg = null; drawDlg(); return; }
   const b = ev.target.closest('[data-luprint],[data-luprint1],[data-ck],[data-todo],[data-dlsign],[data-signin],[data-signout],[data-luopen],[data-noteopen],[data-dclose],[data-dnote],[data-dteam],[data-downer],[data-deditor]');
   if (!b) return;

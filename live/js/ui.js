@@ -46,6 +46,7 @@ const ICONS = {
   chevup: '<path d="M4 10l4-4 4 4" fill="none"/>',
   map: '<path d="M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5zM6 2.5V12M10 4v9.5" fill="none"/>',
   user: '<circle cx="8" cy="5.5" r="2.5" fill="none"/><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4" fill="none"/>',
+  more: '<circle cx="3.5" cy="8" r="1.1"/><circle cx="8" cy="8" r="1.1"/><circle cx="12.5" cy="8" r="1.1"/>',
   menu: '<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" fill="none"/>',
   home: '<path d="M2.5 7.5L8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5" fill="none"/>',
   chevleft: '<path d="M10 4L6 8l4 4" fill="none"/>',

@@ -886,3 +886,11 @@ mark.tbhl { background: var(--yellow); color: var(--ink); font-weight: 700; padd
 /* 報名系統：標誌與標題連回官網 */
 .top a.thome { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; font-size: inherit; min-width: 0; }
 .top a.thome:hover { background: none; opacity: .9; }
+/* ---- 簽到處：更多選單 ---- */
+.ckmore { position: relative; }
+.ckmore summary { list-style: none; cursor: pointer; }
+.ckmore summary::-webkit-details-marker { display: none; }
+.ckmenu { position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(20, 35, 59, .15); padding: 6px; min-width: 190px; z-index: 40; display: grid; }
+.ckmenu button { background: none; border: 0; font: inherit; font-size: 14px; text-align: left; padding: 9px 12px; border-radius: 6px; color: var(--ink); cursor: pointer; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.ckmenu button:hover { background: var(--blue-soft); }
+.ckmenu .icon { width: 16px; height: 16px; }
