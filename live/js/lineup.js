@@ -3,9 +3,11 @@
 // 聯絡人可以再加最多 3 個信箱一起填。對手看不到；大會台派桌時才帶入正式排點。
 import { derive as derive0, EVENT_FULL, POINTS, fmtTime, sideText } from './model.js';
 import { getState, subscribe, onAuth, auth, teamKey, mailKey } from './store.js';
-import { esc, $, $$, icon, toast, header, lineName, whenFree } from './ui.js';
+import { esc, $, $$, icon, toast, lineName, whenFree } from './ui.js';
 import { me, onMe, signIn, signOut, watch, write, myKey } from './teamcloud.js';
 import { mountContact } from './contact.js';
+import { mountChrome } from '../../site/chrome.js';
+mountChrome({ page: 'lineup', banner: { title: '線上點單' } });
 mountContact();
 
 const MAX_EDITORS = 3;
@@ -46,7 +48,7 @@ function render() {
 }
 function render0() {
   const s = getState();
-  $('#top').innerHTML = header(s, '線上點單', [['賽程', './']], { noEd: true, home: '../', account: me.email ? `<a href="#" data-out title="${esc(me.email)}">登出</a>` : '' });
+  // 頁首用官網共用的選單（登出在頭像選單）
   const main = $('#main');
   if (!me.ready) { main.innerHTML = '<div class="panel"><p class="muted">連線中。</p></div>'; return; }
   if (!me.email) {

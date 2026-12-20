@@ -132,12 +132,20 @@ export function heroButtons(ctx) {
   return { reg: regB, sched: schedB };
 }
 
-/** 首頁與報名頁的時間軸：公開報名時段後才出現，比賽開始後不顯示。回傳 HTML 或 '' */
+/** 首頁的時間軸：公開報名時段後才出現，比賽開始後不顯示。回傳 HTML 或 '' */
 export function timelineHtml(ctx) {
-  const { reg, show, meta: m = {}, now = Date.now(), t = todayStr() } = ctx;
+  const { reg, show, now = Date.now() } = ctx;
   const r = reg || {}, sh = show || {}, tl = r.timeline || {}, sg = stageOf(ctx), n = sg ? sg.n : 0;
   if (!sh.r || !tl.open || !tl.close || n < 2 || n > 5) return '';
-  const dates = (sg.dates && sg.dates.length ? sg.dates : (r.dates || [])).filter(Boolean);
+  return tlCore(tl, (sg.dates && sg.dates.length ? sg.dates : (r.dates || [])).filter(Boolean), now);
+}
+/** 報名頁的時間軸：有報名期程就顯示，比賽日過了不顯示 */
+export function regTimelineHtml(settings, now = Date.now()) {
+  const s = settings || {}, tl = s.timeline || {}, dates = (s.dates || []).filter(Boolean);
+  if (!tl.open || !tl.close || (dates.length && todayStr() >= dates[0])) return '';
+  return tlCore(tl, dates, now);
+}
+function tlCore(tl, dates, now) {
   const at = s => (s ? new Date(/T/.test(s) ? s : `${s}T00:00`).getTime() : NaN);
   const pts = [['開始報名', tl.open], ['報名截止', tl.close], ['賽程公布', tl.publish], ['比賽', dates[0]]].filter(([, v]) => v && !Number.isNaN(at(v)));
   if (pts.length < 2) return '';

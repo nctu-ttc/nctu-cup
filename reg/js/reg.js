@@ -1,17 +1,21 @@
-// 參賽者系統原型：報名者頁面，分頁【賽務資訊】【報名】【紀錄】【Q&A】；手機分頁在下方，電腦用選單
+// 報名頁：分頁【我要報名】【報名紀錄】【賽務資訊】（網址 #reg、#rec、#info，官網頁首「報名」選單直接連到各分頁）。
+// 頁首用官網共用的選單（chrome.js），登入狀態和頁首的頭像共用。常見問題在官網「其他 > 常見問題」。
 import { GROUPS, EVENTS, KIND, UNIT_WORD, PAY_TEXT, TL_LABEL, phase, quotaOf, waitRank, stOf, isCapped, feeOf, payState, paidSum, leadOf, batchRegs, mine, entryName, nameWidth, fmtMoney, fmtTime, fmtDT, fmtRange, norm, uid, splitNames, splitPairs } from './model.js';
 import { getState, update, subscribe, resetDemo, DEMO, onUser, signIn, signOut } from './store.js';
 import { applyChange } from './changes.js';
-import { esc, $, $$, icon, toast, header, demoBar } from './ui.js';
-import { mountContact } from '../../live/js/contact.js';
-mountContact();
+import { esc, $, $$, icon, toast, demoBar } from './ui.js';
+import { mountChrome, setBanner as chromeBanner } from '../../site/chrome.js';
+import { regTimelineHtml } from '../../site/site-data.js';
+mountChrome({ page: 'reg' });
 
 const ME_KEY = 'jdb-reg-me';
 // 示範模式輸入信箱代替登入；連資料庫時是 Google 登入的帳號
 let me = DEMO ? (() => { try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } })() : '';
 let authReady = DEMO;
 let pendingSubmit = false; // 沒登入就按送出：登入完成後自動送出
-let tab = '';       // info 賽務資訊 / reg 報名 / rec 紀錄 / qa Q&A
+// 分頁跟著網址的 #reg、#rec、#info
+const hashTab = () => (['reg', 'rec', 'info'].includes(location.hash.slice(1)) ? location.hash.slice(1) : '');
+let tab = hashTab(); // reg 我要報名 / rec 報名紀錄 / info 賽務資訊
 let view = '';      // 報名分頁：wiz 新增報名；紀錄分頁：edit 修改名單
 let focus = '';     // 報名分頁：剛送出、要回報匯款的那一筆
 let wiz = null;     // 新增報名的步驟與內容
@@ -24,32 +28,32 @@ const payOpen = new Set(); // 已回報後再回報一筆
 const payDraft = {}; // 匯款回報填到一半：別人的報名有變動、畫面重畫時保留
 let qaQ = '';
 const qaShow = new Set();
-const TABS = [['info', '賽務資訊', 'info'], ['reg', '報名', 'edit'], ['rec', '紀錄', 'list'], ['qa', 'Q&A', 'help']];
+const TABS = [['reg', '我要報名', 'edit'], ['rec', '報名紀錄', 'list'], ['info', '賽務資訊', 'info']];
 
 const REQ = '<span class="req">*</span>';
 const NOTE_LABEL = '<span>備註<span class="hint">（若需收據請備註抬頭與統編，收據僅提供隊章）</span></span>';
 
 function render() {
   const st = getState(), s = st.settings;
-  if (!authReady || (!DEMO && !st.loaded)) { $('#top').innerHTML = header(s, '報名系統'); $('#main').innerHTML = '<div class="panel"><p class="muted">讀取中。</p></div>'; return; }
+  if (!authReady || (!DEMO && !st.loaded)) { $('#main').innerHTML = '<div class="panel"><p class="muted">讀取中。</p></div>'; return; }
+  chromeBanner({ title: `${s.edition || ''}報名` });
   if (!tab) tab = me ? (mine(st, me).length ? 'rec' : 'reg') : 'reg';
   // 報名期間一進來就是報名表，不用先登入（送出時才登入）
   if (tab === 'reg' && view !== 'wiz' && !focus && phase(st) === 'open' && !leadsOf(st).length && (me || !DEMO)) startWiz();
   const nav = TABS.map(([k, t, ic]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(ic)}${t}</button>`).join('');
-  $('#top').innerHTML = header(s, '報名系統', `${me ? `<span class="who">${icon('user')}<span>${esc(me)}</span></span><button class="btn ghost sm" data-out>登出</button>` : DEMO ? '' : '<button class="btn ghost sm" data-glogin>登入</button>'}<span class="hwrap"><button class="btn ghost sm hamb" data-menu aria-label="選單" title="選單">${icon('menu')}</button>${menuOpen ? `<div class="hmenu">${nav}</div>` : ''}</span>`);
   let body;
   if (tab === 'info') body = `<div class="panel">${infoHtml(st)}</div>`;
-  else if (tab === 'qa') body = qaView(st);
-  else if (!me && (DEMO || tab === 'rec')) body = loginView();
+  else if (!me && (DEMO || tab === 'rec')) body = loginView(tab);
   else if (tab === 'reg') body = view === 'wiz' ? wizView(st) : regHome(st);
   else body = view === 'edit' ? editView(st) : recView(st);
   const rep = me && mine(st, me).some(r => leadOf(st, r) === r && ['reported', 'mismatch'].includes(payState(st, r)));
-  $('#main').innerHTML = (DEMO ? demoBar(me ? `${rep ? '<button class="btn ghost sm" data-simrecv>模擬總務確認收到</button>' : ''}<button class="btn ghost sm" data-reset>重設示範資料</button>` : '') : '') + body + `<nav id="tabs" class="tabs ptabs">${nav}</nav>`;
+  const demo = DEMO ? demoBar(`${me ? `<span class="small">${esc(me)}</span><button class="btn ghost sm" data-out>登出</button>` : ''}${me && rep ? '<button class="btn ghost sm" data-simrecv>模擬總務確認收到</button>' : ''}<button class="btn ghost sm" data-reset>重設示範資料</button>`) : '';
+  $('#main').innerHTML = `<nav id="tabs" class="tabs rtabs">${nav}</nav>${demo}${tab === 'reg' && !view ? regTimelineHtml(s) : ''}${body}`;
 }
 
 // ---------------- 登入 ----------------
-function loginView() {
-  if (!DEMO) return `<div class="panel narrow center"><h2>交大盃報名系統</h2><button class="btn" data-glogin>以 Google 帳號登入</button></div>`;
+function loginView(t) {
+  if (!DEMO) return `<div class="panel narrow center"><h2>${t === 'rec' ? '報名紀錄' : '我要報名'}</h2><p class="small muted">${t === 'rec' ? '用報名時的 Google 帳號登入，就能看到報名內容、繳費狀態與修改紀錄。' : '用 Google 帳號登入後填寫報名表，之後也用同一個帳號查看與修改。'}</p><button class="btn" data-glogin>以 Google 帳號登入</button></div>`;
   return `<div class="panel narrow center"><h2>交大盃報名系統</h2>
     <p class="small">示範模式沒有真的 Google 登入，請輸入任一信箱代替；輸入 <b>contact1@example.com</b> 可以看到已經報名的單位。</p>
     <div class="row" style="justify-content:center"><input id="me" type="email" placeholder="你的 Google 帳號信箱" style="width:min(320px,100%)"><button class="btn" data-login>登入</button></div></div>`;
@@ -373,7 +377,9 @@ function editSave() {
 
 // ---------------- 事件 ----------------
 const cur = () => (view === 'wiz' ? wiz.cur : edit);
-const go = t => { tab = t; menuOpen = false; render(); scrollTo(0, 0); };
+const go = t => { tab = t; menuOpen = false; history.replaceState(null, '', `#${t}`); render(); scrollTo(0, 0); };
+// 從官網頁首選單換分頁（同一頁只改 #）
+addEventListener('hashchange', () => { const t = hashTab(); if (t && t !== tab) { tab = t; view = view === 'wiz' && t === 'reg' ? view : ''; render(); scrollTo(0, 0); } });
 document.addEventListener('click', ev => {
   if (menuOpen && !ev.target.closest('.hwrap')) { menuOpen = false; render(); }
   const b = ev.target.closest('button'); if (!b) return;
@@ -440,7 +446,7 @@ document.addEventListener('keydown', ev => {
 });
 // 填表時不要被其他分頁的資料更新重畫打斷
 // 有人在打字時先不重畫（其他人報名也會觸發更新）
-subscribe(() => { if (view || tab === 'qa') return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; render(); });
+subscribe(() => { if (view) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; render(); });
 if (me) afterLogin();
 render();
 // 連資料庫：登入狀態改變時重新整理畫面

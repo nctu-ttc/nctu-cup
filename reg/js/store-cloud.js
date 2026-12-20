@@ -10,8 +10,9 @@ import { defaultSettings, norm } from './model.js';
 
 const ED = `reg/${REG_ROOT}`;
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
-const [{ initializeApp }, db, au] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-database.js`), import(`${SDK}firebase-auth.js`)]);
-const app = initializeApp(FIREBASE, 'reg');
+const [{ initializeApp, getApps }, db, au] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-database.js`), import(`${SDK}firebase-auth.js`)]);
+// 頁首的頭像（site/chrome.js）也用同一個 reg app，誰先載入誰建立
+const app = getApps().find(a => a.name === 'reg') || initializeApp(FIREBASE, 'reg');
 const database = db.getDatabase(app);
 const auth = au.getAuth(app);
 const R = p => db.ref(database, `${ED}${p ? `/${p}` : ''}`);

@@ -39,8 +39,9 @@ function localApi() {
 
 // 雲端：只用 Firebase 登入；讀寫資料改用 REST（定時抓），不佔資料庫的即時連線名額（免費方案同時最多 100 個）
 async function cloudApi() {
-  const [{ initializeApp }, au] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-auth.js`)]);
-  const app = initializeApp(FIREBASE, 'team');
+  const [{ initializeApp, getApps }, au] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-auth.js`)]);
+  // 和報名系統、官網頁首共用同一個 Google 登入（reg app）
+  const app = getApps().find(x => x.name === 'reg') || initializeApp(FIREBASE, 'reg');
   const a = au.getAuth(app);
   au.onAuthStateChanged(a, user => { me.ready = true; me.email = user ? String(user.email || '').toLowerCase() : ''; me.error = ''; emitMe(); pollAll(); });
   const url = async path => `${FIREBASE.databaseURL}/${ROOT}${path ? '/' + path.split('/').map(encodeURIComponent).join('/') : ''}.json?auth=${await a.currentUser.getIdToken()}`;
