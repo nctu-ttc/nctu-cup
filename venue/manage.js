@@ -2,6 +2,7 @@
 // 也可以改場佈地圖上的「場佈時間軸」各階段的內容，以及留給下一屆的備註。資料存在資料庫 venue（時間軸大家看得到，其他只有管理員看得到）。
 // 只在讀寫時連線，開著這頁不佔資料庫同時連線名額。
 import { FIREBASE, ADMINS } from '../live/js/config.js';
+import { sysNav } from '../live/js/sysnav.js';
 import { esc, icon, toast } from '../live/js/ui.js';
 import { FLOW, ITEMS, flowHtml } from './flow.js';
 
@@ -11,7 +12,7 @@ const key = email => String(email || '').toLowerCase().replace(/\./g, ',');
 const base = new URL('../', import.meta.url).href;
 /** 第十三屆的圍布片數 */
 const LAYOUT = { long: 37, short: 14, aisle: 1 };
-const st = { ready: false, user: null, admin: false, data: null, loaded: false, error: '', flowOpen: false, preview: false };
+const st = { ready: false, user: null, admin: false, data: null, loaded: false, error: '', flowOpen: false, layOpen: false, memoOpen: false, preview: false };
 
 const [{ initializeApp }, db, au] = await Promise.all([import(`${SDK}firebase-app.js`), import(`${SDK}firebase-database.js`), import(`${SDK}firebase-auth.js`)]);
 const app = initializeApp(FIREBASE);
@@ -66,7 +67,7 @@ function itemCard(x) {
 
 function render() {
   $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">場務管理</div></div><span class="spacer"></span>
-    <div class="top-actions"><div class="top-group"><a href="./">${icon('map')}場佈地圖</a><a href="${base}admin/">${icon('home')}首頁</a></div>${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
+    <div class="top-actions">${st.admin ? sysNav('manage', base) : ''}${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
   if (!st.ready) return;
   if (!st.admin) {
     $('#main').innerHTML = `<div class="login"><img src="${base}live/img/logo.png" alt="" data-brand><h2>場務管理</h2>
@@ -84,14 +85,12 @@ function render() {
     <div class="panel"><div class="row phead" data-mflow role="button" tabindex="0" aria-expanded="${st.flowOpen}"><h2 style="margin:0">場佈時間軸</h2><span class="spacer"></span>${icon(st.flowOpen ? 'chevup' : 'chevdown')}</div>
       ${st.flowOpen ? `<p class="small muted" style="margin:8px 0">## 階段　### 小標　- 一點　空兩格 - 細項</p>
       <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn ghost sm ${st.preview ? '' : 'on'}" data-mprev="0">編輯</button><button class="btn ghost sm ${st.preview ? 'on' : ''}" data-mprev="1">預覽</button><span class="spacer"></span>
-        ${d.flow ? '<button class="btn ghost sm" data-mflowreset>還原第十三屆內容</button>' : ''}<button class="btn sm" data-mflowsave>儲存</button></div>
+        ${d.flow ? '<button class="btn ghost sm" data-mflowreset>還原第十三屆內容</button>' : ''}</div>
       ${st.preview ? `<div class="vnote">${flowHtml(($('#mflow') || {}).value || flow)}</div>` : ''}<textarea id="mflow" rows="22" style="width:100%;font-size:14px;${st.preview ? 'display:none' : ''}" maxlength="8000">${esc(flow)}</textarea>` : ''}</div>
-    <div class="panel"><h2 style="margin-top:0">圍布與間距</h2>
-      <div class="mlay">${[['long', '一長條 8 桌'], ['short', '一橫排 3 桌'], ['aisle', '中間走道']].map(([k, t]) => `<label>${t}<span><input type="number" min="0" step="${k === 'aisle' ? 0.5 : 1}" id="ml_${k}" value="${(d.layout || {})[k] ?? LAYOUT[k]}">片</span></label>`).join('')}
-        <button class="btn sm" data-mlay>儲存</button></div></div>
-    <div class="panel"><h2 style="margin-top:0">給下一屆的備註</h2>
-      <textarea id="mmemo" rows="6" style="width:100%" maxlength="3000" placeholder="借還流程、聯絡窗口、今年遇到的問題">${esc(d.memo || '')}</textarea>
-      <div class="row"><span class="spacer"></span><button class="btn sm" data-mmemo>儲存</button></div></div>`;
+    <div class="panel"><div class="row phead" data-mopen="layOpen" role="button" tabindex="0" aria-expanded="${st.layOpen}"><h2 style="margin:0">圍布與間距</h2><span class="spacer"></span>${icon(st.layOpen ? 'chevup' : 'chevdown')}</div>
+      ${st.layOpen ? `<div class="mlay" style="margin-top:10px">${[['long', '一長條 8 桌'], ['short', '一橫排 3 桌'], ['aisle', '中間走道']].map(([k, t]) => `<label>${t}<span><input type="number" min="0" step="${k === 'aisle' ? 0.5 : 1}" id="ml_${k}" value="${(d.layout || {})[k] ?? LAYOUT[k]}">片</span></label>`).join('')}</div>` : ''}</div>
+    <div class="panel"><div class="row phead" data-mopen="memoOpen" role="button" tabindex="0" aria-expanded="${st.memoOpen}"><h2 style="margin:0">給下一屆的備註</h2><span class="spacer"></span>${icon(st.memoOpen ? 'chevup' : 'chevdown')}</div>
+      ${st.memoOpen ? `<textarea id="mmemo" rows="6" style="width:100%;margin-top:10px" maxlength="3000" placeholder="借還流程、聯絡窗口、今年遇到的問題">${esc(d.memo || '')}</textarea>` : ''}</div>`;
 }
 
 /** 改一個欄位：只存那個欄位，不重畫（避免打字中被打斷） */
@@ -103,8 +102,24 @@ async function saveField(id, f, v) {
   try { await once(() => db.set(R(`items/${id}/${f}`), val || null)); } catch (e) { fail(e); }
 }
 
+/** 圍布片數、時間軸、給下一屆的備註：離開欄位就自動儲存 */
+async function autoSave(t) {
+  const data = st.data || {};
+  if (t.id === 'mmemo') {
+    const v = t.value.trim();
+    try { await once(() => db.set(R('memo'), v || null)); data.memo = v; toast('已自動儲存'); } catch (e) { fail(e); }
+  } else if (t.id === 'mflow') {
+    const v = t.value.trim();
+    try { await once(() => db.set(R('flow'), v && v !== FLOW ? v : null)); data.flow = v && v !== FLOW ? v : undefined; toast('已自動儲存，場佈地圖會顯示新內容'); } catch (e) { fail(e); }
+  } else if (t.id.startsWith('ml_')) {
+    const v = {}; for (const k of ['long', 'short', 'aisle']) { const n = Number($(`#ml_${k}`).value); if (!(n >= 0) || (k !== 'aisle' && !(n > 0))) { toast('片數不正確'); return; } v[k] = n; }
+    try { await once(() => db.set(R('layout'), v)); data.layout = v; toast('已自動儲存，場佈地圖會用新的片數'); } catch (e) { fail(e); }
+  }
+}
+
 document.addEventListener('change', async ev => {
   const t = ev.target, card = t.closest('[data-item]');
+  if (t.id === 'mmemo' || t.id === 'mflow' || (t.id || '').startsWith('ml_')) { autoSave(t); return; }
   if (card && t.dataset.f) { await saveField(card.dataset.item, t.dataset.f, t.value); if (t.dataset.f === 'due') render(); return; }
   const id = t.dataset.id || t.dataset.mcoach; if (!id) return;
   const x = ((st.data || {}).items || {})[id]; if (!x) return;
@@ -113,7 +128,7 @@ document.addEventListener('change', async ev => {
   render();
 });
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-signin],[data-signout],[data-madd],[data-mseed],[data-mdel],[data-mflow],[data-mflowsave],[data-mflowreset],[data-mmemo],[data-mprev],[data-mlay]'); if (!t) return;
+  const t = ev.target.closest('[data-signin],[data-signout],[data-madd],[data-mseed],[data-mdel],[data-mflow],[data-mopen],[data-mflowreset],[data-mprev]'); if (!t) return;
   ev.preventDefault();
   const d = t.dataset, data = st.data || {};
   if ('signin' in d) au.signInWithPopup(auth, new au.GoogleAuthProvider()).catch(err => toast(`登入失敗：${err.message}`));
@@ -129,20 +144,12 @@ document.addEventListener('click', async ev => {
     const x = (data.items || {})[d.mdel]; if (!x || !confirm(`刪除「${x.t}」？刪除後無法復原。`)) return;
     try { await once(() => db.remove(R(`items/${d.mdel}`))); delete data.items[d.mdel]; render(); toast('已刪除'); } catch (e) { fail(e); }
   } else if ('mflow' in d) { st.flowOpen = !st.flowOpen; render(); }
+  else if (d.mopen) { st[d.mopen] = !st[d.mopen]; render(); }
   else if (d.mprev !== undefined) {
     const v = ($('#mflow') || {}).value; if (v !== undefined) data.flowDraft = v;
     st.preview = d.mprev === '1'; render(); if ($('#mflow') && data.flowDraft !== undefined) $('#mflow').value = data.flowDraft;
-  } else if ('mflowsave' in d) {
-    const v = $('#mflow').value.trim();
-    try { await once(() => db.set(R('flow'), v && v !== FLOW ? v : null)); data.flow = v && v !== FLOW ? v : undefined; delete data.flowDraft; toast('已儲存，場佈地圖會顯示新內容'); render(); } catch (e) { fail(e); }
   } else if ('mflowreset' in d) {
     if (!confirm('還原成第十三屆的內容？目前改過的內容會被取代。')) return;
     try { await once(() => db.set(R('flow'), null)); delete data.flow; delete data.flowDraft; toast('已還原'); render(); } catch (e) { fail(e); }
-  } else if ('mlay' in d) {
-    const v = {}; for (const k of ['long', 'short', 'aisle']) { const n = Number($(`#ml_${k}`).value); if (!(n >= 0) || (k !== 'aisle' && !(n > 0))) { toast('片數不正確'); return; } v[k] = n; }
-    try { await once(() => db.set(R('layout'), v)); data.layout = v; toast('已儲存，場佈地圖會用新的片數'); } catch (e) { fail(e); }
-  } else if ('mmemo' in d) {
-    const v = $('#mmemo').value.trim();
-    try { await once(() => db.set(R('memo'), v || null)); data.memo = v; toast('已儲存'); } catch (e) { fail(e); }
   }
 });

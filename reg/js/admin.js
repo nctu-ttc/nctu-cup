@@ -1,5 +1,6 @@
 // 報名管理：報名回覆、名額、候補遞補、繳費對帳、修改紀錄、設定（含常見問題）
 import { GROUPS, EVENTS, KIND, UNIT_WORD, STATUS_TEXT, PAY_TEXT, TL_LABEL, phase, quotaOf, waitRank, stOf, isCapped, timelineFrom, feeOf, payState, paidSum, leadOf, batchRegs, entryName, fmtMoney, fmtTime, fmtDT, fmtRange } from './model.js';
+import { sysNav } from '../../live/js/sysnav.js';
 import { getState, update, subscribe, resetDemo, DEMO, getUser, onUser, signIn, signOut, wipeRegs } from './store.js';
 import { esc, $, $$, icon, toast, header, demoBar } from './ui.js';
 
@@ -22,7 +23,7 @@ function render() {
     $('#main').innerHTML = `<div class="panel narrow center">${!u.ready || (u.admin && !st.loaded) ? '<p class="muted">讀取中。</p>' : !u.email ? '<h2>報名管理</h2><p class="small">僅限管理員</p><button class="btn" data-glogin>以 Google 帳號登入</button>' : `<p>${esc(u.email)} 沒有管理員權限，請先在首頁加入管理員。</p><button class="btn ghost" data-gout>改用其他帳號</button>`}</div>`;
     return;
   }
-  $('#top').innerHTML = header(st.settings, '報名管理', DEMO ? `<label class="rolesel">示範身分<select data-role><option value="finance" ${fin() ? 'selected' : ''}>總召、總務</option><option value="admin" ${fin() ? '' : 'selected'}>管理員</option></select></label>` : `<span class="who">${icon('user')}<span>${esc(u.email)}</span></span><button class="btn ghost sm" data-gout>登出</button>`, '../admin/');
+  $('#top').innerHTML = header(st.settings, '報名管理', sysNav('regadmin', '../') + (DEMO ? `<label class="rolesel">示範身分<select data-role><option value="finance" ${fin() ? 'selected' : ''}>總召、總務</option><option value="admin" ${fin() ? '' : 'selected'}>管理員</option></select></label>` : `<span class="who">${icon('user')}<span>${esc(u.email)}</span></span><button class="btn ghost sm" data-gout>登出</button>`), '../admin/');
   const unpaid = Object.values(st.regs).filter(r => leadOf(st, r) === r && payState(st, r) === 'reported').length;
   const badge = k => (k === 'pay' && unpaid && fin() ? `<span class="badge">${unpaid}</span>` : '');
   $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'pay' || fin()).map(([k, t, sub]) => `${k === 'req' ? '<span class="tsp"></span>' : ''}<button class="${tab === k ? 'on' : ''}${sub ? ' tsub' : ''}" data-tab="${k}">${t}${badge(k)}</button>`).join('');

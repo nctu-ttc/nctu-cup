@@ -30,12 +30,14 @@ export function docsView(s, D, extra = {}) {
   const item = (ic, title, btn) => `<div class="docrow">${icon(ic)}<b>${title}</b><span class="spacer"></span>${btn}</div>`;
   const pr = k => `<button class="btn sm" data-doc="${k}">${icon('print')}列印</button>`;
   const hasLots = D.events.some(e => e.team && e.final && e.final.size);
-  const list = `<div class="panel docs dlist"><h2>文件</h2>
+  // 依用到的時間分兩組：賽前列印（含下面的繳費證明、裁判簽到表）、比賽當天
+  const list = `<div class="panel docs dlist"><h2>賽前列印</h2>
     ${item('external', '即時賽程 QR code', pr('qr'))}
     ${item('speaker', '廣播用生僻字表', pr('rare'))}
     ${item('tables', '空白球桌圖', pr('blank'))}
     ${item('clipboard', '場次小紙條', `<select id="docev">${evs.map(ev => `<option value="${ev}">${ev}</option>`).join('')}<option value="">全部</option></select><button class="btn sm" data-doc="slips" ${evs.length ? '' : 'disabled'}>${icon('print')}列印</button>`)}
-    ${item('link', '拆桌小紙條', pr('split'))}
+    ${item('link', '拆桌小紙條', pr('split'))}</div>`;
+  const dayList = `<div class="panel docs dlist"><h2>比賽當天</h2>
     ${item('shuffle', '決賽籤', hasLots ? pr('lots') : '<span class="small muted">決賽籤表規劃好後產生</span>')}
     ${item('trophy', '領獎簽收表', pr('award'))}</div>`;
   // 繳費證明：依籤表算各單位的項目與金額；停車證、抬頭可以手動改，或由大會台資料帶入
@@ -61,7 +63,7 @@ export function docsView(s, D, extra = {}) {
     <h3>名單</h3><div class="pastebox"><textarea data-rfpaste rows="2" placeholder="王小明 李大華 陳一"></textarea><button class="btn sm" data-rfparse>解析</button></div>
     ${c.refs.length ? `<table class="list small"><thead><tr><th>系名</th><th>姓名</th>${c.shifts.map(x => `<th>${esc(dateShort(s, x.day))}<br><span class="muted">${esc(x.t)}</span></th>`).join('')}<th>電話</th><th></th></tr></thead><tbody>
       ${c.refs.map((r, i) => `<tr><td><input data-rfdept="${i}" value="${esc(r.dept || '')}" style="width:60px"></td><td><input data-rfname="${i}" value="${esc(r.name)}" style="width:90px"></td>${c.shifts.map((_, j) => `<td style="text-align:center"><input type="checkbox" data-rfon="${i}|${j}" ${(r.on || []).includes(j) ? 'checked' : ''}></td>`).join('')}<td><input data-rfphone="${i}" value="${esc(r.phone || '')}" inputmode="tel" style="width:110px"></td><td><button class="btn ghost sm px" data-rfdel="${i}" aria-label="刪除" title="刪除">${icon('close')}</button></td></tr>`).join('')}</tbody></table>` : ''}` : ''}</div>`;
-  return list + rc + ref;
+  return list + rc + ref + dayList;
 }
 
 /** 文件頁的輸入框：改了就存到這台電腦；回傳 true 表示要重畫 */

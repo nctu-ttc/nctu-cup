@@ -208,3 +208,40 @@ table.mini th, table.mini td { border: 1px solid var(--line); padding: 3px 8px; 
 .gate-card h2 { margin: 0 0 6px; color: #14407f; }
 .gate-card p { color: var(--muted); margin: 8px 0 16px; }
 .gate-card .gate-err { color: var(--bad); }
+
+/* 頁首「專案檔」選單：匯出、匯入、清除全部 */
+.pm { position: relative; }
+.pmdd { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; background: #fff; border-radius: 10px; box-shadow: 0 12px 32px rgba(20,35,59,.25); padding: 6px; min-width: 170px; flex-direction: column; }
+.pm.open .pmdd { display: flex; }
+.pmdd .pmi { display: flex; align-items: center; gap: 8px; background: none; border: 0; font: inherit; font-size: 14px; color: var(--ink); text-align: left; padding: 9px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.pmdd .pmi:hover { background: #eef3fb; }
+.pmdd .pmi.danger { color: #c62828; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; margin-top: 4px; }
+.pmdd .pmi .icon { width: 16px; height: 16px; }
+.top .pm .btn .icon { width: 14px; height: 14px; }
+
+/* 步驟列：做完的打勾，右邊兩個較小 */
+.steps .stsp { flex: 1; }
+.steps button.sub { font-size: 13px; color: var(--muted); }
+.steps button.done .n { background: #e7f0fb; border-color: #9db8de; color: #14407f; }
+.steps button .n .icon { width: 12px; height: 12px; }
+
+/* 預設收起的說明區 */
+details.panel.fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+details.panel.fold > summary::-webkit-details-marker { display: none; }
+details.panel.fold > summary::before { content: '▸'; color: var(--muted); }
+details.panel.fold[open] > summary::before { content: '▾'; }
+details.panel.fold > summary h2 { margin: 0; }
+details.panel.fold[open] > summary { margin-bottom: 12px; }
+.linkbtn { background: none; border: 0; padding: 4px 6px; color: #2a62b5; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; }
+.linkbtn.small { font-size: 13px; }
+.linkbtn:hover { text-decoration: underline; }
+.linkbtn .icon { width: 14px; height: 14px; }
+
+/* 點單「下載點單」選單 */
+details.dlm { position: relative; }
+details.dlm > summary { list-style: none; cursor: pointer; }
+details.dlm > summary::-webkit-details-marker { display: none; }
+details.dlm > div { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px rgba(20,35,59,.15); padding: 4px; display: flex; flex-direction: column; min-width: 110px; }
+details.dlm > div button { background: none; border: 0; font: inherit; text-align: left; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+details.dlm > div button:hover { background: #eef3fb; }
+tr.nosrc td { background: #fafbfd; }

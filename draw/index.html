@@ -25,11 +25,14 @@
     </div>
   </div>
   <div class="top-actions">
-    <nav class="top-nav" aria-label="切換系統"><a href="../admin/">首頁</a><a class="on" href="./">抽籤系統</a><a href="../live/desk.html">大會台</a><a href="../guide/">功能總覽</a></nav>
-    <div class="top-group" title="把目前進度存成檔案，或讀回之前存的進度">
-      <button class="btn ghost" id="btn-export" title="把目前進度存成檔案"></button>
-      <label class="btn ghost" title="讀回之前存的進度"><span id="lbl-import"></span><input type="file" id="file-import" accept=".json" hidden></label>
-      <button class="btn ghost danger" id="btn-reset"></button>
+    <span id="sysnav"></span>
+    <div class="pm">
+      <button class="btn ghost" type="button" data-pm aria-haspopup="true">專案檔<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <div class="pmdd">
+        <button class="pmi" id="btn-export" title="把目前進度存成檔案"></button>
+        <label class="pmi" title="讀回之前存的進度"><span id="lbl-import"></span><input type="file" id="file-import" accept=".json" hidden></label>
+        <button class="pmi danger" id="btn-reset"></button>
+      </div>
     </div>
     <div class="top-group">
       <span id="who"></span>
@@ -41,6 +44,12 @@
 <footer class="foot">任何產出公開前請經<b>人工檢查</b>及<b>與往年資料對比確認</b>，系統不背鍋唷</footer>
 <div id="toast" class="toast" hidden></div>
 <div id="gate"><div class="gate-card"><img src="../live/img/logo.png" alt="" data-brand><h2>交大盃抽籤系統</h2><div class="gate-body"><p>確認登入狀態中。</p></div></div></div>
+<script type="module">
+import { sysNav } from '../live/js/sysnav.js';
+document.getElementById('sysnav').outerHTML = sysNav('draw', '../');
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-pm]'), m = document.querySelector('.pm'); if (b) m.classList.toggle('open'); else if (!ev.target.closest('.pmdd input')) m.classList.remove('open');
+  document.querySelectorAll('details.dlm[open]').forEach(x => { if (!x.contains(ev.target) || ev.target.closest('.dlm > div button')) x.open = false; }); });
+</script>
 <script type="module" src="gate.js"></script>
 <script type="module" src="../js/app.js"></script>
 <script type="module" src="../live/js/brand.js"></script>

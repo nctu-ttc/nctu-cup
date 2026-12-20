@@ -41,8 +41,13 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 
 /* 頁尾：整個視窗寬 */
 #sfoot { background: var(--blue); color: #fff; margin-top: 40px; }
-.sfoot2 { max-width: 1100px; margin: 0 auto; padding: 32px 24px 22px; display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: flex-start; }
-.sfbrand { display: flex; align-items: center; gap: 12px; }
+.sfoot2 { max-width: 1100px; margin: 0 auto; padding: 40px 24px 28px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.3fr; gap: 28px 40px; align-items: start; }
+.sfcol h4 { margin: 4px 0 14px; font-size: 14px; color: var(--yellow); letter-spacing: 1px; }
+.sfaddr { display: flex; gap: 8px; margin: 18px 0 0; font-size: 13px; line-height: 1.7; opacity: .85; }
+.sfaddr .icon { width: 16px; height: 16px; flex: none; margin-top: 3px; }
+.sfbrand { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; }
+.sfbrand .sfaddr { grid-column: 1 / -1; }
+@media (max-width: 900px) and (min-width: 641px) { .sfoot2 { grid-template-columns: 1fr 1fr 1fr; } .sfoot2 .sfbrand { grid-column: 1 / -1; } }
 .sfbrand img { width: 56px; height: 56px; border-radius: 50%; background: #fff; }
 .sfbrand b { display: block; font-size: 20px; letter-spacing: 1px; }
 .sfbrand span { display: block; font-size: 13px; opacity: .85; }
@@ -67,7 +72,9 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
   .snav .sdd a:hover { background: rgba(255,255,255,.1); color: #fff; }
   .sbanner { height: 108px; }
   .sbin { padding: 0 16px; }
-  .sfoot2 { padding: 26px 16px 18px; gap: 20px; }
+  .sfoot2 { padding: 28px 16px 20px; gap: 24px 20px; grid-template-columns: 1fr 1fr; }
+  .sfoot2 .sfbrand { grid-column: 1 / -1; }
+  .sfoot2 .sfcol:last-child { grid-column: 1 / -1; }
   .sfbot { padding: 12px 16px 18px; }
 }
 @media (prefers-reduced-motion: reduce) {

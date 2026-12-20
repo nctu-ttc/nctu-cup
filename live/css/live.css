@@ -894,3 +894,20 @@ mark.tbhl { background: var(--yellow); color: var(--ink); font-weight: 700; padd
 .ckmenu button { background: none; border: 0; font: inherit; font-size: 14px; text-align: left; padding: 9px 12px; border-radius: 6px; color: var(--ink); cursor: pointer; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
 .ckmenu button:hover { background: var(--blue-soft); }
 .ckmenu .icon { width: 16px; height: 16px; }
+
+/* 外框圓角按鈕（和官網「賽程紀錄」同樣式） */
+.pillbtn { display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px 7px 18px; border-radius: 999px; border: 1.5px solid var(--blue); color: var(--blue); background: #fff; text-decoration: none; font-weight: 700; font-size: 15px; }
+.pillbtn:hover { background: #eef3fb; }
+.pillbtn .icon { width: 16px; height: 16px; }
+
+/* 大會台分頁分組（新版）：比賽中三個較大，其他兩組前面有小標 */
+.tabs .tgrp { display: flex; align-items: stretch; gap: 2px; }
+.tabs .tgrp + .tgrp { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line); }
+.tabs .tgrp.main button { font-size: 16px; font-weight: 700; padding-left: 16px; padding-right: 16px; }
+.tabs .tgrp.main button:not(.on) { color: var(--ink, #14233b); }
+.tabs .tgl { align-self: center; font-size: 12px; color: var(--muted); margin-right: 4px; white-space: nowrap; }
+
+/* 大會台籤卡（新版）：整張可以點 */
+.mc.clk { cursor: pointer; transition: box-shadow .15s, border-color .15s; }
+.mc.clk:hover { box-shadow: 0 0 0 2px var(--blue-2) inset; }
+.mc.clk input, .mc.clk label, .mc.clk select { cursor: auto; }

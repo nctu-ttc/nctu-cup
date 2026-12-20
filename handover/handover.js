@@ -3,6 +3,7 @@
 // 交接內容可能有抽籤、調籤等內部做法，所以全部只放在資料庫、只有管理員讀得到，不寫進公開的程式碼。
 // 只在讀寫時連線，開著這頁不佔資料庫同時連線名額。
 import { FIREBASE, ADMINS, CUR_ED } from '../live/js/config.js';
+import { sysNav } from '../live/js/sysnav.js';
 import { esc, icon, toast } from '../live/js/ui.js';
 import { toCn } from '../js/util.js';
 import { flowCols } from '../venue/flow.js';
@@ -106,7 +107,7 @@ function pastPanel() {
 
 function render() {
   $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">交接</div></div><span class="spacer"></span>
-    <div class="top-actions"><div class="top-group"><a href="${base}admin/">${icon('home')}首頁</a></div>${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
+    <div class="top-actions">${st.admin ? sysNav('handover', base) : ''}${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
   if (!st.ready) return;
   if (!st.admin) {
     $('#main').innerHTML = `<div class="login"><img src="${base}live/img/logo.png" alt="" data-brand><h2>交接</h2>

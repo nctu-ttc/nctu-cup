@@ -10,7 +10,7 @@ let dlg = null; // 彈出視窗：{ kind: 'lu' | 'note', key, ev, names, team }
 
 function render() {
   const s = getState();
-  $('#top').innerHTML = header(s, '簽到處', [], { account: auth.cloud && auth.user ? `<a href="#" data-signout title="${esc(auth.user)}">登出</a>` : '' });
+  $('#top').innerHTML = header(s, '簽到處', [], { nav: auth.isAdmin ? 'checkin' : '', newTab: true, account: auth.cloud && auth.user ? `<a href="#" data-signout title="${esc(auth.user)}">登出</a>` : '' });
   if (auth.cloud && !auth.isAdmin) {
     $('#main').innerHTML = !auth.ready ? `<div class="panel"><p class="muted">${auth.error ? esc(auth.error) : '連線中。'}</p></div>`
       : `<div class="panel" style="max-width:480px;margin:40px auto;text-align:center"><h2>簽到處登入</h2>

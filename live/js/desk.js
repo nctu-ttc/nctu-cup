@@ -24,6 +24,7 @@ let modal = null; // { kind: 'score' | 'lineup', mid }
 let draft = {}; // 排點視窗內尚未儲存的內容：{ a: [...], b: [...] }，關閉視窗才清掉
 let D = null;
 
+const TAB_GROUPS = [['比賽中', ['ctrl', 'tables', 'refs']], ['賽事', ['rec', 'draw', 'ann']], ['設定', ['setup', 'time', 'notice']]];
 const TABS = [['ctrl', '賽程控制'], ['rec', '籤表'], ['time', '時間表'], ['notice', '場控提醒'], ['tables', '球桌狀態'], ['refs', '裁判'], ['draw', '決賽抽籤'], ['ann', '成績公告'], ['setup', '資料設定']];
 const busyOpen = new Set();
 let paperSet = new Set();
@@ -45,7 +46,7 @@ function render() {
   const s = getState();
   D = derive(withOnline(s));
   paperSet = paperTeams(s);
-  $('#top').innerHTML = header(s, '大會台', [['賽程', './'], ['裁判紀錄區', 'ref.html'], ['簽到處', 'checkin.html']], { nav: 'desk', newTab: true, account: auth.cloud && auth.user ? `<a href="#" data-signout title="${esc(auth.user)}">登出</a>` : '' });
+  $('#top').innerHTML = header(s, '大會台', [], { nav: 'desk', newTab: true, account: auth.cloud && auth.user ? `<a href="#" data-signout title="${esc(auth.user)}">登出</a>` : '' });
   if (auth.cloud && !auth.isAdmin) { $('#tabs').innerHTML = ''; $('#main').innerHTML = viewLogin(); return; }
   const hands = D ? handovers(s) : [];
   // 新的裁判更換：在任何分頁都跳出提醒
@@ -57,7 +58,10 @@ function render() {
   const swN = swapList().filter(x => !x.sw.sent).length + hands.length + tkList().length;
   const due = dueNotices(s).length, rep = [...D.byId.values()].filter(m => m.status === 'reported').length;
   const badge = k => (k === 'notice' && due ? `<span class="badge" title="${due} 則提醒待處理">${due}</span>` : k === 'refs' && swN ? `<span class="badge" title="${swN} 則替換請求或裁判更換">${swN}</span>` : '');
-  $('#tabs').innerHTML = TABS.map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(TAB_ICON[k])}${t}${badge(k)}</button>`).join('');
+  // 分頁依工作流分三組：比賽中（最常用，放最前面且較大）、賽事、設定
+  const tb = ([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(TAB_ICON[k])}${t}${badge(k)}</button>`;
+  const T = Object.fromEntries(TABS.map(x => [x[0], x]));
+  $('#tabs').innerHTML = TAB_GROUPS.map(([g, ks], i) => `<div class="tgrp${i ? '' : ' main'}">${i ? `<span class="tgl">${g}</span>` : ''}${ks.map(k => tb(T[k])).join('')}</div>`).join('');
   if (!D.events.length && tab !== 'setup') tab = 'setup';
   // 還沒自己選項目時跟著預設走（第二天男團打完自動換社團）
   if (!evPicked || !curEv || !D.events.some(e => e.name === curEv)) curEv = D.events.length ? defaultEv(s, D, byPill(D.events), NOW()) : null;
@@ -278,16 +282,16 @@ function card(m) {
       <span class="sc">${m.score[0] + m.score[1] > 0 || m.winner ? m.score[k === 'a' ? 0 : 1] : ''}</span></div>`;
   };
   const locked = m.status === 'done';
-  return `<div class="mc ${m.status}" data-mid="${esc(m.id)}">
+  // 籤卡本身就是按鈕：點了開成績輸入（團體賽還沒排點時先開排點），排點與成績在視窗裡切換
+  const can = m.known || hasRec(m);
+  return `<div class="mc ${m.status}${can ? ' clk' : ''}" data-mid="${esc(m.id)}"${can ? ` title="${m.team ? '排點、成績' : '成績'}"` : ''}>
     <div class="hd"><span class="no">${esc(m.no)}</span>${m.group ? `<span class="muted">${m.group} 組</span>` : ''}${chip(m)}<span class="spacer"></span>
       ${m.status === 'done' || m.status === 'reported' ? '' : m.status === 'playing' && m.rec.start ? `<span class="muted">${fmtTime(m.rec.start)} 開賽</span>` : planned(m)}</div>
     ${sideRow('a', m.A)}${sideRow('b', m.B)}
     ${staleReported(m) ? `<div class="stale"><span>已打完超過 15 分鐘，裁判還沒按結束</span><button class="btn sm yellow" data-finish="${esc(m.id)}">${icon('check')}完賽</button></div>` : ''}
     ${!m.tables.length && m.known && m.status !== 'done' ? (busy => (busy.length ? `<div class="busytag"><button class="busybtn" data-busyopen="${esc(m.id)}" aria-expanded="${busyOpen.has(m.id)}">${icon('alert')}提醒 ${busy.length}</button>${busyOpen.has(m.id) ? `<ul>${busy.map(b => `<li>${esc(b.text)}</li>`).join('')}</ul>` : ''}</div>` : ''))(busyOf(m)) : ''}
     <div class="ft">桌次 <input class="tb" type="text" inputmode="numeric" value="${m.tables.join('、')}" style="width:${tbW(m.tables.join('、'))}" data-tb="${esc(m.id)}" ${locked || !m.known ? 'disabled' : ''} placeholder="${m.team ? '可填多桌' : ''}">
-      <span class="spacer"></span>
-      ${m.team ? `<button class="btn ghost sm" data-lineup="${esc(m.id)}" ${m.known ? '' : 'disabled'}>${icon('list')}排點</button>` : ''}
-      <button class="btn ghost sm" data-score="${esc(m.id)}" ${m.known || hasRec(m) ? '' : 'disabled'}>${icon('score')}成績</button></div>
+</div>
   </div>`;
 }
 
@@ -594,7 +598,7 @@ function lineupModal(m) {
         ${(() => { const mails = teamMails(getState(), m.ev, S.name); if (m.lineupOk[k] || !mails.length || m.rec.start) return ''; const x = { m, k, team: S.name, opp: ((k === 'a' ? m.B : m.A) || {}).name || '待定', mails, slot: slotOf(getState().sched, m) }; return `<a class="btn ghost sm" href="${esc(lineupMail(getState(), x))}" target="_blank" rel="noopener" data-mailed="${esc(m.id)}|${k}">${icon('mail')}信件催繳</a><button class="btn ghost sm" data-nudge="${esc(m.id)}|${k}">${icon('bell')}頁面通知</button>`; })()}
         ${roster.length ? '' : '<span class="small muted">尚未匯入此隊名單，請直接輸入姓名</span>'}</div></div>`;
   };
-  return `<div class="modal"><div class="row"><h2>${EVENT_FULL[m.ev]} ${esc(m.no)}　排點</h2><span class="spacer"></span><button class="btn ghost sm" data-close aria-label="關閉" title="關閉">${icon('close')}</button></div>
+  return `<div class="modal"><div class="row"><h2>${EVENT_FULL[m.ev]} ${esc(m.no)}　排點</h2><button class="btn ghost sm" data-score="${esc(m.id)}">${icon('score')}成績</button><span class="spacer"></span><button class="btn ghost sm" data-close aria-label="關閉" title="關閉">${icon('close')}</button></div>
     <div class="row" style="align-items:flex-start;gap:24px">${col('a', m.A)}${col('b', m.B)}</div></div>`;
 }
 const val = el => (el.value === '__other' ? '' : el.value.trim());
@@ -665,7 +669,7 @@ function scoreModal(m) {
     // 個人賽：雙方姓名和總比數只在上方顯示一次，這裡只放各局比分
     body = block('x', m.rec.g || [], '各局比分', '', '', '', true);
   }
-  return `<div class="modal"><div class="row"><h2>${EVENT_FULL[m.ev]} ${esc(m.no)}　成績</h2>${chip(m)}${m.status === 'playing' && m.tables.length ? `<span class="small muted">第 ${m.tables.join('、')} 桌</span>` : ''}<span class="spacer"></span><button class="btn ghost sm" data-close aria-label="關閉" title="關閉">${icon('close')}</button></div>
+  return `<div class="modal"><div class="row"><h2>${EVENT_FULL[m.ev]} ${esc(m.no)}　成績</h2>${chip(m)}${m.team ? `<button class="btn ghost sm" data-lineup="${esc(m.id)}">${icon('list')}排點</button>` : ''}${m.status === 'playing' && m.tables.length ? `<span class="small muted">第 ${m.tables.join('、')} 桌</span>` : ''}<span class="spacer"></span><button class="btn ghost sm" data-close aria-label="關閉" title="關閉">${icon('close')}</button></div>
     <div class="duel scduel"><div class="n r gname" id="sc-na">${m.team ? esc(sideText(m.A, true)) : twoLine(sideText(m.A))}</div><div class="total" id="sc-total"></div><div class="n gname" id="sc-nb">${m.team ? esc(sideText(m.B, true)) : twoLine(sideText(m.B))}</div></div>
     ${!m.known && hasRec(m) ? `<div class="alertbox" style="margin:6px 0">對手還沒確定，但這場已經有比分紀錄（可能是前一輪的成績改過）。確認不是這兩位的比賽，可以清除這場紀錄。<div class="row" style="margin-top:6px"><span class="spacer"></span><button class="btn ghost sm danger" data-scwipe>清除這場紀錄</button></div></div>` : ''}
     ${refLine(m, byBtn)}${glogHtml(m, glogOpen)}${byLegend}${splitBar(m)}
@@ -1980,6 +1984,7 @@ document.addEventListener('click', async ev => {
   if (noticeClick(d)) return;
   if (['hnew', 'hsel', 'hcancel', 'hadd', 'hdel', 'hsave', 'hrevert'].some(k => k in d)) { histClick(d); return; }
   if (d.gopub) { tab = 'draw'; curEv = d.gopub; evPicked = true; render(); return; }
+  if (tab === 'ctrl' && t.matches('.mc.clk') && !ev.target.closest('input, select, label, textarea, .busytag')) { const m = D.byId.get(d.mid); openModal(m && m.team && !m.rec.start && m.status !== 'done' && !(m.lineupOk.a && m.lineupOk.b) ? 'lineup' : 'score', d.mid); return; }
   if (d.tab) { tab = d.tab; render(); }
   else if (d.reftab) { refTab = d.reftab; render(); }
   else if (d.ev) { curEv = d.ev; evPicked = true; render(); }

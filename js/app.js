@@ -126,8 +126,10 @@ const sig = entries => entries.map(x => `${x.id}|${x.school}|${fmtSeed(x.seed)}`
 const STEPS = ['上傳表單回應', '名單校正', '籤表規劃', '抽籤', '下載完成籤表', '點單', '賽程時間表', '猛將資料庫', '使用說明'];
 
 function renderSteps() {
-  $('#steps').innerHTML = STEPS.map((s, i) =>
-    `<button class="${S.step === i ? 'on' : ''}" data-step="${i}">${i < 7 ? `<span class="n">${i + 1}</span>` : icon(i === 7 ? 'star' : 'help')}${s}</button>`).join('');
+  // 上傳、校正、規劃、抽籤：做完的步驟編號換成打勾；猛將資料庫、使用說明縮小放右邊
+  const list = activeEvents(), drawn = list.length && list.every(n => { const e = ev(n); return e.draw && e.draw.sig === sig(e.entries); });
+  const done = i => (i === 0 ? list.length > 0 : i <= 3 ? !!drawn : false);
+  $('#steps').innerHTML = STEPS.map((s, i) => `${i === 7 ? '<span class="stsp"></span>' : ''}<button class="${S.step === i ? 'on' : ''}${i >= 7 ? ' sub' : ''}${done(i) ? ' done' : ''}" data-step="${i}">${i < 7 ? `<span class="n">${done(i) && S.step !== i ? icon('check') : i + 1}</span>` : ''}${s}</button>`).join('');
 }
 function render() {
   renderSteps();
@@ -148,6 +150,21 @@ function stepUpload() {
   $('#main').innerHTML = `
   <section class="panel">
     <h2>上傳報名表單回應</h2>
+    <div class="drops">
+      ${kinds.map(k => {
+        const src = S.sources[k];
+        return `<label class="drop ${src ? 'done' : ''}" data-drop="${k}">
+          <span class="t">${icon(src ? 'check' : 'upload')}${KIND_LABEL[k]}</span>
+          <span class="f">${src ? `${esc(src.fileName)}，${src.responses.length} 筆回應` : '點這裡選檔案，或把檔案拉進來'}</span>
+          <input type="file" accept=".xlsx,.csv" hidden data-file="${k}">
+        </label>`;
+      }).join('')}
+    </div>
+    ${kinds.some(k => S.sources[k]) ? `<div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-build="all">${icon('check')}${activeEvents().length ? '重新產生名單' : '產生名單'}</button></div>` : '<p class="small muted">只上傳一份也可以。</p>'}
+  </section>
+  ${kinds.filter(k => S.sources[k]).map(responsePanel).join('')}
+  <details class="panel fold">
+    <summary><h2>上傳說明與表單欄位</h2></summary>
     <div class="note">
       <b>下載方式與檔案格式</b>
       <ul>
@@ -161,21 +178,7 @@ function stepUpload() {
         <li>格子裡只劃掉部分名字：被劃掉的名字直接排除。</li>
       </ul>
     </div>
-    <div class="drops">
-      ${kinds.map(k => {
-        const src = S.sources[k];
-        return `<label class="drop ${src ? 'done' : ''}" data-drop="${k}">
-          <span class="t">${icon(src ? 'check' : 'upload')}${KIND_LABEL[k]}</span>
-          <span class="f">${src ? `${esc(src.fileName)}，${src.responses.length} 筆回應` : '點這裡選檔案，或把檔案拉進來'}</span>
-          <input type="file" accept=".xlsx,.csv" hidden data-file="${k}">
-        </label>`;
-      }).join('')}
-    </div>
-    <p class="small muted">只上傳一份也可以，上傳後檢查下面的回應，再按「產生名單」。</p>
-  </section>
-  ${kinds.filter(k => S.sources[k]).map(responsePanel).join('')}
-  <section class="panel">
-    <h2>會讀取的表單欄位</h2>
+    <h3>會讀取的表單欄位</h3>
     <p class="small muted">系統是用<b>欄位標題的開頭或關鍵字</b>找資料。修改報名表單的題目名稱時，請保留下面的關鍵字，不然會讀不到。欄位順序可以調整，多出來的欄位（匯款、停車證等）不影響。</p>
     <div class="tbl-wrap"><table class="mini"><thead><tr><th>資料</th><th>標題要包含</th><th>例</th></tr></thead><tbody>
       <tr><td>判斷是哪一組</td><td>有「男單」或「男雙」＝男子組；有「女單」或「女雙」＝女子組；都沒有但有「隊名」＝社會組</td><td></td></tr>
@@ -190,14 +193,13 @@ function stepUpload() {
       <tr><td>單打候補</td><td>「單候補」</td><td>男單候補名單</td></tr>
       <tr><td>雙打</td><td>「雙參賽名單」，每組兩人用 / 隔開，組與組用逗號或換行隔開</td><td>男雙參賽名單</td></tr>
     </tbody></table></div>
-  </section>`;
+  </details>`;
 }
 
 function responsePanel(k) {
   const src = S.sources[k];
   const rs = src.responses;
   const evs = EVENTS[k];
-  const has = evs.some(e => S.events[e] && S.events[e].entries.length);
   // 同校多筆回應：產生名單時會合併
   const bySchool = new Map();
   rs.forEach(r => {
@@ -210,8 +212,7 @@ function responsePanel(k) {
     return list.length ? `<span class="tag info">與第 ${list.join('、')} 列同${k === 'social' ? '單位' : '校'}，名單會合併</span>` : '';
   };
   return `<section class="panel">
-    <div class="row"><h2>${KIND_LABEL[k]}回應</h2><span class="muted small">${esc(src.fileName)}</span><span class="spacer"></span>
-      <button class="btn" data-build="${k}">${icon('check')}${has ? '重新產生名單' : '產生名單'}</button></div>
+    <div class="row"><h2>${KIND_LABEL[k]}回應</h2><span class="muted small">${esc(src.fileName)}</span></div>
     <p class="small muted">採用 ${rs.filter(r => r.include).length} / ${rs.length} 筆。同校的多筆回應在產生名單時會合併，重複的人或隊伍只留一筆。${k === 'social' ? '社會組的「單位」用來做同單位分開，同一個人報的多隊請填相同單位。' : '學校欄可以直接修改。'}</p>
     <div class="tbl-wrap scroll"><table>
       <thead><tr><th>採用</th><th class="num">列</th><th>${k === 'social' ? '單位' : '學校'}</th><th>隊伍</th><th class="num">團體</th>${k === 'social' ? '' : '<th class="num">單打</th><th class="num">雙打</th>'}<th>提醒</th></tr></thead>
@@ -239,18 +240,20 @@ async function handleFile(file, hint) {
   }
 }
 
-function buildFromSource(k) {
-  const src = S.sources[k];
-  const evs = EVENTS[k];
-  const has = evs.some(e => S.events[e] && S.events[e].entries.length);
-  if (has && !confirm(`${evs.join('、')} 已有名單，重新產生會覆蓋你在名單校正做的修改，確定嗎？`)) return;
-  const { events, waitlist } = buildEntries(k, src.responses, S.aliases);
-  for (const e of evs) {
-    S.events[e] = { entries: events[e], waitlist: waitlist[e], plan: null, draw: null };
-  }
+/** 已上傳的組一次產生名單；已經有名單的項目先確認會覆蓋 */
+function buildAll() {
+  const kinds = ['men', 'women', 'social'].filter(k => S.sources[k]);
+  const evs = kinds.flatMap(k => EVENTS[k]);
+  const had = evs.filter(e => S.events[e] && S.events[e].entries.length);
+  if (had.length && !confirm(`${had.join('、')} 已有名單，重新產生會覆蓋你在名單校正做的修改，確定嗎？`)) return;
+  const msg = [];
+  kinds.forEach(k => {
+    const { events, waitlist } = buildEntries(k, S.sources[k].responses, S.aliases);
+    EVENTS[k].forEach(e => { S.events[e] = { entries: events[e], waitlist: waitlist[e], plan: null, draw: null }; msg.push(`${e} ${events[e].length}`); });
+  });
   S.event = evs[0];
   S.step = 1;
-  toast(evs.map(e => `${e} ${events[e].length}`).join('，'));
+  toast(msg.join('，'));
   render();
 }
 
@@ -277,11 +280,9 @@ function stepEdit() {
   <section class="panel">
     <div class="row"><h2>${name}名單</h2><span class="muted small">${e.entries.length} ${EVENT_TYPE[name] === 'team' ? '隊' : EVENT_TYPE[name] === 'double' ? '組' : '人'}</span>
       <span class="spacer"></span>
-      <button class="btn ghost sm" data-addrow>${icon('plus')}新增一列</button>
-      <button class="btn ghost sm" data-dlorder>${icon('download')}下載抽籤順序表</button>
-      <button class="btn ghost sm" data-dlpart>${icon('download')}參賽名單 Word</button>
-      <button class="btn ghost sm" data-dlov>${icon('download')}重疊名單 Excel</button></div>
-    <div class="note small">若陽明交大保留名額不在表單裡，請用「新增一列」或右邊的「貼上名單」加入。</div>
+      <button class="linkbtn small" data-step="4" title="抽籤順序表、參賽名單、重疊名單">${icon('download')}名單下載在步驟 5</button>
+      <button class="btn ghost sm" data-addrow>${icon('plus')}新增一列</button></div>
+    <div class="note small">若陽明交大保留名額不在表單裡，請用「新增一列」或右邊「新增」裡的貼上名單加入。</div>
     ${flagged ? `<div class="note warn small">有 ${flagged} 筆需要確認（看提醒欄）。</div>` : ''}
     <div class="tbl-wrap scroll"><table>
       <thead><tr><th class="num">#</th><th>${unitWord(name)}</th><th>${nameWord(name)}</th><th>種子</th><th>提醒</th><th></th></tr></thead>
@@ -305,13 +306,14 @@ function stepEdit() {
       </tbody></table></div>
       ${suspects.length ? `<div class="note warn small"><b>疑似同一間</b><ul>${suspects.map(g => `<li>${g.map(esc).join('、')}</li>`).join('')}</ul></div>` : ''}
     </section>
-    <section class="panel">
-      <h2>貼上名單</h2>
+    <details class="panel fold">
+      <summary><h2>新增</h2></summary>
+      <h3 style="margin-top:0">貼上名單</h3>
       <p class="small muted">每行一筆：${unitWord(name)}、${nameWord(name)}、種子（可省略）。可直接從 Excel 複製兩欄貼上。</p>
       <textarea id="paste" placeholder="陽明交大\t陽明交大紅\t1"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn" data-paste>${icon('plus')}加入</button></div>
-    </section>
-    ${missing.length ? `<section class="panel"><h2>新增項目</h2><div class="row">${missing.map(x => `<button class="btn ghost sm" data-newev="${x}">${icon('plus')}${x}</button>`).join('')}</div></section>` : ''}
+      ${missing.length ? `<h3>新增項目</h3><div class="row">${missing.map(x => `<button class="btn ghost sm" data-newev="${x}">${icon('plus')}${x}</button>`).join('')}</div>` : ''}
+    </details>
   </aside>
   </div>`;
 }
@@ -554,6 +556,8 @@ function stepExport() {
   $('#main').innerHTML = `
   <section class="panel">
     <div class="row"><h2>下載</h2><span class="spacer"></span>
+      <button class="btn ghost" data-dlpart>${icon('file')}參賽名單 Word</button>
+      <button class="btn ghost" data-dlov>${icon('file')}重疊名單 Excel</button>
       <button class="btn" data-dlall>${icon('download')}下載全部完成籤表</button></div>
     <div class="note warn"><b>完成籤表務必再經人工檢查（若有錯系統不背鍋喔）</b></div>
     <h3>完成籤表檔案內容</h3>
@@ -599,18 +603,18 @@ const sheetSource = name => uploadSource(name) || drawnSource(name);
 
 function stepSheets() {
   const st0 = S.sheetSettings;
-  const rows = ALL_EVENTS.map(name => {
-    const src = sheetSource(name);
-    const up = S.sheetUploads[name];
+  // 有籤表的項目才列出；沒有的只留「上傳最終籤表」
+  const has = ALL_EVENTS.filter(n => sheetSource(n)), none = ALL_EVENTS.filter(n => !sheetSource(n));
+  const upBtn = (name, t) => `<label class="btn ghost sm" title="上傳最終籤表">${icon('upload')}${t}<input type="file" accept=".xlsx" hidden data-sheetup="${name}"></label>`;
+  const rows = has.map(name => {
+    const src = sheetSource(name), up = S.sheetUploads[name];
     return `<tr><td>${name}</td>
-      <td>${src ? esc(src.label) : '<span class="muted">尚無籤表</span>'}${src && src.warnings && src.warnings.length ? src.warnings.map(w => `<br><span class="tag">${esc(w)}</span>`).join('') : ''}</td>
-      <td><div class="row">
-        <label class="btn ghost sm">${icon('upload')}上傳最終籤表<input type="file" accept=".xlsx" hidden data-sheetup="${name}"></label>
-        ${up && drawnSource(name) ? `<button class="btn ghost sm" data-sheetclear="${name}">${icon('reset')}改用抽籤結果</button>` : ''}
-        <button class="btn sm" data-dlsheet="${name}" ${src ? '' : 'disabled'}>${icon('download')}下載點單 Word</button>
-        <button class="btn ghost sm" data-pdfsheet="${name}" ${src ? '' : 'disabled'}>${icon('file')}下載點單 PDF</button>
+      <td>${esc(src.label)}${src.warnings && src.warnings.length ? src.warnings.map(w => `<br><span class="tag">${esc(w)}</span>`).join('') : ''}</td>
+      <td><div class="row" style="justify-content:flex-end">
+        ${up && drawnSource(name) ? `<button class="btn ghost sm" data-sheetclear="${name}">${icon('reset')}改用抽籤結果</button>` : upBtn(name, '換籤表')}
+        <details class="dlm"><summary class="btn sm">${icon('download')}下載點單</summary><div><button data-dlsheet="${name}">Word</button><button data-pdfsheet="${name}">PDF</button></div></details>
       </div></td></tr>`;
-  }).join('');
+  }).join('') + (none.length ? `<tr class="nosrc"><td colspan="3"><span class="small muted">尚無籤表</span> ${none.map(n => upBtn(n, n)).join(' ')}</td></tr>` : '');
   $('#main').innerHTML = `
   <section class="panel">
     <h2>產生點單</h2>
@@ -1015,7 +1019,7 @@ document.addEventListener('click', async ev0 => {
   else if (d.pdfsheet) pdfSheet(d.pdfsheet);
   else if (d.step !== undefined) { S.step = +d.step; pick = null; pendingSwap = null; render(); }
   else if (d.ev) { S.event = d.ev; pick = null; pendingSwap = null; render(); }
-  else if (d.build) buildFromSource(d.build);
+  else if (d.build) buildAll();
   else if (d.del) {
     const e = ev(S.event);
     e.entries = e.entries.filter(x => x.id !== d.del);
