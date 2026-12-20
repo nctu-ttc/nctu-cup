@@ -19,7 +19,7 @@ const ctx = () => ({ img: st.img, results: ed => resultsHtml(st.hist, ed, C.base
 
 export function newsPanel() {
   const { icon, esc } = C;
-  const head = `<div class="row phead" data-popen="newsOpen" role="button" tabindex="0" aria-expanded="${st.open}"><h2 style="margin:0">${icon('edit')}最新消息${st.list ? `（${items().length}）` : ''}</h2><span class="spacer"></span>${icon(st.open ? 'chevup' : 'chevdown')}</div>`;
+  const head = `<div class="row phead" data-popen="newsOpen" role="button" tabindex="0" aria-expanded="${st.open}"><h2 style="margin:0">最新消息${st.list ? `（${items().length}）` : ''}</h2><span class="spacer"></span>${icon(st.open ? 'chevup' : 'chevdown')}</div>`;
   if (!st.open) return `<div class="panel">${head}</div>`;
   if (!st.list) return `<div class="panel">${head}<p class="muted">讀取中。</p></div>`;
   const d = st.draft;

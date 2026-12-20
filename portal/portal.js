@@ -6,7 +6,7 @@ import { refreshBrand } from '../live/js/brand.js';
 import { mergeHistory } from '../live/js/history.js';
 import { newsInit, newsPanel, newsClick, newsToggle, newsInput, newsFile } from './news.js';
 import { awardsInit, awardsClick, awardsToggle, awardsChange } from './awards.js';
-import { siteInit, sitePanel, infoPanel, stayPanel, siteToggle, siteClick, siteInput } from './siteadmin.js';
+import { siteInit, sitePanel, trafficPanel, siteToggle, siteClick, siteInput } from './siteadmin.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = s => document.querySelector(s);
@@ -50,6 +50,11 @@ const NEED = { admin: ['lock', '需管理員登入'], pass: ['key', '需裁判�
 const link = (title, url, qr, need) => `<div class="lnk"><div><b>${title}${need ? `<span class="need" title="${NEED[need][1]}" aria-label="${NEED[need][1]}">${icon(NEED[need][0])}</span>` : ''}</b><code>${esc(url)}</code></div>
   <div class="row" style="gap:6px">${qr ? `<button class="btn ghost sm" data-qr="${esc(url)}">QR code</button>` : ''}<button class="btn ghost sm" data-copy="${esc(url)}" title="複製網址" aria-label="複製網址">${icon('copy')}</button><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">開啟</a></div></div>`;
 
+// 分頁：籌辦、官網、回饋、設定；記住上次停在哪個分頁
+const ATABS = [['prep', '籌辦'], ['site', '官網'], ['msg', '回饋'], ['set', '設定']];
+let atab = (() => { try { const v = localStorage.getItem('jdb-admin-tab'); return ATABS.some(([k]) => k === v) ? v : 'prep'; } catch (e) { return 'prep'; } })();
+/** 回饋分頁的黃色數字：還沒回覆的問題與建議回報 */
+const unread = () => (msg.fb || []).filter(x => !x.old && !((msg.meta || {})[x.id] || {}).r).length;
 function render() {
   $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">首頁</div></div><span class="spacer"></span>
     <div class="top-actions">${st.admin ? sysNav('home', base) : ''}${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
@@ -60,15 +65,12 @@ function render() {
         : '<p>僅限管理員登入</p><button class="btn" data-signin>以 Google 帳號登入</button>'}</div>`;
     return;
   }
-  $('#main').innerHTML = `
-    <section class="hero"><img src="${base}live/img/logo.png" alt="" data-brand>
-      <div><h2>交大盃籌辦資源</h2>
-        ${st.until ? `<p>你的管理員權限到 ${fmtDate(st.until)} 為止。</p>` : ''}
-        <div class="row" style="margin-top:12px"><label class="btn ghost">${icon('upload')}選擇圖片<input type="file" accept="image/*" hidden id="vf"></label>${cr.saved && cr.saved.logo ? `<button class="btn ghost" data-vshare title="LINE、臉書分享連結時顯示的圖">${icon('download')}分享縮圖</button>` : ''}</div></div></section>
-
+  const tabs = ATABS.map(([k, t]) => `<button class="${atab === k ? 'on' : ''}" data-atab="${k}">${t}${k === 'msg' && unread() ? `<span class="tbadge">${unread()}</span>` : ''}</button>`).join('');
+  let body = '';
+  if (atab === 'prep') body = `
     <p class="legend small muted"><span>${icon('lock')}需管理員登入</span><span>${icon('key')}需裁判密碼</span></p>
     <div class="sys">
-      <div class="panel wide"><span class="when">開放報名到截止</span><h2>${icon('edit')}報名</h2>
+      <div class="panel wide"><span class="when">開放報名到截止</span><h2>報名</h2>
         <ul>
           <li>參賽隊伍以 Google 帳號線上報名、回報匯款</li>
           <li>管理員在報名管理看名額、候補遞補、繳費對帳</li>
@@ -76,7 +78,7 @@ function render() {
           <li>換屆時報名資料自動分開</li>
         </ul>
         <div class="links row2">${link('報名系統', base + 'reg/', true)}${link('報名管理', base + 'reg/admin.html', false, 'admin')}</div></div>
-      <div class="panel"><span class="when">報名截止後到賽前</span><h2>${icon('bracket')}賽前準備</h2>
+      <div class="panel"><span class="when">報名截止後到賽前</span><h2>賽前準備</h2>
         <ul>
           <li>匯入報名名單，整理各項目名單</li>
           <li>名單校正，統一校名寫法、檢查重複報名</li>
@@ -95,7 +97,7 @@ function render() {
         <p class="small muted">抽籤系統資料只存在使用中的電腦，換電腦前請先在系統內儲存專案檔。</p>
         <div class="links">${link('抽籤系統', URLS.draw, false, 'admin')}${link('文件', base + 'docs/', false, 'admin')}${link('場佈地圖', base + 'venue/')}${link('場務管理', base + 'venue/manage.html', false, 'admin')}${link('交接', base + 'handover/', false, 'admin')}</div></div>
 
-      <div class="panel"><span class="when">比賽當日</span><h2>${icon('tables')}當日賽務系統</h2>
+      <div class="panel"><span class="when">比賽當日</span><h2>當日賽務系統</h2>
         <ul>
           <li>匯入最終籤表、參賽名單、賽程時間表</li>
           <li>輪次表產生，記錄前輪是否完賽、點單收發情形</li>
@@ -131,8 +133,17 @@ function render() {
       <a href="https://github.com/zz12777/JDB_draw" target="_blank" rel="noopener"><b>程式碼</b><span>GitHub 上的抽籤系統與當日系統</span></a>
     </div></div>
 
-    ${sitePanel()}${newsPanel()}${infoPanel()}${stayPanel()}${msgPanel()}${contactPanel()}
+`;
+  else if (atab === 'site') body = `<div class="row" style="margin:0 0 12px"><a class="btn ghost sm" href="${base}" target="_blank" rel="noopener">看官網</a></div>${sitePanel()}${newsPanel()}${trafficPanel()}`;
+  else if (atab === 'msg') body = `${msgPanel()}${contactPanel()}`;
+  else body = `${st.until ? `<p class="small muted">你的管理員權限到 ${fmtDate(st.until)} 為止。</p>` : ''}
+    <div class="panel"><h2>調整視覺</h2><section class="hero" style="margin:8px 0 0"><img src="${base}live/img/logo.png" alt="" data-brand>
+      <div>
+        ${st.until ? `<p>你的管理員權限到 ${fmtDate(st.until)} 為止。</p>` : ''}
+        <div class="row" style="margin-top:12px"><label class="btn ghost">${icon('upload')}選擇圖片<input type="file" accept="image/*" hidden id="vf"></label>${cr.saved && cr.saved.logo ? `<button class="btn ghost" data-vshare title="LINE、臉書分享連結時顯示的圖">${icon('download')}分享縮圖</button>` : ''}</div></div></section></div>
+    <div class="panel"><div class="row"><h2 style="margin:0">賽程 QR code</h2><span class="spacer"></span><button class="btn ghost sm" data-qr="${esc(URLS.pub)}">產生</button></div></div>
     ${st.base ? adminPanel() + archPanel() : ''}`;
+  $('#main').innerHTML = `<nav class="tabs atabs">${tabs}</nav>${body}`;
 }
 
 // ---------------- 問題與建議回報、聯繫我們 ----------------
@@ -404,6 +415,7 @@ document.addEventListener('click', async ev => {
   if (await awardsClick(t)) return;
   if (await siteClick(t)) return;
   if ('arch' in d) { runArch(); return; }
+  if (d.atab) { atab = d.atab; try { localStorage.setItem('jdb-admin-tab', atab); } catch (e) { /* 無痕 */ } render(); scrollTo(0, 0); return; }
   if (d.qr) { showQr(d.qr); return; }
   if (d.fbdel) {
     const x = msg.fb.find(f => f.id === d.fbdel); if (!x || !(await askDel('刪除這則回報？', x.t))) return;
