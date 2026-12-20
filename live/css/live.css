@@ -931,3 +931,6 @@ details.annmore2 { position: relative; }
 details.annmore2 > summary { list-style: none; cursor: pointer; }
 details.annmore2 > summary::-webkit-details-marker { display: none; }
 details.annmore2 > div { position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px rgba(20,35,59,.15); padding: 6px; display: flex; flex-wrap: wrap; gap: 4px; width: 260px; }
+/* 文件頁：手機上標題與按鈕換行，標題不被擠成直的 */
+.panel.docs > .row { flex-wrap: wrap; }
+.panel.docs .phead h2 { white-space: nowrap; }
