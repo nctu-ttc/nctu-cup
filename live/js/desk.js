@@ -24,7 +24,8 @@ let modal = null; // { kind: 'score' | 'lineup', mid }
 let draft = {}; // 排點視窗內尚未儲存的內容：{ a: [...], b: [...] }，關閉視窗才清掉
 let D = null;
 
-const TAB_GROUPS = [['比賽中', ['ctrl', 'tables', 'refs']], ['賽事', ['rec', 'draw', 'ann']], ['設定', ['setup', 'time', 'notice']]];
+// 分頁照當天使用頻率排列
+const TAB_ORDER = ['ctrl', 'time', 'tables', 'refs', 'notice', 'rec', 'draw', 'ann', 'setup'];
 const TABS = [['ctrl', '賽程控制'], ['rec', '籤表'], ['time', '時間表'], ['notice', '場控提醒'], ['tables', '球桌狀態'], ['refs', '裁判'], ['draw', '決賽抽籤'], ['ann', '成績公告'], ['setup', '資料設定']];
 const busyOpen = new Set();
 let paperSet = new Set();
@@ -58,10 +59,9 @@ function render() {
   const swN = swapList().filter(x => !x.sw.sent).length + hands.length + tkList().length;
   const due = dueNotices(s).length, rep = [...D.byId.values()].filter(m => m.status === 'reported').length;
   const badge = k => (k === 'notice' && due ? `<span class="badge" title="${due} 則提醒待處理">${due}</span>` : k === 'refs' && swN ? `<span class="badge" title="${swN} 則替換請求或裁判更換">${swN}</span>` : '');
-  // 分頁依工作流分三組：比賽中（最常用，放最前面且較大）、賽事、設定
   const tb = ([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(TAB_ICON[k])}${t}${badge(k)}</button>`;
   const T = Object.fromEntries(TABS.map(x => [x[0], x]));
-  $('#tabs').innerHTML = TAB_GROUPS.map(([g, ks], i) => `<div class="tgrp${i ? '' : ' main'}">${i ? `<span class="tgl">${g}</span>` : ''}${ks.map(k => tb(T[k])).join('')}</div>`).join('');
+  $('#tabs').innerHTML = TAB_ORDER.map(k => tb(T[k])).join('');
   if (!D.events.length && tab !== 'setup') tab = 'setup';
   // 還沒自己選項目時跟著預設走（第二天男團打完自動換社團）
   if (!evPicked || !curEv || !D.events.some(e => e.name === curEv)) curEv = D.events.length ? defaultEv(s, D, byPill(D.events), NOW()) : null;
@@ -1311,9 +1311,8 @@ function viewRefs(s) {
   // 裁判設定：自己人名單、當天新增香山裁判、分組定義，合成一塊放最下面，預設收起
   const setting = `<div class="panel"><div class="row phead" data-staffopen role="button" tabindex="0" aria-expanded="${staffOpen}"><h2 style="margin:0">裁判設定</h2><span class="small muted">${refSummary(s)}</span><span class="spacer"></span>${icon(staffOpen ? 'chevup' : 'chevdown')}</div>
     ${staffOpen ? `<div style="margin-top:12px">${staffEditor(s, 'tab')}</div>
-      <h3>當天新增香山裁判</h3><div class="row"><input type="text" id="xs-name" placeholder="姓名，多位用空白分隔" style="flex:1;min-width:180px"><button class="btn sm" data-addxs>${icon('plus')}新增</button></div>
-      <div style="margin-top:12px">${refDefPanel()}</div>` : ''}</div>`;
-  const wrap = body => `${sub}<div>${body}</div>${setting}`;
+      <h3>當天新增香山裁判</h3><div class="row"><input type="text" id="xs-name" placeholder="姓名，多位用空白分隔" style="flex:1;min-width:180px"><button class="btn sm" data-addxs>${icon('plus')}新增</button></div>` : ''}</div>`;
+  const wrap = body => `${sub}<div>${body}</div>${setting}${refDefPanel()}`;
   if (refTab === 'count') {
     const names = [...new Set([...staff, ...cnt.keys()])].sort((a, b) => (cnt.get(b) || 0) - (cnt.get(a) || 0) || a.localeCompare(b, 'zh-Hant'));
     return wrap(`<div class="panel"><h2>擔任次數</h2><p class="small muted">個人賽一場計一次，團體賽一點計一次。</p>
@@ -1402,7 +1401,7 @@ function viewAnn(s) {
 }
 
 // ---------------- 歷屆名次（可修改，存到資料庫 history） ----------------
-let histSaved = null, histSel = null, histDraft = null;
+let histSaved = null, histSel = null, histDraft = null, histOpen = false;
 const RANKS = ['冠軍', '亞軍', '季軍', '殿軍'];
 function histPanel() {
   if (histSaved === null) { histSaved = {}; loadHistory().then(h => { histSaved = h; render(); }).catch(() => {}); }
@@ -1415,8 +1414,10 @@ function histPanel() {
   const h = histDraft;
   const inFile = HISTORY.some(y => y.edition === h.edition);
   const saved = !h.isNew && histSaved[histKey(h.edition)] != null;
-  return `<div class="panel"><div class="row"><h2 style="margin:0">歷屆名次</h2><span class="spacer"></span><button class="btn ghost sm" data-hnew>${icon('plus')}新增一屆</button></div>
-    <p class="small muted">今年的名次在上方公布成績時會自動存入。</p>
+  const head = `<div class="row phead" data-histopen role="button" tabindex="0" aria-expanded="${histOpen}"><h2 style="margin:0">歷屆名次</h2><span class="spacer"></span>${icon(histOpen ? 'chevup' : 'chevdown')}</div>`;
+  if (!histOpen) return `<div class="panel">${head}</div>`;
+  return `<div class="panel">${head}
+    <div class="row" style="margin-top:8px"><p class="small muted" style="margin:0">今年的名次在成績公告公布時會自動存入。</p><span class="spacer"></span><button class="btn ghost sm" data-hnew>${icon('plus')}新增一屆</button></div>
     <div class="pills" style="margin:8px 0 12px">${list.map(y => `<button class="${!h.isNew && y.edition === h.edition ? 'on' : ''}" data-hsel="${esc(y.edition)}">${y.year}</button>`).join('')}${h.isNew ? '<button class="on">新的一屆</button>' : ''}</div>
     <div class="row" style="margin-bottom:10px"><label>年份 <input type="number" data-hyear value="${h.year}" style="width:90px"></label>
       <label>屆數 ${h.isNew ? `<input type="text" data-hed value="${esc(h.edition)}" placeholder="例如 第十四屆" style="width:140px">` : `<b>${esc(h.edition)}</b>`}</label></div>
@@ -1671,7 +1672,7 @@ function parkPanel(s) {
   const units = [...new Set([...Object.keys(park), ...Object.keys(rc)])].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
   const total = Object.values(park).reduce((a, n) => a + (Number(n) || 0), 0);
   const need = units.filter(u => (rc[u] || {}).need).length;
-  const head = `<div class="row"><h2 style="margin:0">停車證與收據</h2><span class="spacer"></span><span class="small muted">停車證 ${total} 張${need ? `，收據 ${need} 份` : ''}</span><button class="btn ghost sm" data-parkopen aria-expanded="${parkOpen}">${icon('list')}${parkOpen ? '收合' : '展開'}</button></div>`;
+  const head = `<div class="row phead" data-parkopen role="button" tabindex="0" aria-expanded="${parkOpen}"><h2 style="margin:0">停車證與收據</h2><span class="small muted">停車證 ${total} 張${need ? `，收據 ${need} 份` : ''}</span><span class="spacer"></span>${icon(parkOpen ? 'chevup' : 'chevdown')}</div>`;
   if (!parkOpen) return `<div class="panel">${head}</div>`;
   return `<div class="panel">${head}
     <p class="small muted">匯入繳費表單回應，帶入各單位的停車證張數。賽前透過粉專追加停車證的單位、要收據的單位，可直接在表格增減與填寫。會依校名自動帶入簽到處。</p>
@@ -1963,6 +1964,7 @@ document.addEventListener('click', async ev => {
   if (d.ymopt) { update(st => { st.refOpt = { ...(st.refOpt || {}), ym: d.ymopt }; }); return; }
   if (d.staffset !== undefined) { staffSetOpen = !staffSetOpen; render(); return; }
   if (d.parkopen !== undefined) { parkOpen = !parkOpen; render(); return; }
+  if (d.histopen !== undefined) { histOpen = !histOpen; render(); return; }
   if ('staffopen' in d) { staffOpen = !staffOpen; render(); return; }
   if (d.tkok || d.tkno) {
     const v = d.tkok || d.tkno, i = v.lastIndexOf('|'), mid = v.slice(0, i), t = v.slice(i + 1);

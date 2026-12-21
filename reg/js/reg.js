@@ -5,7 +5,6 @@ import { getState, update, subscribe, resetDemo, DEMO, onUser, signIn, signOut }
 import { applyChange } from './changes.js';
 import { esc, $, $$, icon, toast, demoBar } from './ui.js';
 import { mountChrome, setBanner as chromeBanner } from '../../site/chrome.js';
-import { regTimelineHtml } from '../../site/site-data.js';
 mountChrome({ page: 'reg' });
 
 const ME_KEY = 'jdb-reg-me';
@@ -48,7 +47,7 @@ function render() {
   else body = view === 'edit' ? editView(st) : recView(st);
   const rep = me && mine(st, me).some(r => leadOf(st, r) === r && ['reported', 'mismatch'].includes(payState(st, r)));
   const demo = DEMO ? demoBar(`${me ? `<span class="small">${esc(me)}</span><button class="btn ghost sm" data-out>登出</button>` : ''}${me && rep ? '<button class="btn ghost sm" data-simrecv>模擬總務確認收到</button>' : ''}<button class="btn ghost sm" data-reset>重設示範資料</button>`) : '';
-  $('#main').innerHTML = `<nav id="tabs" class="tabs rtabs">${nav}</nav>${demo}${tab === 'reg' && !view ? regTimelineHtml(s) : ''}${body}`;
+  $('#main').innerHTML = `<nav id="tabs" class="tabs rtabs">${nav}</nav>${demo}${body}`;
 }
 
 // ---------------- 登入 ----------------
@@ -80,7 +79,7 @@ const qaItems = s => qaList(s).map(x => `<div class="qai ${qaShow.has(x.id) ? 'o
 function qaView(st) {
   const s = st.settings;
   return `<div class="panel"><h2>報名 Q&amp;A</h2><label class="sbox">${icon('search')}<input id="qaq" type="search" placeholder="搜尋問題" value="${esc(qaQ)}"></label><div class="qal">${qaItems(s)}</div>
-    <p class="small muted" style="margin:12px 0 0">其他問題請來信 <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=${encodeURIComponent(s.contactMail || '')}" target="_blank" rel="noopener">${esc(s.contactMail)}</a>，或<a href="${esc(s.fbUrl)}" target="_blank" rel="noopener">私訊臉書粉專</a>。</p></div>`;
+    <p class="small muted" style="margin:12px 0 0">其他問題歡迎來信 <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=${encodeURIComponent(s.contactMail || '')}" target="_blank" rel="noopener">${esc(s.contactMail)}</a>，或<a href="${esc(s.fbUrl)}" target="_blank" rel="noopener">私訊臉書粉專</a>。</p></div>`;
 }
 
 // ---------------- 報名分頁 ----------------

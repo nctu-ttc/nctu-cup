@@ -208,3 +208,5 @@ a.sbig:hover { background: #fff; color: var(--blue); transform: translateY(-2px)
   .ncard, .nci img, .sbig, .nmore .icon, .sall .icon { transition: none; }
   .ncard:hover, a.sbig:hover, .rv.in:hover { transform: none; }
 }
+
+.ssec > .stl { margin-top: 0; }

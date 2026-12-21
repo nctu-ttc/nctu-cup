@@ -66,7 +66,7 @@ function home() {
       <div class="shin"><p class="sed">${esc(ed)}${dates.length ? `　${dates.join(' - ')}` : ''}</p>
       <h1>TIBHAR 交大盃<br>全國大專校院桌球錦標賽</h1>
       <div class="sbigs">${hb ? bigBtn(hb.reg) + bigBtn(hb.sched) : ''}</div></div></section>
-    ${ready ? timelineHtml(ctxOf()) : ''}
+    ${ready ? (t => (t ? `<section class="ssec"><div class="shead"><h2>重要時程</h2></div>${t}</section>` : ''))(timelineHtml(ctxOf())) : ''}
     <section class="ssec"><div class="shead"><h2>最新公告</h2></div>
       ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}
       ${list.length > 0 ? `<a class="sall" href="${base}news/">查看所有公告${icon('arrowright')}</a>` : ''}</section>`, null);
@@ -160,7 +160,7 @@ function drawFaq() {
   if (data.reg === null) { host.innerHTML = '<p class="muted">讀取中。</p>'; return; }
   const s = data.reg, list = (s.qa || []).filter(x => !fq || x.q.includes(fq) || x.a.includes(fq));
   host.innerHTML = (list.length ? `<div class="sfaq">${list.map(x => `<details><summary>${esc(x.q)}${icon('chevdown')}</summary><div>${esc(x.a).replace(/\n/g, '<br>')}</div></details>`).join('')}</div>` : '<div class="sempty">查無相關問題</div>')
-    + `<p class="small muted sfaqm">其他問題請來信 <a href="${GMAIL}" target="_blank" rel="noopener">${MAIL}</a>，或私訊<a href="${FB_URL}" target="_blank" rel="noopener">臉書粉絲專頁</a>。</p>`;
+    + `<p class="small muted sfaqm">其他問題歡迎來信 <a href="${GMAIL}" target="_blank" rel="noopener">${MAIL}</a>，或私訊<a href="${FB_URL}" target="_blank" rel="noopener">臉書粉絲專頁</a>。</p>`;
 }
 
 // ---------------- 交通與住宿 ----------------

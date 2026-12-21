@@ -63,7 +63,7 @@ export function unitFromTeam(raw, aliases = {}) {
   return normalizeText(raw).replace(/[A-Za-zＡ-Ｚａ-ｚ0-9０-９]$/, '') || normalizeText(raw);
 }
 
-/** 比對用的鍵：拿掉大學、科大等字，用來提示疑似同校 */
+/** 比對用的鍵：拿掉尾端「大學」「大」，用來提示疑似同校；科技大學與科大保留「科」，臺北科大和臺北大學才不會被當成同一間 */
 export function looseKey(name) {
-  return normalizeText(name).replace(/(大學|科大|大)$/, '');
+  return normalizeText(name).replace(/科技大學$/, '科大').replace(/科大$/, '科').replace(/(大學|大)$/, '');
 }

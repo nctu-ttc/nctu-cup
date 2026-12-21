@@ -28,16 +28,15 @@ export function docsView(s, D, extra = {}) {
   const evs = EVENT_ORDER.filter(ev => D.events.some(e => e.name === ev));
   const c = cfg();
   const item = (ic, title, btn) => `<div class="docrow">${icon(ic)}<b>${title}</b><span class="spacer"></span>${btn}</div>`;
-  const pr = k => `<button class="btn sm" data-doc="${k}">${icon('print')}列印</button>`;
+  const pr = k => `<button class="btn sm pbtn" title="列印" aria-label="列印" data-doc="${k}">${icon('print')}</button>`;
   const hasLots = D.events.some(e => e.team && e.final && e.final.size);
-  // 依用到的時間分兩組：賽前列印（含下面的繳費證明、裁判簽到表）、比賽當天
-  const list = `<div class="panel docs dlist"><h2>賽前列印</h2>
+  // 全部都要事先列印，不分組；電腦上排成兩欄
+  const list = `<div class="panel docs dlist dgrid">
     ${item('external', '即時賽程 QR code', pr('qr'))}
     ${item('speaker', '廣播用生僻字表', pr('rare'))}
     ${item('tables', '空白球桌圖', pr('blank'))}
-    ${item('clipboard', '場次小紙條', `<select id="docev">${evs.map(ev => `<option value="${ev}">${ev}</option>`).join('')}<option value="">全部</option></select><button class="btn sm" data-doc="slips" ${evs.length ? '' : 'disabled'}>${icon('print')}列印</button>`)}
-    ${item('link', '拆桌小紙條', pr('split'))}</div>`;
-  const dayList = `<div class="panel docs dlist"><h2>比賽當天</h2>
+    ${item('clipboard', '場次小紙條', `<select id="docev">${evs.map(ev => `<option value="${ev}">${ev}</option>`).join('')}<option value="">全部</option></select><button class="btn sm pbtn" title="列印" aria-label="列印" data-doc="slips" ${evs.length ? '' : 'disabled'}>${icon('print')}</button>`)}
+    ${item('link', '拆桌小紙條', pr('split'))}
     ${item('shuffle', '決賽籤', hasLots ? pr('lots') : '<span class="small muted">決賽籤表規劃好後產生</span>')}
     ${item('trophy', '領獎簽收表', pr('award'))}</div>`;
   // 繳費證明：依籤表算各單位的項目與金額；停車證、抬頭可以手動改，或由大會台資料帶入
@@ -46,7 +45,7 @@ export function docsView(s, D, extra = {}) {
   // 只列要開繳費證明的單位；其他單位按「加入其他單位」才展開
   const shown = sec.rcAll ? units : units.filter(u => (c.rc[u.unit] || {}).on);
   const head = (k, title, sum, btns) => `<div class="row"><div class="row phead" data-docsec="${k}" role="button" tabindex="0" aria-expanded="${!!sec[k]}" style="flex:1;gap:8px"><h2 style="margin:0">${title}</h2><span class="small muted">${sum}</span>${icon(sec[k] ? 'chevup' : 'chevdown')}</div>${btns}</div>`;
-  const rc = `<div class="panel docs">${head('rc', '繳費證明', `${on} 個單位`, `${extra.synced ? '' : `<button class="btn ghost sm" data-rcload>${icon('download')}登入並帶入大會台資料</button>`}<button class="btn sm" data-doc="rcpt" ${on ? '' : 'disabled'}>${icon('print')}列印 ${on} 張</button>`)}${sec.rc ? `
+  const rc = `<div class="panel docs">${head('rc', '繳費證明', '', `${extra.synced ? '' : `<button class="btn ghost sm" data-rcload>${icon('download')}登入並帶入大會台資料</button>`}<button class="btn sm pbtn" title="列印" aria-label="列印" data-doc="rcpt" ${on ? '' : 'disabled'}>${icon('print')}</button>`)}${sec.rc ? `
     <div class="row small" style="gap:10px;margin:8px 0;flex-wrap:wrap">${[['team', '團體'], ['single', '單打'], ['double', '雙打'], ['park', '停車證']].map(([k, l]) => `<label>${l} <input type="number" min="0" data-fee="${k}" value="${c.fee[k]}" style="width:70px"></label>`).join('')}
       <label style="flex:1;min-width:260px">活動名稱 <input data-rcname value="${esc(c.eventName || `${fullTitle(s)}全國大專校院桌球錦標賽`)}" style="width:100%"></label></div>
     <div class="small" style="margin:0 0 8px;padding:6px 10px;background:#fff6d6;border-left:4px solid var(--yellow);border-radius:6px">報名費依籤表計算，例外（男單只繳正取、退費等）請直接改「報名費」，列印前請核對</div>
@@ -56,14 +55,14 @@ export function docsView(s, D, extra = {}) {
       <button class="btn ghost sm" data-rcall style="margin-top:8px">${icon(sec.rcAll ? 'chevup' : 'plus')}${sec.rcAll ? '只看要開的單位' : '加入其他單位'}</button>` : '<p class="small muted">尚未匯入籤表。</p>'}` : ''}</div>`;
   // 裁判簽到表：班次與名單
   const dn = (s.dates || []).length || 2;
-  const ref = `<div class="panel docs">${head('ref', '裁判簽到表', `${c.refs.filter(r => r.name).length} 位`, `<button class="btn sm" data-doc="refsign" ${c.refs.some(r => r.name) ? '' : 'disabled'}>${icon('print')}列印</button>`)}${sec.ref ? `
+  const ref = `<div class="panel docs">${head('ref', '裁判簽到表', '', `<button class="btn sm pbtn" title="列印" aria-label="列印" data-doc="refsign" ${c.refs.some(r => r.name) ? '' : 'disabled'}>${icon('print')}</button>`)}${sec.ref ? `
     <h3>班次</h3><table class="list small"><thead><tr><th>日期</th><th>時段</th><th>每位</th><th></th></tr></thead><tbody>
       ${c.shifts.map((x, i) => `<tr><td><select data-shday="${i}">${Array.from({ length: dn }, (_, d) => `<option value="${d}" ${x.day === d ? 'selected' : ''}>${esc(dayText(s, d))}</option>`).join('')}</select></td><td><input data-sht="${i}" value="${esc(x.t)}" style="width:110px"></td><td><input type="number" min="0" data-shpay="${i}" value="${x.pay}" style="width:70px"> 元</td><td><button class="btn ghost sm px" data-shdel="${i}" aria-label="刪除" title="刪除">${icon('close')}</button></td></tr>`).join('')}
       <tr><td colspan="4"><button class="btn ghost sm" data-shadd>${icon('plus')}班次</button></td></tr></tbody></table>
     <h3>名單</h3><div class="pastebox"><textarea data-rfpaste rows="2" placeholder="王小明 李大華 陳一"></textarea><button class="btn sm" data-rfparse>解析</button></div>
     ${c.refs.length ? `<table class="list small"><thead><tr><th>系名</th><th>姓名</th>${c.shifts.map(x => `<th>${esc(dateShort(s, x.day))}<br><span class="muted">${esc(x.t)}</span></th>`).join('')}<th>電話</th><th></th></tr></thead><tbody>
       ${c.refs.map((r, i) => `<tr><td><input data-rfdept="${i}" value="${esc(r.dept || '')}" style="width:60px"></td><td><input data-rfname="${i}" value="${esc(r.name)}" style="width:90px"></td>${c.shifts.map((_, j) => `<td style="text-align:center"><input type="checkbox" data-rfon="${i}|${j}" ${(r.on || []).includes(j) ? 'checked' : ''}></td>`).join('')}<td><input data-rfphone="${i}" value="${esc(r.phone || '')}" inputmode="tel" style="width:110px"></td><td><button class="btn ghost sm px" data-rfdel="${i}" aria-label="刪除" title="刪除">${icon('close')}</button></td></tr>`).join('')}</tbody></table>` : ''}` : ''}</div>`;
-  return list + rc + ref + dayList;
+  return list + rc + ref;
 }
 
 /** 文件頁的輸入框：改了就存到這台電腦；回傳 true 表示要重畫 */
@@ -142,15 +141,18 @@ function rareSheet(s, list, RARE) {
   `<h1>${esc(`${s.edition || ''}${s.title || '交大盃'}`)} 廣播用生僻字表</h1>${list.length ? `<table><thead><tr><th>項目</th><th>場次</th><th>全稱</th><th>讀音</th></tr></thead><tbody>${rows}</tbody></table>` : '<p>籤表裡沒有生僻字。</p>'}`);
 }
 
-// ---------------- 空白球桌圖：和球桌狀態一樣的排列，給場控手寫分配 ----------------
+// ---------------- 空白球桌圖：A4 直式一張，上下兩份；每排 8 桌，號碼在右下角，給場控手寫分配 ----------------
 function blankTables(s) {
-  const n = s.tables || 24, per = perCol(n), cols = Math.ceil(n / per);
-  const cell = t => { const r = Math.ceil(t / per), c = t - (r - 1) * per; return `<div class="t" style="grid-row:${per + 1 - c};grid-column:${r}"><span>${t}</span></div>`; };
-  const board = `<div class="bd" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${per},1fr) 7mm">${Array.from({ length: n }, (_, i) => cell(i + 1)).join('')}<div class="dk" style="grid-row:${per + 1};grid-column:1/-1">大會台</div></div>`;
-  openPrint(fname(s, '黑白', 'A4', 2, '空白球桌圖', true), `@page { size: A4 landscape; margin: 8mm; } .pg { height: 190mm; display: flex; flex-direction: column; page-break-after: always; } .pg:last-child { page-break-after: auto; }
-    .hd { display: flex; gap: 10mm; font-size: 12pt; margin-bottom: 3mm; } .hd span { border-bottom: 1px solid #14233b; min-width: 40mm; }
-    .bd { flex: 1; display: grid; gap: 2.5mm; } .t { border: 1.2px solid #14233b; border-radius: 2mm; position: relative; } .t span { position: absolute; top: 1mm; left: 2mm; font-weight: 700; font-size: 12pt; } .dk { background: var(--blue); color: #fff; text-align: center; letter-spacing: 4pt; font-size: 11pt; border-radius: 1.5mm; display: flex; align-items: center; justify-content: center; }`,
-  [1, 2].map(() => `<div class="pg"><div class="hd">時段 <span></span> 項目 <span></span></div>${board}</div>`).join(''));
+  const n = s.tables || 24, cols = 8, rows = Math.ceil(n / cols);
+  const board = `<div class="bd" style="grid-template-rows:repeat(${rows},1fr)">${Array.from({ length: n }, (_, i) => `<div class="t"><span>${i + 1}</span></div>`).join('')}</div>`;
+  const half = `<div class="half"><div class="hd">時段 <span></span> 項目 <span></span></div>${board}</div>`;
+  openPrint(fname(s, '黑白', 'A4', 1, '空白球桌圖'), `@page { size: A4 portrait; margin: 0; }
+    .pg { width: 210mm; height: 297mm; display: grid; grid-template-rows: 1fr 1fr; }
+    .half { padding: 12mm 16mm 14mm; display: flex; flex-direction: column; } .half + .half { border-top: 0.3mm dashed #9aa7bb; }
+    .hd { display: flex; gap: 6mm; font-size: 11pt; margin-bottom: 6mm; } .hd span { border-bottom: 0.3mm solid #14233b; min-width: 40mm; }
+    .bd { flex: 1; display: grid; grid-template-columns: repeat(${cols}, 1fr); column-gap: 7mm; row-gap: 8mm; }
+    .t { border: 0.3mm solid #14233b; position: relative; } .t span { position: absolute; right: 1.2mm; bottom: 0.8mm; font-size: 7pt; }`,
+  `<div class="pg">${half}${half}</div>`);
 }
 
 // ---------------- 小紙條：A4 一張 4 欄 × 8 列 ----------------

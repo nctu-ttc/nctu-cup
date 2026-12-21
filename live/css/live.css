@@ -934,3 +934,10 @@ details.annmore2 > div { position: absolute; left: 0; bottom: calc(100% + 4px); 
 /* 文件頁：手機上標題與按鈕換行，標題不被擠成直的 */
 .panel.docs > .row { flex-wrap: wrap; }
 .panel.docs .phead h2 { white-space: nowrap; }
+
+/* 文件頁：一個清單，電腦上兩欄；列印鈕只有圖示 */
+.docs.dlist.dgrid { max-width: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; padding-top: 8px; padding-bottom: 8px; }
+.docs.dlist.dgrid .docrow:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+@media (max-width: 760px) { .docs.dlist.dgrid { grid-template-columns: 1fr; } .docs.dlist.dgrid .docrow:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--line); } }
+.btn.pbtn { padding-left: 10px; padding-right: 10px; }
+.btn.pbtn .icon { margin: 0; }

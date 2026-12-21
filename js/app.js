@@ -149,7 +149,7 @@ function stepUpload() {
   const kinds = ['men', 'women', 'social'];
   $('#main').innerHTML = `
   <section class="panel">
-    <h2>上傳報名表單回應</h2>
+    <h2>上傳報名表單回應 <span class="small muted" style="font-weight:400">.xlsx 檔</span></h2>
     <div class="drops">
       ${kinds.map(k => {
         const src = S.sources[k];
