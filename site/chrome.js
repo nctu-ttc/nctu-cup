@@ -51,7 +51,7 @@ function userHtml() {
 function drawTop() {
   const top = $('#stop'); if (!top) return;
   top.classList.toggle('open', menuOpen);
-  top.innerHTML = `<a class="sbrand" href="${base}"><img src="${base}live/img/logo.png" alt="" data-brand><b>交大盃</b></a>
+  top.innerHTML = `<a class="sbrand" href="${base}" aria-label="交大盃首頁"><img class="swide" src="${base}site/logo-wide.png" alt="交大盃"></a>
     <nav class="snav">${navItems().map(x => `<div class="sni ${x.sub ? 'dd' : ''}">${x.h ? `<a href="${x.h}" class="${x.on ? 'on' : ''}">${x.t}${x.sub ? icon('chevdown') : ''}</a>` : `<button class="sother ${x.on ? 'on' : ''}" aria-haspopup="true">${x.t}${icon('chevdown')}</button>`}
       ${x.sub ? `<div class="sdd">${x.sub.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join('')}</div>` : ''}</div>`).join('')}</nav>
     <div class="suser">${userHtml()}</div>
@@ -71,7 +71,7 @@ function drawFoot() {
   const f = $('#sfoot'); if (!f) return;
   const col = (t, items) => `<div class="sfcol"><h4>${t}</h4><ul class="sflist">${items.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
   const ln = (t, h) => `<a href="${h}">${t}</a>`;
-  f.innerHTML = `<div class="sfoot2"><div class="sfbrand"><img src="${base}live/img/logo.png" alt="" data-brand><div><b>交大盃</b><span>全國大專校院桌球錦標賽</span></div>
+  f.innerHTML = `<div class="sfoot2"><div class="sfbrand"><div><img class="swide" src="${base}site/logo-wide.png" alt="交大盃"><span>全國大專校院桌球錦標賽</span></div>
       <p class="sfaddr">${icon('pin')}<span>國立陽明交通大學 光復校區 體育館<br>新竹市東區大學路1001號</span></p></div>
     ${col('網站導覽', [ln('最新消息', `${base}news/`), ln('報名', `${base}reg/#reg`), ln('賽程', `${base}live/`), ln('歷屆成績', `${base}records/`)])}
     ${col('參賽資訊', [ln('交通與住宿', `${base}info/`), ln('常見問題', `${base}faq/`), ln('線上點單', `${base}live/lineup.html`), ln('失物招領', `${base}lost/`)])}

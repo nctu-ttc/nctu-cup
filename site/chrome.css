@@ -85,3 +85,9 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 /* 共用頁首時：舊的頁首隱藏；彈出視窗蓋在頁首上面 */
 .schrome #top[hidden], .schrome .top[hidden] { display: none !important; }
 .schrome .modal-bg { z-index: 60; }
+
+/* 交大盃橫式標誌（狐狸球拍與字） */
+.sbrand img.swide { width: auto; height: 44px; display: block; border-radius: 0; background: none; }
+.sfbrand img.swide { width: auto; height: 64px; border-radius: 0; background: none; display: block; margin-bottom: 6px; }
+@media (max-width: 860px) { .sbrand img.swide { height: 38px; } }
+.sfbrand { grid-template-columns: 1fr; }
