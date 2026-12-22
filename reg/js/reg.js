@@ -177,7 +177,7 @@ function recView(st) {
   const s = st.settings, ph = phase(st), leads = leadsOf(st);
   const pn = s.payNotices || []; // 有報名過的帳號都看得到，不論繳費狀態
   const again = leads.map(l => `<button class="btn ghost sm" data-payagain="${l.id}">${leads.length > 1 ? `${esc([...new Set(batchRegs(st, l).map(r => r.unit))].join('、'))} ` : ''}匯款回報</button>`).join('');
-  const notice = pn.length ? `<div class="panel noticep"><div class="row"><h3>${icon('bell')}不明款項公告</h3><span class="spacer"></span>${again}</div>${pn.map(x => { const n = noticeParts(x); return `<div class="nrow">${n.at ? `<b>${esc(n.amt)} 元</b><span>收到款項時間：${esc(n.at)}</span>` : `<span>${esc(x.text)}</span>`}<span class="muted">公告時間：${fmtTime(x.ts)}</span></div>`; }).join('')}</div>` : '';
+  const notice = pn.length ? `<div class="panel noticep"><div class="row"><h3>${icon('bell')}不明款項公告</h3><span class="small">請匯款人回報末五碼與單位</span><span class="spacer"></span>${again}</div>${pn.map(x => { const n = noticeParts(x); return `<div class="nrow">${n.at ? `<b>${esc(n.amt)} 元</b><span>收到款項時間：${esc(n.at)}</span>` : `<span>${esc(x.text)}</span>`}<span class="muted">公告時間：${fmtTime(x.ts)}</span></div>`; }).join('')}</div>` : '';
   if (!leads.length) return `<div class="panel"><p class="muted" style="margin:0">這個帳號還沒有報名資料。</p></div>`;
   return notice + leads.map(l => recCard(st, l, ph)).join('');
 }
