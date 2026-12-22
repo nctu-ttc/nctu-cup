@@ -53,7 +53,8 @@ const shortCols = x => SHORT[x.e ? 'entry' : 'unit'].map(k => { const c = x.cell
 const isUnit = () => sheet.ev === 'unit';
 function sheetRows(st, name) {
   const names = name ? [name] : isUnit() ? ['unit'] : sheet.ev ? [KIND[sheet.ev] === 'team' ? 'team' : 'ind'] : ['team', 'ind'];
-  let rows = names.flatMap(n => sheetDef(st, n));
+  // 報名者刪掉的隊伍、選手不列（單位明細與修改紀錄看得到）
+  let rows = names.flatMap(n => sheetDef(st, n)).filter(x => !x.e || x.e.status !== 'out');
   if (sheet.ev && !isUnit()) rows = rows.filter(x => x.e.ev === sheet.ev);
   if (sheet.st && !isUnit()) rows = rows.filter(x => stOf(st, x.e) === sheet.st);
   const ts = sheet.q.split(/\s+/).filter(Boolean);
@@ -77,7 +78,7 @@ function viewSheet(st) {
   const more = x => { const shown = SHORT[x.e ? 'entry' : 'unit']; return `<tr class="xrow"><td colspan="${head.length + 1}"><div class="xgrid">${x.cells.filter(c => !shown.includes(c[0]) && c[2] !== '' && c[2] != null).map(c => `<div><span>${esc(c[1])}</span>${esc(c[2])}</div>`).join('')}</div><button class="btn ghost sm" data-unit="${x.r.id}">單位明細</button></td></tr>`; };
   return `<div class="panel"><div class="row frow">
       <select data-fev aria-label="項目">${opt('', '全部項目', sheet.ev)}${EVENTS.map(e => opt(e, e, sheet.ev)).join('')}${opt('unit', '報名單位', sheet.ev)}</select>
-      ${isUnit() ? '' : `<select data-fst aria-label="狀態">${opt('', '全部狀態', sheet.st)}${opt('ok', '正取', sheet.st)}${opt('unpaid', '待匯款', sheet.st)}${opt('wait', '候補', sheet.st)}${opt('out', '已退出', sheet.st)}</select>`}
+      ${isUnit() ? '' : `<select data-fst aria-label="狀態">${opt('', '全部狀態', sheet.st)}${opt('ok', '正取', sheet.st)}${opt('unpaid', '待匯款', sheet.st)}${opt('wait', '候補', sheet.st)}</select>`}
       <label class="sbox">${icon('search')}<input id="sq" type="search" placeholder="搜尋" value="${esc(sheet.q)}"></label><span class="spacer"></span>
       <span class="small muted">${rows.length} 筆</span><button class="btn ghost sm" data-xlsx aria-label="匯出 Excel" title="匯出 Excel">${icon('download')}Excel</button></div>
     <div class="gsheet short"><table><thead><tr><th class="rn"></th>${head.map(c => `<th data-sort="${c[0]}" class="${sheet.sort === c[0] ? 'on' : ''}">${esc(c[1])}${sheet.sort === c[0] ? (sheet.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
@@ -172,7 +173,7 @@ function viewPay(st) {
     <div class="pills" style="margin:8px 0">${[['reported', '待對帳'], ['mismatch', '金額不符'], ['none', '尚未回報'], ['received', '已收到'], ['', '全部']].map(([k, t]) => `<button class="${payFilter === k ? 'on' : ''}" data-pf="${k}">${t}${k ? `（${cnt(k)}）` : ''}</button>`).join('')}</div>
     <table class="list payt"><thead><tr><th>單位</th><th class="r">應繳</th><th>匯款回報</th><th>狀態</th>${done ? '<th>對帳時間</th>' : ''}${act ? '<th>對帳</th>' : ''}</tr></thead><tbody>
     ${rows || '<tr><td colspan="6" class="muted">沒有資料</td></tr>'}</tbody></table></div>
-    <div class="panel"><h2>不明款項公告</h2><p class="small muted" style="margin:0 0 8px">只有還沒回報匯款或金額不符的報名者看得到。</p>
+    <div class="panel"><h2>不明款項公告</h2><p class="small muted" style="margin:0 0 8px">有報名過的帳號都看得到，顯示在報名紀錄。</p>
       ${notes.map(x => `<div class="row small" style="padding:4px 0;border-top:1px solid var(--line)"><span class="muted">${fmtTime(x.ts)}</span><span>${esc(x.text)}</span><span class="spacer"></span><button class="btn ghost sm danger" data-ndel="${x.id}" aria-label="刪除">${icon('trash')}</button></div>`).join('')}
       <div class="row" style="margin-top:8px">入帳時間<input type="datetime-local" data-ntime>金額<input type="number" min="1" data-namt style="width:110px">元<button class="btn ghost sm" data-nadd>${icon('plus')}發布</button></div></div>`;
 }
@@ -187,9 +188,17 @@ async function exportPay(st) {
 }
 
 // ---------------- 修改紀錄 ----------------
+let reqQ = '';
+const REQ_MAX = 200;
+function reqRows(st) {
+  const ks = reqQ.split(/\s+/).filter(Boolean);
+  const all = Object.values(st.regs).flatMap(r => r.log.map(l => ({ r, l }))).filter(({ r, l }) => { const t = `${r.unit} ${l.text} ${l.by}`; return ks.every(k => t.includes(k)); }).sort((a, b) => b.l.ts - a.l.ts);
+  return all.slice(0, REQ_MAX).map(({ r, l }) => `<tr><td class="nowrap">${fmtTime(l.ts)}</td><td class="nowrap">${esc(r.unit)}</td><td>${esc(l.text)}</td><td class="muted">${esc(l.by)}</td></tr>`).join('')
+    + (all.length > REQ_MAX ? `<tr><td colspan="4" class="muted">只列出最近 ${REQ_MAX} 筆，共 ${all.length} 筆，其他請用搜尋</td></tr>` : all.length ? '' : '<tr><td colspan="4" class="muted">沒有資料</td></tr>');
+}
 function viewReq(st) {
-  const logs = Object.values(st.regs).flatMap(r => r.log.map(l => ({ r, l }))).sort((a, b) => b.l.ts - a.l.ts).slice(0, 100);
-  return `<div class="panel"><h2>最近修改</h2><table class="list small"><tbody>${logs.map(({ r, l }) => `<tr><td class="nowrap">${fmtTime(l.ts)}</td><td class="nowrap">${esc(r.unit)}</td><td>${esc(l.text)}</td><td class="muted">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="panel"><div class="row frow"><h2 style="margin:0">修改紀錄</h2><span class="spacer"></span><label class="sbox">${icon('search')}<input id="rq" type="search" placeholder="搜尋單位、姓名、帳號" value="${esc(reqQ)}"></label></div>
+    <div style="overflow-x:auto"><table class="list small"><thead><tr><th>時間</th><th>單位</th><th>修改內容</th><th>帳號</th></tr></thead><tbody id="rqb">${reqRows(st)}</tbody></table></div></div>`;
 }
 
 // ---------------- Q&A ----------------
@@ -372,6 +381,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && detail) 
 // 有人在打字（設定、備註）時，其他分頁的更新先不重畫
 document.addEventListener('input', ev => { if (tab === 'set' && ev.target.closest('[data-qi], [data-qfb]')) saveQa(); });
 document.addEventListener('change', ev => { if (tab === 'set' && ev.target.matches('[data-qmail]')) saveQa(true); });
+document.addEventListener('input', ev => { if (ev.target.id === 'rq') { reqQ = ev.target.value; $('#rqb').innerHTML = reqRows(getState()); } });
 onUser(() => render());
 document.addEventListener('change', ev => { if (tab === 'set' && ev.target.matches('[data-s], [data-tl], [data-ev]')) saveField(ev.target); });
 subscribe(() => { if (quiet) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.id !== 'sq') return; render(); });

@@ -281,3 +281,11 @@ details.afold[open] > summary .icon { transform: rotate(180deg); }
 .afb { margin-top: 12px; overflow-x: auto; }
 .afb .grid4 { grid-template-columns: repeat(auto-fill, minmax(226px, 1fr)); }
 .setbar { margin: 0 0 10px; }
+
+/* ---- 報名前準備 ---- */
+.ex { font: inherit; font-weight: 700; background: #f1f4f9; border-radius: 6px; padding: 2px 8px; display: inline-block; }
+.prep0 { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; background: #fbfcfe; }
+.prep0 > summary b { color: var(--blue); }
+.fcol { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
+.fcol .btn { justify-content: center; }
+.tabs.rtabs { margin-bottom: 14px; }

@@ -41,7 +41,7 @@ export function timelineFrom(day1) {
   const shift = v => { const t = Date.parse(v.length > 10 ? v : `${v}T00:00`) - base + d; const x = new Date(t - new Date().getTimezoneOffset() * 6e4).toISOString(); return v.length > 10 ? x.slice(0, 16) : x.slice(0, 10); };
   return Object.fromEntries(Object.entries(T13.timeline).map(([k, v]) => [k, shift(v)]));
 }
-export const TL_LABEL = { open: '開始報名', close: '報名與匯款確認截止', waitPayStart: '候補匯款開始', waitPayEnd: '候補匯款截止', waitMailStart: '開始寄候補信', waitMailEnd: '候補信寄完', editClose: '名單修改截止', drawAt: '抽籤', publish: '公布籤表' };
+export const TL_LABEL = { open: '開始報名', close: '報名與匯款確認截止', waitMailStart: '開始寄候補信', waitMailEnd: '候補信寄完', waitPayStart: '候補匯款開始', waitPayEnd: '候補匯款截止', editClose: '名單修改截止', drawAt: '抽籤', publish: '公布籤表' };
 
 /** 預設設定（每年在管理頁修改，不必改程式） */
 export function defaultSettings() {
