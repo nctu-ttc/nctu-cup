@@ -28,7 +28,7 @@ function render() {
   const badge = k => (k === 'pay' && unpaid && fin() ? `<span class="badge">${unpaid}</span>` : '');
   $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'pay' || fin()).map(([k, t, sub]) => `${k === 'req' ? '<span class="tsp"></span>' : ''}<button class="${tab === k ? 'on' : ''}${sub ? ' tsub' : ''}" data-tab="${k}">${t}${badge(k)}</button>`).join('');
   if (tab === 'pay' && !fin()) tab = 'sheet';
-  $('#main').innerHTML = (DEMO ? demoBar('<button class="btn ghost sm" data-reset>重設示範資料</button>') : '') + ({ sheet: viewSheet, quota: viewQuota, wait: viewWait, pay: viewPay, req: viewReq, set: st2 => viewSet(st2) + viewQa(st2) }[tab])(st);
+  $('#main').innerHTML = (DEMO ? demoBar('<button class="btn ghost sm" data-reset>重設示範資料</button>') : '') + ({ sheet: viewSheet, quota: viewQuota, wait: viewWait, pay: viewPay, req: viewReq, set: viewSet }[tab])(st);
   drawDetail();
 }
 
@@ -118,7 +118,7 @@ function viewWait(st) {
   const promoted = Object.values(st.regs).flatMap(r => r.entries.filter(e => e.promotedAt && e.status !== 'out').map(e => ({ r, e }))).sort((a, b) => b.e.promotedAt - a.e.promotedAt);
   const blocks = EVENTS.map(ev => { const q = quotaOf(st, ev), c = s.events[ev]; if (!q.wait) return ''; return `<div class="panel"><div class="row"><h2 style="margin:0">${ev} 候補（${q.wait}）</h2><span class="small muted">${q.left === Infinity || q.left ? `目前尚餘 ${num(q.left)} 名額` : '目前沒有空出的名額'}${c.perUnitOk ? '，順序為每輪每校遞補一位' : ''}</span><span class="spacer"></span><button class="btn ghost sm" data-failall="${ev}">${icon('mail')}擬未遞補通知信</button></div>
       <table class="list"><thead><tr><th>順位</th><th>單位</th><th>隊名／選手</th><th>報名時間</th><th></th></tr></thead><tbody>${q.waitList.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.r.unit)}</td><td>${esc(entryName(x.e))}</td><td class="small">${fmtTime(x.e.ts)}</td><td class="r"><button class="btn sm" data-promote="${x.r.id}|${x.e.id}">${icon('check')}遞補</button></td></tr>`).join('')}</tbody></table></div>`; }).join('');
-  return `<div class="panel"><h2>遞補流程</h2><ol class="small" style="margin:0;padding-left:20px;line-height:1.8"><li>報名與匯款確認截止（${fmtDT(t.close)}）後，有空出的名額時，按候補名單的「遞補」，該筆改為正取並設定繳費期限（${s.payDays} 天，可在設定修改）。</li><li>系統開啟一封寫好的候補成功信（應繳金額、匯款資訊、繳費期限），由總務確認後寄出。候補匯款期間：${fmtRange(t.waitPayStart, t.waitPayEnd)}。</li><li>沒有遞補到的，按「擬未遞補通知信」，用密件副本一次寄給同項目所有未遞補的聯絡人。候補信預計 ${fmtRange(t.waitMailStart, t.waitMailEnd)} 寄出。</li><li>期限內未回報匯款會在下方標示，由大會決定是否繼續往下遞補。</li></ol></div>
+  return `${fold('flow', '遞補流程', `<ol class="small" style="margin:0;padding-left:20px;line-height:1.8"><li>報名與匯款確認截止（${fmtDT(t.close)}）後，有空出的名額時，按候補名單的「遞補」，該筆改為正取並設定繳費期限（${s.payDays} 天，可在設定修改）。</li><li>系統開啟一封寫好的候補成功信（應繳金額、匯款資訊、繳費期限），由總務確認後寄出。候補匯款期間：${fmtRange(t.waitPayStart, t.waitPayEnd)}。</li><li>沒有遞補到的，按「擬未遞補通知信」，用密件副本一次寄給同項目所有未遞補的聯絡人。候補信預計 ${fmtRange(t.waitMailStart, t.waitMailEnd)} 寄出。</li><li>期限內未回報匯款會在下方標示，由大會決定是否繼續往下遞補。</li></ol>`)}
     ${blocks || '<div class="panel"><p class="muted">目前沒有候補。</p></div>'}
     ${promoted.length ? `<div class="panel"><h2>已遞補</h2><table class="list"><thead><tr><th>項目</th><th>單位</th><th>隊名／選手</th><th>遞補時間</th><th>繳費期限</th><th>繳費狀態</th><th></th></tr></thead><tbody>${promoted.map(({ r, e }) => { const ps = payState(st, r), late = Date.parse(e.payDue) < now && (ps === 'none'); return `<tr class="${late ? 'late' : ''}"><td>${e.ev}</td><td>${esc(r.unit)}</td><td>${esc(entryName(e))}</td><td class="small">${fmtTime(e.promotedAt)}</td><td class="small">${esc(fmtDT(e.payDue))}${late ? ' <b style="color:var(--red)">已逾期</b>' : ''}</td><td><span class="pay ${ps}">${PAY_TEXT[ps]}</span></td><td class="r"><button class="btn ghost sm" data-pmail="${r.id}|${e.id}">${icon('mail')}再開一次信</button></td></tr>`; }).join('')}</tbody></table></div>` : ''}`;
 }
@@ -168,7 +168,7 @@ function viewPay(st) {
       ${done ? `<td class="small nowrap">${ps === 'received' && r.fin.at ? fmtTime(r.fin.at) : ''}</td>` : ''}
       ${act ? `<td>${can ? `<div class="row" style="gap:6px"><button class="btn sm" data-recv="${r.id}">${icon('check')}已收到</button><button class="btn ghost sm" data-mis="${r.id}">金額不符</button><input class="note-in" data-mnote="${r.id}" placeholder="給參賽者備註"></div>` : ''}</td>` : ''}</tr>`;
   }).join('');
-  return `<div class="panel"><div class="row"><h2 style="margin:0">繳費對帳</h2><span class="small muted">只有總召、總務看得到匯款明細</span><span class="spacer"></span>${cnt('none') ? `<button class="btn ghost sm" data-remind>${icon('mail')}提醒未回報（${cnt('none')}）</button>` : ''}<button class="btn ghost sm" data-payx>${icon('download')}匯出 Excel</button></div>
+  return `<div class="panel"><div class="row"><h2 style="margin:0">繳費對帳</h2><span class="spacer"></span>${cnt('none') ? `<button class="btn ghost sm" data-remind>${icon('mail')}提醒未回報（${cnt('none')}）</button>` : ''}<button class="btn ghost sm" data-payx>${icon('download')}匯出 Excel</button></div>
     <div class="pills" style="margin:8px 0">${[['reported', '待對帳'], ['mismatch', '金額不符'], ['none', '尚未回報'], ['received', '已收到'], ['', '全部']].map(([k, t]) => `<button class="${payFilter === k ? 'on' : ''}" data-pf="${k}">${t}${k ? `（${cnt(k)}）` : ''}</button>`).join('')}</div>
     <table class="list payt"><thead><tr><th>單位</th><th class="r">應繳</th><th>匯款回報</th><th>狀態</th>${done ? '<th>對帳時間</th>' : ''}${act ? '<th>對帳</th>' : ''}</tr></thead><tbody>
     ${rows || '<tr><td colspan="6" class="muted">沒有資料</td></tr>'}</tbody></table></div>
@@ -199,7 +199,7 @@ function viewQa(st) {
   const s = st.settings, cur = JSON.stringify(s.qa || []);
   // 資料庫的 Q&A 變了（剛讀到、或別的裝置改過），而這邊沒有正在打的字：用資料庫的版本
   if (!qaDraft || (!qaTyping && cur !== qaBase)) { qaDraft = JSON.parse(cur); qaBase = cur; }
-  return `<div class="panel" id="qawrap"><h2>常見問題</h2><p class="small muted" style="margin:0 0 10px">顯示在官網常見問題頁</p>
+  return `<div id="qawrap"><p class="small muted" style="margin:0 0 10px">顯示在官網常見問題頁</p>
     ${qaDraft.map((x, i) => `<div class="ebox" data-qi="${i}"><div class="row"><b>Q${i + 1}</b><span class="spacer"></span><button class="btn ghost sm" data-qup="${i}" ${i ? '' : 'disabled'} aria-label="上移">${icon('chevup')}</button><button class="btn ghost sm" data-qdown="${i}" ${i < qaDraft.length - 1 ? '' : 'disabled'} aria-label="下移">${icon('chevdown')}</button><button class="btn ghost sm danger" data-qdel="${i}">${icon('trash')}刪除</button></div>
       <label>問題<input data-qf="q" value="${esc(x.q)}"></label><label style="margin-top:6px">回答<textarea data-qf="a" rows="3">${esc(x.a)}</textarea></label></div>`).join('')}
     <button class="btn ghost sm" data-qadd>${icon('plus')}新增問題</button>
@@ -227,24 +227,28 @@ function drawQa() { const w = $('#qawrap'); if (w) w.outerHTML = viewQa(getState
 function readQa() { if (!qaDraft) return; $$('[data-qi]').forEach(box => { const x = qaDraft[Number(box.dataset.qi)]; x.q = $('[data-qf="q"]', box).value.trim(); x.a = $('[data-qf="a"]', box).value.trim(); }); }
 
 // ---------------- 設定 ----------------
+/** 可收合的區塊：點標題列任何地方展開、收起，重畫後保持原樣 */
+const folds = new Set(['base']);
+const fold = (k, t, body, extra = '') => `<details class="panel afold" data-fold="${k}" ${folds.has(k) ? 'open' : ''}><summary><h2>${t}</h2>${icon('chevdown')}</summary><div class="afb" ${extra}>${body}</div></details>`;
+document.addEventListener('toggle', ev => { const k = ev.target.dataset && ev.target.dataset.fold; if (k) ev.target.open ? folds.add(k) : folds.delete(k); }, true);
 let showHist = false;
 function viewSet(st) {
   const s = st.settings, t = s.timeline || {};
   const f = (k, v, ty = 'text', w = 180) => `<input data-s="${k}" type="${ty}" value="${esc(v)}" style="width:${w}px">`;
   const tl = k => `<label>${TL_LABEL[k]}<input data-tl="${k}" type="${/T/.test(t[k] || 'T') ? 'datetime-local' : 'date'}" value="${esc(t[k] || '')}" style="width:210px"></label>`;
-  return `<div class="panel"><div class="row"><h2 style="margin:0">細項設定</h2><span class="spacer"></span><button class="btn ghost sm" data-hist>${icon('list')}往年紀錄</button></div>
-    <div class="grid4" style="margin-top:10px"><label>名稱${f('title', s.title)}</label><label>屆數${f('edition', s.edition)}</label><label>比賽第一天${f('d0', s.dates[0], 'date')}</label><label>比賽第二天${f('d1', s.dates[1], 'date')}</label></div>
+  return `<div class="row setbar"><span class="small muted" id="setstat">修改後自動儲存</span><span class="spacer"></span><button class="btn ghost sm" data-hist>${icon('list')}往年紀錄</button></div>
+    ${fold('base', '賽事與期程', `<div class="grid4"><label>名稱${f('title', s.title)}</label><label>屆數${f('edition', s.edition)}</label><label>比賽第一天${f('d0', s.dates[0], 'date')}</label><label>比賽第二天${f('d1', s.dates[1], 'date')}</label></div>
     <h3>期程</h3><div class="row small"><button class="btn ghost sm" data-autotl>${icon('swap')}依比賽第一天自動計算</button><span class="muted">照第十三屆的間隔推算，算完可以再個別修改</span></div>
-    <div class="grid4">${Object.keys(TL_LABEL).map(tl).join('')}</div>
-    <h3>繳費</h3><div class="grid4"><label>停車證每張（元）${f('parkingPrice', s.parkingPrice, 'number', 100)}</label><label>遞補繳費期限（天）${f('payDays', s.payDays, 'number', 100)}</label>
+    <div class="grid4">${Object.keys(TL_LABEL).map(tl).join('')}</div>`)}
+    ${fold('fee', '繳費', `<div class="grid4"><label>停車證每張（元）${f('parkingPrice', s.parkingPrice, 'number', 100)}</label><label>遞補繳費期限（天）${f('payDays', s.payDays, 'number', 100)}</label>
       <label>匯款銀行${f('bankName', s.bank.name, 'text', 220)}</label><label>銀行代碼${f('bankCode', s.bank.code, 'text', 80)}</label><label>帳號${f('bankAcc', s.bank.account, 'text', 200)}</label>
-      <label>完成報名的條件<select data-s="basis">${Object.entries(BASIS).map(([k, x]) => `<option value="${k}" ${s.basis === k ? 'selected' : ''}>提交報名表＋${x}</option>`).join('')}</select></label></div>
-    <h3>各項目</h3><p class="small muted" style="margin:0 0 6px">上限、人數、字數填 0 為不限。</p>
+      <label>完成報名的條件<select data-s="basis">${Object.entries(BASIS).map(([k, x]) => `<option value="${k}" ${s.basis === k ? 'selected' : ''}>提交報名表＋${x}</option>`).join('')}</select></label></div>`)}
+    ${fold('evs', '各項目', `<p class="small muted" style="margin:0 0 6px">上限、人數、字數填 0 為不限。</p>
     <table class="list"><thead><tr><th>項目</th><th>上限</th><th>主辦預留</th><th>報名費</th><th>每隊人數</th><th>隊名字數</th><th>每單位上限</th><th>每校正取</th></tr></thead><tbody>
     ${EVENTS.map(ev => { const c = s.events[ev]; const n = (k, v, w = 70) => `<input type="number" min="0" data-ev="${ev}|${k}" value="${v ?? ''}" style="width:${w}px">`; return `<tr><td><b>${ev}</b></td><td>${n('quota', c.quota)}</td><td>${n('reserved', c.reserved)}</td><td>${n('fee', c.fee, 90)}</td><td>${KIND[ev] === 'team' ? `${n('min', c.min, 56)} ～ ${n('max', c.max, 56)} 人` : ''}</td><td>${ev === '社團' ? `${n('nameMax', c.nameMax, 56)} 字` : ''}</td><td>${KIND[ev] !== 'team' ? `${n('perUnit', c.perUnit, 56)} ${UNIT_WORD[KIND[ev]]}` : ''}</td><td>${KIND[ev] !== 'team' ? `${n('perUnitOk', c.perUnitOk, 56)} ${UNIT_WORD[KIND[ev]]}` : ''}</td></tr>`; }).join('')}</tbody></table>
-    <div class="grid4"><label>不受每校正取限制的單位${f('hostUnit', s.hostUnit, 'text', 160)}</label></div>
-    <h3>管理權限</h3><div class="grid4">${DEMO ? `<label>管理員帳號<textarea data-s="admins" rows="3">${esc((s.admins || []).join('\n'))}</textarea></label>` : '<p class="small muted">管理員帳號在首頁加入</p>'}${DEMO ? `<label>總召、總務帳號<textarea data-s="finance" rows="3">${esc(s.finance.join('\n'))}</textarea></label>` : ''}</div>
-    <div class="row" style="margin-top:12px"><button class="btn ghost" data-archive>${icon('download')}把今年設定存到往年紀錄</button>${DEMO ? '' : '<button class="btn ghost danger" data-wipe>清除全部報名資料</button>'}<span class="spacer"></span><button class="btn" data-save>${icon('check')}儲存設定</button></div></div>
+    <div class="grid4"><label>不受每校正取限制的單位${f('hostUnit', s.hostUnit, 'text', 160)}</label></div>`)}
+    <div class="panel"><div class="row"><button class="btn ghost" data-archive>${icon('download')}把今年設定存到往年紀錄</button>${DEMO ? '' : '<button class="btn ghost danger" data-wipe>清除全部報名資料</button>'}</div></div>
+    ${fold('qa', '常見問題', viewQa(st))}
     ${showHist ? histModal(s) : ''}`;
 }
 /** 期程時間軸：區間畫成一段，單一時間點畫成一點，比賽日畫成黃色 */
@@ -266,20 +270,28 @@ function histModal(s) {
       ${h.timeline ? tlChart(h) : ''}
       ${(h.notes || []).length ? `<ul class="small" style="margin:6px 0 0;padding-left:20px;line-height:1.7">${h.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`).join('') || '<p class="muted">還沒有紀錄。</p>'}</div></div>`;
 }
-function saveSet() {
-  const v = k => { const el = $(`[data-s="${k}"]`); return el ? el.value.trim() : ''; };
-  update(n => {
+/** 設定：改完一欄（離開欄位）就存那一欄。日期沒填完整、名稱清空時不存，避免官網日期或屆數消失 */
+let quiet = false; // 自己存的設定不重畫，免得打斷下一個欄位
+function saveField(el) {
+  const v = el.value.trim(), d = el.dataset, badDate = x => !/^20\d\d-/.test(x);
+  if ((d.tl || d.s === 'd0') && badDate(v)) return setStat('日期沒填完整，尚未儲存');
+  if (d.s === 'd1' && v && badDate(v)) return;
+  if (['title', 'edition', 'parkingPrice', 'payDays'].includes(d.s) && !v) return setStat('不能空白，尚未儲存');
+  quiet = true;
+  const done = update(n => {
     const s = n.settings;
-    s.title = v('title'); s.edition = v('edition'); s.dates = [v('d0'), v('d1')];
-    s.timeline = Object.fromEntries($$('[data-tl]').map(i => [i.dataset.tl, i.value]));
-    s.parkingPrice = Number(v('parkingPrice')) || 0; s.payDays = Number(v('payDays')) || 3; s.basis = v('basis'); s.hostUnit = v('hostUnit');
-    s.bank = { name: v('bankName'), code: v('bankCode'), account: v('bankAcc') };
-    if (DEMO) s.admins = v('admins').split(/\s+/).filter(Boolean);
-    if (DEMO) s.finance = v('finance').split(/\s+/).filter(Boolean);
-    $$('[data-ev]').forEach(inp => { const [ev, k] = inp.dataset.ev.split('|'); s.events[ev][k] = Number(inp.value) || 0; });
+    if (d.tl) s.timeline = { ...s.timeline, [d.tl]: v };
+    else if (d.ev) { const [ev, k] = d.ev.split('|'); s.events[ev][k] = Math.max(0, Number(v) || 0); }
+    else if (d.s === 'd0' || d.s === 'd1') { s.dates = [...s.dates]; s.dates[d.s === 'd0' ? 0 : 1] = v; }
+    else if (/^bank/.test(d.s)) s.bank = { ...s.bank, [{ bankName: 'name', bankCode: 'code', bankAcc: 'account' }[d.s]]: v };
+    else if (d.s === 'parkingPrice') s.parkingPrice = Number(v) || 0;
+    else if (d.s === 'payDays') s.payDays = Number(v) || 3;
+    else s[d.s] = v;
   });
-  toast('已儲存設定');
+  quiet = false;
+  Promise.resolve(done).then(() => { const t = new Date(); setStat(`已自動儲存 ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`); }, () => setStat('儲存失敗'));
 }
+function setStat(t) { const el = $('#setstat'); if (el) el.textContent = t; toast(t); }
 
 // ---------------- 單位明細 ----------------
 function drawDetail() {
@@ -342,9 +354,8 @@ document.addEventListener('click', ev => {
   }
   else if (d.failall) openMail(failMail(st, d.failall));
   else if (d.pmail) { const [rid, eid] = d.pmail.split('|'); const r = st.regs[rid]; openMail(promoteMail(st, r, r.entries.find(e => e.id === eid))); }
-  else if ('save' in d) saveSet();
   else if ('hist' in d) { showHist = !showHist; render(); }
-  else if ('autotl' in d) { const tl = timelineFrom($('[data-s="d0"]').value); if (!tl) { toast('請先填比賽第一天'); return; } Object.entries(tl).forEach(([k, x]) => { const el = $(`[data-tl="${k}"]`); if (el) el.value = x; }); toast('已依比賽日期推算，確認後按「儲存設定」'); }
+  else if ('autotl' in d) { const tl = timelineFrom($('[data-s="d0"]').value); if (!tl) { toast('請先填比賽第一天'); return; } if (!confirm('依比賽第一天重新計算全部期程？目前填的期程會被取代。')) return; update(n => { n.settings.timeline = tl; }); render(); toast('已依比賽日期推算並儲存'); }
   else if ('archive' in d) { if (!confirm('把目前的名額、費用、期程存成今年的往年紀錄？')) return; update(n => { const s = n.settings; const rec = { edition: s.edition, year: Number((s.dates[0] || '').slice(0, 4)) || 0, dates: s.dates.slice(), events: JSON.parse(JSON.stringify(s.events)), parkingPrice: s.parkingPrice, timeline: { ...s.timeline }, notes: [] }; s.history = (s.history || []).filter(h => h.edition !== s.edition).concat(rec); }); toast('已存到往年紀錄'); }
   else if (d.usehist) { const h = (st.settings.history || []).find(x => x.edition === d.usehist); if (h && confirm(`套用${h.edition}的名額、費用與各項目限制，期程依今年比賽第一天推算？`)) { update(n => { EVENTS.forEach(ev => { if (h.events[ev]) n.settings.events[ev] = { ...h.events[ev] }; }); if (h.parkingPrice) n.settings.parkingPrice = h.parkingPrice; const tl = timelineFrom(n.settings.dates[0]); if (tl) n.settings.timeline = tl; }); showHist = false; render(); toast('已套用，期程依今年比賽第一天推算'); } }
   else if ('qadd' in d) { readQa(); qaDraft.push({ id: Math.random().toString(36).slice(2, 8), q: '', a: '' }); qaTyping = true; drawQa(); }
@@ -362,5 +373,6 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && detail) 
 document.addEventListener('input', ev => { if (tab === 'set' && ev.target.closest('[data-qi], [data-qfb]')) saveQa(); });
 document.addEventListener('change', ev => { if (tab === 'set' && ev.target.matches('[data-qmail]')) saveQa(true); });
 onUser(() => render());
-subscribe(() => { const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.id !== 'sq') return; render(); });
+document.addEventListener('change', ev => { if (tab === 'set' && ev.target.matches('[data-s], [data-tl], [data-ev]')) saveField(ev.target); });
+subscribe(() => { if (quiet) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.id !== 'sq') return; render(); });
 render();

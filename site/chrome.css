@@ -65,9 +65,12 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
   .suser { order: 2; }
   .snav { display: none; order: 4; width: 100%; flex-direction: column; align-items: stretch; gap: 0; padding-bottom: 6px; }
   .stop.open .snav { display: flex; }
-  .snav a, .snav .sother { padding: 11px 8px; font-size: 16px; width: 100%; }
-  .snav .sni > a .icon, .snav .sother .icon { display: none; }
-  .snav .sdd { display: block; position: static; box-shadow: none; background: none; padding: 0 0 4px 14px; min-width: 0; animation: none; }
+  .snav a, .snav .sother { padding: 11px 8px; font-size: 16px; width: 100%; box-sizing: border-box; }
+  .snav .sni > a .icon, .snav .sother .icon { margin-left: auto; width: 18px; height: 18px; transform: none !important; }
+  .snav .sni.mo > a .icon, .snav .sni.mo .sother .icon { transform: rotate(180deg) !important; }
+  .snav .sni .sdd { display: none !important; }
+  .snav .sni.mo .sdd { display: block !important; }
+  .snav .sdd { position: static; box-shadow: none; background: none; padding: 0 0 4px 14px; min-width: 0; animation: none; }
   .snav .sdd a { color: rgba(255,255,255,.82); padding: 7px 8px; }
   .snav .sdd a:hover { background: rgba(255,255,255,.1); color: #fff; }
   .sbanner { height: 108px; }
@@ -91,3 +94,12 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 .sfbrand img.swide { width: auto; height: 64px; border-radius: 0; background: none; display: block; margin-bottom: 6px; }
 @media (max-width: 860px) { .sbrand img.swide { height: 38px; } }
 .sfbrand { grid-template-columns: 1fr; }
+
+/* 登入說明視窗 */
+.slog { border: 0; border-radius: 14px; padding: 0; width: min(360px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(10,25,55,.35); color: #14233b; }
+.slog::backdrop { background: rgba(15,30,60,.5); }
+.slogin { position: relative; padding: 28px 24px 24px; text-align: center; }
+.slogin h2 { margin: 0 0 8px; font-size: 20px; color: var(--blue); }
+.slogin p { margin: 0 0 18px; font-size: 15px; }
+.slogx { position: absolute; top: 10px; right: 10px; border: 0; background: none; padding: 8px; cursor: pointer; color: var(--muted, #667); display: inline-flex; }
+.slogx .icon { width: 16px; height: 16px; }

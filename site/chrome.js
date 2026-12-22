@@ -20,6 +20,8 @@ let opt = { page: '', banner: null };
 let hist = mergeHistory(null);
 const who = { ready: OFFLINE, user: null, signIn: null, signOut: null };
 let menuOpen = false;
+let subOpen = ''; // 手機選單展開中的項目
+const PHONE = matchMedia('(max-width: 860px)');
 
 /** 某一屆的頁面：第十三屆起是那一屆的賽程（成績公告分頁），之前只有成績 */
 export function edUrl(n) {
@@ -52,7 +54,7 @@ function drawTop() {
   const top = $('#stop'); if (!top) return;
   top.classList.toggle('open', menuOpen);
   top.innerHTML = `<a class="sbrand" href="${base}" aria-label="交大盃首頁"><img class="swide" src="${base}site/logo-wide.png" alt="交大盃"></a>
-    <nav class="snav">${navItems().map(x => `<div class="sni ${x.sub ? 'dd' : ''}">${x.h ? `<a href="${x.h}" class="${x.on ? 'on' : ''}">${x.t}${x.sub ? icon('chevdown') : ''}</a>` : `<button class="sother ${x.on ? 'on' : ''}" aria-haspopup="true">${x.t}${icon('chevdown')}</button>`}
+    <nav class="snav">${navItems().map(x => `<div class="sni ${x.sub ? 'dd' : ''}${x.sub && subOpen === x.t ? ' mo' : ''}"${x.sub ? ` data-sub="${x.t}"` : ''}>${x.h ? `<a href="${x.h}" class="${x.on ? 'on' : ''}">${x.t}${x.sub ? icon('chevdown') : ''}</a>` : `<button class="sother ${x.on ? 'on' : ''}" aria-haspopup="true">${x.t}${icon('chevdown')}</button>`}
       ${x.sub ? `<div class="sdd">${x.sub.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join('')}</div>` : ''}</div>`).join('')}</nav>
     <div class="suser">${userHtml()}</div>
     <button class="smenu" data-smenu aria-label="選單" title="選單">${icon(menuOpen ? 'close' : 'menu')}</button>`;
@@ -99,6 +101,14 @@ function loadHist() {
   fetch(`${FIREBASE.databaseURL}/history.json`).then(r => (r.ok ? r.json() : null)).then(h => { if (h) { hist = mergeHistory(h); drawTop(); } }).catch(() => {});
 }
 
+/** 點頭像先說明用途，確定後才開 Google 登入（登入完留在原本的頁面） */
+function askLogin() {
+  let d = $('#slog');
+  if (!d) { d = document.createElement('dialog'); d.id = 'slog'; d.className = 'slog'; document.body.append(d); }
+  d.innerHTML = `<div class="slogin"><button class="slogx" data-slogx aria-label="關閉">${icon('close')}</button><h2>登入</h2><p>登入後可進行報名與查看報名紀錄</p><button class="btn" data-sgo>以 Google 帳號登入</button></div>`;
+  d.showModal();
+}
+
 /** Google 登入：和報名系統、線上點單共用同一個登入（Firebase 的 reg app） */
 async function authInit() {
   if (OFFLINE) return;
@@ -114,8 +124,14 @@ async function authInit() {
 
 document.addEventListener('click', ev => {
   const t = ev.target;
-  if (t.closest('[data-smenu]')) { menuOpen = !menuOpen; drawTop(); return; }
-  if (t.closest('[data-slogin]')) { if (who.signIn) who.signIn(); return; }
+  if (t.closest('[data-smenu]')) { menuOpen = !menuOpen; subOpen = ''; drawTop(); return; }
+  // 手機：有細項的先展開，不直接跳頁；點細項後收起選單（同一頁只換 # 時不會重新載入）
+  const sub = PHONE.matches && t.closest('.snav .dd > a, .snav .dd > .sother');
+  if (sub) { ev.preventDefault(); const k = sub.parentElement.dataset.sub; subOpen = subOpen === k ? '' : k; document.querySelectorAll('.snav .dd').forEach(x => x.classList.toggle('mo', x.dataset.sub === subOpen)); return; }
+  if (menuOpen && t.closest('.snav a')) { menuOpen = false; subOpen = ''; setTimeout(drawTop, 0); return; }
+  if (t.closest('[data-slogin]')) { askLogin(); return; }
+  if (t.closest('[data-sgo]')) { $('#slog').close(); if (who.signIn) who.signIn(); return; }
+  if (t.closest('[data-slogx]') || t.id === 'slog') { $('#slog').close(); return; }
   if (t.closest('[data-slogout]')) { if (who.signOut) who.signOut(); return; }
   // 「其他」與頭像本身不跳頁，點了展開；點到選單外就收起來
   const other = t.closest('.sother, .sme > .savatar');

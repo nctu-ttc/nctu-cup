@@ -151,7 +151,7 @@ tr.late td { background: var(--red-soft); }
 h3.sec { margin: 16px 0 4px; }
 .grp { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 8px 0; background: #fff; }
 .grp > .row { margin-bottom: 4px; }
-.rv { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); align-items: start; }
+.rgr { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); align-items: start; }
 .rvl { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .rvt { flex-basis: 100%; }
 .rvt + .rvt { border-top: 1px dashed var(--line); padding-top: 6px; }
@@ -205,12 +205,12 @@ button.evh { padding: 12px 14px; cursor: pointer; border-radius: 10px; }
 button.evh:hover { background: var(--blue-soft); }
 /* ---- 名單列表：項目名稱不加底色 ---- */
 .rvh { font-weight: 700; color: var(--blue); }
-.rv.one { grid-template-columns: 1fr; }
+.rgr.one { grid-template-columns: 1fr; }
 /* ---- 確認頁：分區塊 ---- */
 .rvb { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 0 0 10px; background: #fff; }
 .rvbh { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .rvbh h4 { margin: 0; font-size: 15px; color: var(--blue); }
-.rvb .rv:first-of-type { border-top: 0; }
+.rvb .rgr:first-of-type { border-top: 0; }
 /* ---- 匯款回報 ---- */
 table.kv.pay { width: 100%; border-collapse: collapse; margin: 4px 0 12px; }
 table.kv.pay th { width: 7.5em; background: var(--blue-soft); color: var(--blue); font-weight: 700; padding: 8px 12px; border-bottom: 2px solid #fff; font-size: 14px; }
@@ -221,13 +221,11 @@ table.kv.pay .big { font-size: 22px; color: var(--blue); }
 .tgl:hover { background: var(--blue-soft); }
 .bill .sub { margin-top: 10px; }
 table.kv.pay { table-layout: fixed; } table.kv.pay td { overflow-wrap: anywhere; word-break: break-word; } table.kv.pay td b { white-space: normal; }
-@media (max-width: 640px) { table.kv.pay th { width: 6.5em; padding: 8px; } table.kv.pay td { padding: 8px; } }
+@media (max-width: 640px) { table.kv.pay th { width: 7.4em; white-space: nowrap; padding: 8px; } table.kv.pay td { padding: 8px; } }
 
 /* 貼上名單 */
 .pastebox { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0; }
 .pastebox textarea { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
-.evh .btn[data-paste] { margin-left: auto; }
-.evh .avail + .btn[data-paste] { margin-left: 8px; }
 /* ---- 報名管理：次要分頁靠右、報名回覆五欄與展開 ---- */
 .tabs .tsp { flex: 1; }
 .tabs button.tsub { font-size: 13px; padding: 11px 10px; }
@@ -242,3 +240,44 @@ table.kv.pay { table-layout: fixed; } table.kv.pay td { overflow-wrap: anywhere;
 .xgrid span { display: block; font-size: 11px; color: var(--muted); }
 .sbox input { min-width: 0; width: 100%; }
 @media (max-width: 640px) { .frow .sbox { flex: 1 1 100%; order: 3; } .frow .spacer { display: none; } }
+
+/* ---- 報名表：數量標籤、團體隊伍、個人賽橫排 ---- */
+.cnt { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #eef0f3; color: var(--muted); white-space: nowrap; }
+.cnt.on { background: var(--yellow-soft); color: var(--yellow-ink); }
+.ebox.team { position: relative; }
+.ebox.team .edel { position: absolute; top: 10px; right: 10px; }
+.ebox.team .grid4 { margin-top: 0; padding-right: 48px; }
+.inds { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.ind { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 4px 4px 6px; background: #fbfcfe; max-width: 100%; box-sizing: border-box; }
+.ind input { width: 108px; min-width: 0; flex: 0 1 auto; }
+.indx { border: 0; background: none; color: var(--muted); padding: 6px; display: inline-flex; cursor: pointer; border-radius: 6px; flex: none; }
+.indx:hover { color: var(--red); background: var(--red-soft); }
+.indx .icon { width: 13px; height: 13px; }
+/* ---- 圓圈問號說明 ---- */
+.nw { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.qm { position: relative; display: inline-flex; white-space: normal; }
+.qmb { border: 0; background: none; padding: 5px; color: var(--blue-2); cursor: pointer; display: inline-flex; border-radius: 50%; }
+.qmb .icon { width: 17px; height: 17px; }
+.qmp { display: none; position: absolute; left: -8px; top: 100%; z-index: 30; width: 300px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(20,35,59,.2); padding: 12px 14px; font-size: 13px; line-height: 1.7; font-weight: 400; text-align: left; }
+.qmp.wide { width: 380px; }
+.qm.on .qmp, .qmb:focus-visible + .qmp { display: block; }
+@media (hover: hover) { .qm:hover .qmp { display: block; } }
+.fld { margin-top: 12px; }
+.flh { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
+.fld textarea { font-size: 15px; box-sizing: border-box; }
+.rcv { display: block; border: 4px double #8b1d1d; padding: 3px; margin-bottom: 8px; }
+.rcvi { border: 1px solid #8b1d1d; padding: 10px 12px; display: grid; gap: 2px; color: #000; }
+.rcvi b { text-align: center; font-size: 15px; font-weight: 500; }
+.rcvi i { text-align: center; font-style: normal; margin-top: 6px; }
+.rcn { display: block; color: var(--red); }
+@media (max-width: 640px) { .qmp, .qmp.wide { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; z-index: 70; max-height: 80vh; overflow: auto; } .ind input { width: 96px; } .ebox.team .grid4 { padding-right: 0; } .ebox.team .grid4 label:first-child { margin-right: 48px; } }
+
+/* ---- 報名管理：可收合區塊 ---- */
+details.afold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; margin: -6px 0; padding: 6px 0; }
+details.afold > summary::-webkit-details-marker { display: none; }
+details.afold > summary h2 { margin: 0; }
+details.afold > summary .icon { transition: transform .15s; color: var(--muted); }
+details.afold[open] > summary .icon { transform: rotate(180deg); }
+.afb { margin-top: 12px; overflow-x: auto; }
+.afb .grid4 { grid-template-columns: repeat(auto-fill, minmax(226px, 1fr)); }
+.setbar { margin: 0 0 10px; }

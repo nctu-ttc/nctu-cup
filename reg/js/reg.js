@@ -15,22 +15,49 @@ let pendingSubmit = false; // 沒登入就按送出：登入完成後自動送�
 // 分頁跟著網址的 #reg、#rec、#info
 const hashTab = () => (['reg', 'rec', 'info'].includes(location.hash.slice(1)) ? location.hash.slice(1) : '');
 let tab = hashTab(); // reg 我要報名 / rec 報名紀錄 / info 賽務資訊
-let view = '';      // 報名分頁：wiz 新增報名；紀錄分頁：edit 修改名單
 let focus = '';     // 報名分頁：剛送出、要回報匯款的那一筆
 let wiz = null;     // 新增報名的步驟與內容
 let edit = null;    // 修改名單的內容
 let menuOpen = false;
 const open = new Set();   // 紀錄：展開「共同管理與修改紀錄」
-const showEnt = new Set(); // 紀錄：展開「報名內容」
+const hideEnt = new Set(); // 紀錄：收起「報名內容」（預設展開）
 const pasteOpen = new Map(); // 貼上名單：key（隊伍 id 或 ev:項目）→ 貼上的文字
 const payOpen = new Set(); // 已回報後再回報一筆
 const payDraft = {}; // 匯款回報填到一半：別人的報名有變動、畫面重畫時保留
 let qaQ = '';
 const qaShow = new Set();
+/** 目前畫面：報名分頁填表中是 wiz，紀錄分頁改名單是 edit；換到別的分頁再回來，填到一半的內容都還在 */
+const view = () => (tab === 'reg' && wiz ? 'wiz' : tab === 'rec' && edit ? 'edit' : '');
+// 填到一半的報名暫存在這個瀏覽器分頁（關掉分頁就清掉），去看其他頁面或重新整理都不會不見
+const DRAFT = 'jdb-reg-draft';
+let restored = false;
+function saveDraft() { try { if (wiz) sessionStorage.setItem(DRAFT, JSON.stringify(wiz)); else sessionStorage.removeItem(DRAFT); } catch (e) { /* 無痕 */ } }
+function loadDraft() { try { const w = JSON.parse(sessionStorage.getItem(DRAFT)); if (w && w.step && Array.isArray(w.groups) && (w.step !== 'fill' || w.cur)) { wiz = w; if (me) wiz.contact.email = me; } } catch (e) { /* 沒有暫存 */ } }
+/** 把畫面上打到一半的內容存回 wiz、edit；light：正在打字，不處理隊長帶入隊員 */
+function stash(light) {
+  const v = view();
+  if (v === 'edit') readGroup(edit, light);
+  if (v !== 'wiz') return;
+  if (wiz.step === 'fill') readGroup(wiz.cur, light);
+  if (wiz.step === 'contact' && $('[data-c="name"]')) { wiz.contact.name = $('[data-c="name"]').value.trim(); wiz.contact.phone = $('[data-c="phone"]').value.trim(); }
+  saveDraft();
+}
 const TABS = [['reg', '我要報名', 'edit'], ['rec', '報名紀錄', 'list'], ['info', '賽務資訊', 'info']];
 
 const REQ = '<span class="req">*</span>';
-const NOTE_LABEL = '<span>備註<span class="hint">（若需收據請備註抬頭與統編，收據僅提供隊章）</span></span>';
+/** 圓圈問號：滑鼠移上去或點一下出現說明 */
+const qm = (label, html, cls = '') => `<span class="qm"><button type="button" class="qmb" data-qm aria-label="${esc(label)}">${icon('help')}</button><span class="qmp ${cls}" role="tooltip">${html}</span></span>`;
+/** 停車證說明：用官網常見問題裡「停車證」那一題 */
+const parkQm = s => { const x = (s.qa || []).find(q => /停車證/.test(q.q)); return x ? qm(x.q, `<b>${esc(x.q)}</b><br>${esc(x.a).replace(/\n/g, '<br>')}`) : ''; };
+const EV_FULL = { 男團: '大專男團', 女團: '大專女團', 社團: '社會組團體', 男單: '大專男單', 女單: '大專女單', 男雙: '大專男雙', 女雙: '大專女雙' };
+/** 繳費證明預覽（格式同文件頁的繳費證明），帶入這次報名的項目與金額 */
+function receiptQm(s, unit, f) {
+  const it = f.items.filter(x => x.label !== '停車證'), pk = f.items.find(x => x.label === '停車證'), amt = it.reduce((a, x) => a + x.sum, 0), n = v => Number(v).toLocaleString('en-US');
+  const d = (s.dates || [])[0] ? s.dates[0].split('-') : null;
+  return qm('收據預覽', `<span class="rcv"><span class="rcvi"><b>繳費證明</b><span>活動名稱：${esc(`${s.edition}${s.title}`)}全國大專校院桌球錦標賽</span><span>茲收到：${esc(unit || '')}</span><span>參賽項目：${it.map(x => EV_FULL[x.label]).join(', ')}</span><span>金額：新台幣 ${n(amt)} 元</span><span>停車證張數：${pk ? pk.n : 0} 張</span><span>總金額：新台幣 ${n(f.total)} 元</span><span>日期：${d ? `${d[1]}/${d[2]}/${d[0]}` : ''}</span><i>（主辦單位章）</i></span></span>
+    <strong class="rcn">蓋的是主辦單位陽明交通大學女桌社的方章，不是校方印章。</strong><span class="small muted">有備註抬頭時，「茲收到」改用您的抬頭。</span>`, 'wide');
+}
+const noteField = (q, attr, val) => `<div class="fld"><div class="flh">備註<span class="hint">（若需收據請備註抬頭與統編）</span><span class="nw">收據預覽${q}</span></div><textarea ${attr} rows="2" aria-label="備註">${esc(val)}</textarea></div>`;
 
 function render() {
   const st = getState(), s = st.settings;
@@ -38,16 +65,18 @@ function render() {
   chromeBanner({ title: `${s.edition || ''}報名` });
   if (!tab) tab = me ? (mine(st, me).length ? 'rec' : 'reg') : 'reg';
   // 報名期間一進來就是報名表，不用先登入（送出時才登入）
-  if (tab === 'reg' && view !== 'wiz' && !focus && phase(st) === 'open' && !leadsOf(st).length && (me || !DEMO)) startWiz();
+  if (!restored) { restored = true; if (!wiz && phase(st) === 'open') loadDraft(); }
+  if (tab === 'reg' && !wiz && !focus && phase(st) === 'open' && !leadsOf(st).length && (me || !DEMO)) startWiz();
   const nav = TABS.map(([k, t, ic]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${icon(ic)}${t}</button>`).join('');
   let body;
   if (tab === 'info') body = `<div class="panel">${infoHtml(st)}</div>`;
   else if (!me && (DEMO || tab === 'rec')) body = loginView(tab);
-  else if (tab === 'reg') body = view === 'wiz' ? wizView(st) : regHome(st);
-  else body = view === 'edit' ? editView(st) : recView(st);
+  else if (tab === 'reg') body = wiz ? wizView(st) : regHome(st);
+  else body = edit ? editView(st) : recView(st);
   const rep = me && mine(st, me).some(r => leadOf(st, r) === r && ['reported', 'mismatch'].includes(payState(st, r)));
   const demo = DEMO ? demoBar(`${me ? `<span class="small">${esc(me)}</span><button class="btn ghost sm" data-out>登出</button>` : ''}${me && rep ? '<button class="btn ghost sm" data-simrecv>模擬總務確認收到</button>' : ''}<button class="btn ghost sm" data-reset>重設示範資料</button>`) : '';
   $('#main').innerHTML = `<nav id="tabs" class="tabs rtabs">${nav}</nav>${demo}${body}`;
+  saveDraft();
 }
 
 // ---------------- 登入 ----------------
@@ -57,8 +86,8 @@ function loginView(t) {
     <p class="small">示範模式沒有真的 Google 登入，請輸入任一信箱代替；輸入 <b>contact1@example.com</b> 可以看到已經報名的單位。</p>
     <div class="row" style="justify-content:center"><input id="me" type="email" placeholder="你的 Google 帳號信箱" style="width:min(320px,100%)"><button class="btn" data-login>登入</button></div></div>`;
 }
-/** 登入後：還沒報名過就直接進新增報名 */
-function afterLogin() { const st = getState(); view = ''; focus = ''; if (mine(st, me).length) tab = 'rec'; else { tab = 'reg'; if (phase(st) === 'open') startWiz(); } }
+/** 登入後：還沒報名過就到報名分頁（render 會接著開新的表單或上次填到一半的） */
+function afterLogin() { const st = getState(); focus = ''; if (mine(st, me).length) tab = 'rec'; else tab = 'reg'; }
 
 // ---------------- 賽務資訊、Q&A ----------------
 const WD = '日一二三四五六';
@@ -97,7 +126,7 @@ function roster(entries, tagFn = () => '') {
   const evs = EVENTS.filter(ev => entries.some(e => e.ev === ev)), one = evs.length === 1 && evs[0] === '社團';
   return evs.map(ev => {
     const list = entries.filter(e => e.ev === ev), team = KIND[ev] === 'team';
-    return `<div class="rv${one ? ' one' : ''}">${one ? '' : `<div class="rvh">${ev}</div>`}<div class="rvl">${list.map(e => (team
+    return `<div class="rgr${one ? ' one' : ''}">${one ? '' : `<div class="rvh">${ev}</div>`}<div class="rvl">${list.map(e => (team
       ? `<div class="rvt"><b>${esc(e.name)}</b>${tagFn(e)}${e.coach || e.leader || e.captain ? `<div class="small muted">${[['教練', e.coach], ['領隊', e.leader], ['隊長', e.captain]].filter(x => x[1]).map(x => `${x[0]} ${esc(x[1])}`).join('　')}</div>` : ''}<div class="small">${esc((e.members || []).join('、'))}</div></div>`
       : `<span class="rvp">${esc(entryName(e))}${tagFn(e)}</span>`)).join('')}</div></div>`;
   }).join('');
@@ -118,13 +147,16 @@ function payBox(st, l) {
   const promoted = batchRegs(st, l).flatMap(r => r.entries.filter(e => e.promotedAt && e.status !== 'out'));
   const items = f.items.filter(x => x.label !== '停車證').map(x => `${x.label} ${x.n} ${x.unit}`).join('、') || '無';
   const park = f.items.find(x => x.label === '停車證');
+  // 候補、備取不用先繳費，另外列一行，才不會以為漏報
+  const waits = EVENTS.map(ev => { const n = batchRegs(st, l).reduce((a, r) => a + r.entries.filter(e => e.ev === ev && stOf(st, e) === 'wait').length, 0); return n ? `${ev} ${n} ${UNIT_WORD[KIND[ev]]}` : ''; }).filter(Boolean).join('、');
+  const wRow = waits && ['候補項目', `${waits}<span class="small muted">　不用先繳費</span>`];
   const acct = `${esc(s.bank.name)}（${esc(s.bank.code)}）<b>${esc(s.bank.account)}</b>`;
   const form = `<div class="payform"><label>匯款金額<input type="number" min="1" data-pa="${l.id}" value="${payDraft[`pa${l.id}`] ?? (ps === 'none' ? f.total : Math.max(0, f.total - paid) || '')}"></label><label>匯款時間<input type="datetime-local" data-pt="${l.id}" value="${esc(payDraft[`pt${l.id}`] || '')}"></label><label>帳號末五碼<input inputmode="numeric" maxlength="5" data-pl="${l.id}" value="${esc(payDraft[`pl${l.id}`] || '')}"></label><button class="btn" data-pay="${l.id}">送出匯款回報</button></div>`;
   let body;
-  if (ps === 'received') body = `<p class="okmsg">${icon('check')}款項已收到，報名成功</p>${kv([['已匯款', fmtMoney(paid)], ['成功報名項目', items], park && ['停車證', `${park.n} 張`]])}`;
-  else if (ps === 'reported' && !payOpen.has(l.id)) body = `${kv([['已回報匯款', fmtMoney(paid)], ['成功報名項目', items], park && ['停車證', `${park.n} 張`]])}<p class="small" style="margin:8px 0 0">等待大會確認款項。<button class="lnk sm" data-payagain="${l.id}">再回報一筆</button></p>`;
+  if (ps === 'received') body = `<p class="okmsg">${icon('check')}款項已收到，報名成功</p>${kv([['已匯款', fmtMoney(paid)], ['成功報名項目', items], wRow, park && ['停車證', `${park.n} 張`]])}`;
+  else if (ps === 'reported' && !payOpen.has(l.id)) body = `${kv([['已回報匯款', fmtMoney(paid)], ['繳費項目', items], wRow, park && ['停車證', `${park.n} 張`]])}<p class="small" style="margin:8px 0 0">等待大會確認款項。</p><button class="btn ghost sm" style="margin-top:10px" data-payagain="${l.id}">${icon('plus')}再回報一筆</button>`;
   else body = `${ps === 'mismatch' ? `<p class="warnmsg">大會備註：${esc((l.fin && l.fin.note) || '金額不符')}</p>` : ''}
-    ${kv([['應匯款金額', `<b class="big">${fmtMoney(ps === 'none' ? f.total : f.total - paid)}</b>${ps !== 'none' ? `<span class="small muted">　應繳 ${fmtMoney(f.total)}，已回報 ${fmtMoney(paid)}</span>` : ''}`], ['成功報名項目', items], park && ['停車證', `${park.n} 張`], ['收款帳號', acct]])}${form}${ps === 'none' ? TIPS : ''}`;
+    ${kv([['應匯款金額', `<b class="big">${fmtMoney(ps === 'none' ? f.total : f.total - paid)}</b>${ps !== 'none' ? `<span class="small muted">　應繳 ${fmtMoney(f.total)}，已回報 ${fmtMoney(paid)}</span>` : ''}`], ['繳費項目', items], wRow, park && ['停車證', `${park.n} 張`], ['收款帳號', acct]])}${form}${ps === 'none' ? TIPS : ''}`;
   return `${prog}${promoted.length && ps !== 'received' ? `<p class="warnmsg">${promoted.map(e => `${e.ev} ${esc(entryName(e))} 已遞補成功，請於 ${esc(fmtDT(e.payDue))} 前匯款`).join('<br>')}</p>` : ''}${body}`;
 }
 
@@ -140,18 +172,18 @@ function recCard(st, l, ph) {
   const s = st.settings, regs = batchRegs(st, l);
   const can = ph === 'open' || ph === 'edit';
   const tg = (on, k, id, t) => `<button class="tgl" data-${k}="${id}">${icon(on ? 'chevup' : 'chevdown')}${t}</button>`;
-  const ent = showEnt.has(l.id) ? `<div class="sub">${regs.map(r => `<div class="grp"><div class="row"><span class="gtag">${GROUPS[r.group].name}</span>${r.group === 'S' ? '' : `<b>${esc(r.unit)}</b>`}<span class="spacer"></span>${can ? `<button class="btn ghost sm px" data-edit="${r.id}" aria-label="修改名單" title="修改名單">${icon('edit')}</button>` : ''}</div>
+  const ent = !hideEnt.has(l.id) ? `<div class="sub">${regs.map(r => `<div class="grp"><div class="row"><span class="gtag">${GROUPS[r.group].name}</span>${r.group === 'S' ? '' : `<b>${esc(r.unit)}</b>`}<span class="spacer"></span>${can ? `<button class="btn ghost sm px" data-edit="${r.id}" aria-label="修改名單" title="修改名單">${icon('edit')}</button>` : ''}</div>
       ${roster(r.entries.filter(e => e.status !== 'out'), e => stTag(st, e))}</div>`).join('')}
-    <div class="row small foot">停車證<button class="btn ghost sm" data-park="${l.id}|-1" ${l.parking ? '' : 'disabled'}>－</button><b>${l.parking || 0}</b> 張<button class="btn ghost sm" data-park="${l.id}|1">＋</button><span class="muted">${parkNote(s)}</span></div>
+    <div class="row small foot"><span class="nw">停車證${parkQm(s)}</span><button class="btn ghost sm" data-park="${l.id}|-1" ${l.parking ? '' : 'disabled'}>－</button><b>${l.parking || 0}</b> 張<button class="btn ghost sm" data-park="${l.id}|1">＋</button><span class="muted">${parkNote(s)}</span></div>
     ${l.note ? `<p class="small" style="margin:6px 0 0"><span class="muted">備註</span>　${esc(l.note)}</p>` : ''}</div>` : '';
   const owner = norm(l.owner || l.contact.email) === norm(me), eds = l.editors || [], logs = regs.flatMap(r => r.log).sort((a, b) => b.ts - a.ts);
   const more = open.has(l.id) ? `<div class="sub cols"><div><h3>${icon('user')}共同管理</h3><p class="small muted" style="margin:0 0 6px">可以一起修改名單、回報匯款、填線上點單。</p>
       <div class="chips">${eds.map(m => `<span class="chip">${esc(m)}${owner ? `<button class="x" data-ed-del="${l.id}|${esc(m)}" aria-label="移除">${icon('close')}</button>` : ''}</span>`).join('') || '<span class="small muted">尚未加入</span>'}</div>
       ${owner ? `<div class="row" style="margin-top:6px"><input type="email" placeholder="對方的 Google 帳號信箱" data-ed-new="${l.id}" style="flex:1;min-width:180px"><button class="btn ghost sm px" data-ed-add="${l.id}" aria-label="加入" title="加入">${icon('plus')}</button></div>` : ''}</div>
       <div><h3>${icon('list')}修改紀錄</h3><div class="small log">${logs.map(x => `<div>${fmtTime(x.ts)}　${esc(x.by)}　${esc(x.text)}</div>`).join('')}</div></div></div>` : '';
-  return `<div class="panel bill"><div class="row" style="margin-bottom:10px">${regs.map(r => `<span class="gtag">${GROUPS[r.group].name}</span>`).join('')}<span class="small muted">${fmtTime(l.createdAt)} 送出</span></div>
+  return `<div class="panel bill"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">${[...new Set(regs.map(r => r.unit).filter(Boolean))].map(esc).join('、') || '報名'}</h2>${regs.map(r => `<span class="gtag">${GROUPS[r.group].name}</span>`).join('')}<span class="spacer"></span><span class="small muted">${fmtTime(l.createdAt)} 送出</span></div>
     ${payBox(st, l)}
-    <div class="tgls">${tg(showEnt.has(l.id), 'ent', l.id, '報名內容')}${tg(open.has(l.id), 'log', l.id, '共同管理與修改紀錄')}</div>${ent}${more}</div>`;
+    <div class="tgls">${tg(!hideEnt.has(l.id), 'ent', l.id, '報名內容')}${tg(open.has(l.id), 'log', l.id, '共同管理與修改紀錄')}</div>${ent}${more}</div>`;
 }
 const parkNote = s => `（每張 ${s.parkingPrice} 元，可停一天）`;
 
@@ -164,59 +196,68 @@ const blankGroup = (g, unit) => ({ group: g, unit: unit || '', entries: g === 'S
 const PASTE_PH = { team: '王小明 李大華 陳一', single: '王小明 李大華 陳一', double: '王小明 李大華、陳一 林二' };
 const pasteBtn = k => `<button class="btn ghost sm px" data-paste="${esc(k)}" aria-pressed="${pasteOpen.has(k)}" aria-label="貼上名單" title="貼上名單">${icon('paste')}</button>`;
 const pasteBox = (k, kind) => (pasteOpen.has(k) ? `<div class="pastebox"><textarea data-ptext="${esc(k)}" rows="2" placeholder="${PASTE_PH[kind]}">${esc(pasteOpen.get(k))}</textarea><button class="btn sm" data-parse="${esc(k)}">解析</button></div>` : '');
-/** 貼上的名單填進表單：團體賽填隊員；個人賽每人（每組）一筆，取代空白的列 */
+/** 貼上的名單填進表單：團體賽填隊員；個人賽每人（每組）一筆。加在已經填的後面，可以分多次貼 */
 function parsePaste(g, k) {
   const text = pasteOpen.get(k) || '', s = getState().settings;
   if (!k.startsWith('ev:')) {
     const e = g.entries.find(x => x.id === k); if (!e) return;
     const names = splitNames(text), max = s.events[e.ev].max || 9;
     if (!names.length) { toast('沒有讀到姓名'); return; }
-    if (names.length > max) { toast(`隊員最多 ${max} 人，貼上的有 ${names.length} 人`); return; }
-    e.members = names.concat(names.length < max ? [''] : []);
-    if (e.captain && !names.includes(e.captain)) e.captain = '';
-    pasteOpen.delete(k); toast(`解析出 ${names.length} 位隊員`); return;
+    const had = e.members.filter(Boolean), add = [...new Set(names)].filter(n => !had.includes(n)), dup = names.length - add.length;
+    if (had.length + add.length > max) { toast(`隊員最多 ${max} 人，加上去會有 ${had.length + add.length} 人`); return; }
+    e.members = [...had, ...add]; if (e.members.length < max) e.members.push('');
+    pasteOpen.set(k, ''); toast(`加入 ${add.length} 位隊員${dup ? `，${dup} 位重複略過` : ''}`); return;
   }
   const ev = k.slice(3), dbl = KIND[ev] === 'double', c = s.events[ev];
-  const rows = dbl ? splitPairs(text) : splitNames(text).map(n => [n]);
-  if (!rows.length) { toast('沒有讀到姓名'); return; }
+  const all = dbl ? splitPairs(text) : splitNames(text).map(n => [n]);
+  if (!all.length) { toast('沒有讀到姓名'); return; }
   const keep = g.entries.filter(e => e.ev !== ev || e.players.some(Boolean));
+  // 已經填過的（同一人、同一組）略過，其他加在後面
+  const kk = a => a.filter(Boolean).slice().sort().join('/'), seen = new Set(keep.filter(e => e.ev === ev).map(e => kk(e.players)));
+  const rows = all.filter(r => !seen.has(kk(r)) && seen.add(kk(r))), dup = all.length - rows.length;
   const have = keep.filter(e => e.ev === ev).length, max = c.perUnit || 99;
   if (have + rows.length > max) { toast(`${ev}每單位最多 ${max} ${UNIT_WORD[KIND[ev]]}`); return; }
   g.entries = keep.concat(rows.map(r => ({ ...blankInd(ev), players: dbl ? [r[0] || '', r.slice(1).join(' ')] : [r[0]] })));
   const bad = dbl ? rows.filter(r => r.length !== 2).length : 0;
-  pasteOpen.delete(k);
-  toast(bad ? `解析出 ${rows.length} 組，其中 ${bad} 組不是兩人，請修改` : `解析出 ${rows.length} ${UNIT_WORD[KIND[ev]]}`);
+  pasteOpen.set(k, '');
+  toast(`加入 ${rows.length} ${UNIT_WORD[KIND[ev]]}${bad ? `，其中 ${bad} 組不是兩人，請修改` : ''}${dup ? `，${dup} ${UNIT_WORD[KIND[ev]]}重複略過` : ''}`);
 }
+
+const memsHtml = e => { const mem = e.members.length ? e.members : [''], max = getState().settings.events[e.ev].max; return `${mem.map((m, i) => `<input data-f="m${i}" value="${esc(m)}" placeholder="隊員 ${i + 1}">`).join('')}${!max || mem.length < max ? `<button class="btn ghost sm addone" data-add-mem="${e.id}" aria-label="再加一位" title="再加一位">${icon('plus')}</button>` : ''}`; };
+/** 各項目目前填了幾隊、幾人、幾組（隨輸入更新） */
+const cntOf = (d, ev) => d.entries.filter(e => e.ev === ev && (e.members ? e.name || e.members.some(Boolean) : e.players.some(Boolean))).length;
+const cntPill = (d, ev) => { const n = cntOf(d, ev); return `<span class="cnt ${n ? 'on' : ''}" data-cnt="${ev}">${n} ${UNIT_WORD[KIND[ev]]}</span>`; };
+function drawCnt() { const d = cur(); if (d) $$('[data-cnt]').forEach(el => { const n = cntOf(d, el.dataset.cnt); el.textContent = `${n} ${UNIT_WORD[KIND[el.dataset.cnt]]}`; el.classList.toggle('on', !!n); }); }
 
 function groupForm(st, d, r) {
   const s = st.settings;
   const tag = e => { const o = r && r.entries.find(x => x.id === e.id); if (!o) return ''; const k = stOf(st, o); return k === 'wait' ? `<span class="st wait">${isCapped(st, o) ? '備取' : '候補'}第 ${waitRank(st, o)} 位</span>` : k === 'unpaid' ? '<span class="st unpaid">待匯款</span>' : '<span class="st ok">正取</span>'; };
   const teamBox = (e, k) => {
-    const c = s.events[e.ev], mem = e.members.length ? e.members : [''];
-    return `<div class="ebox" data-eid="${e.id}"><div class="row">${tag(e)}<span class="spacer"></span><button class="btn ghost sm danger px" data-del-entry="${e.id}" aria-label="移除" title="移除">${icon('trash')}</button></div>
+    const c = s.events[e.ev];
+    return `<div class="ebox team" data-eid="${e.id}"><button class="btn ghost sm danger px edel" data-del-entry="${e.id}" aria-label="移除" title="移除">${icon('trash')}</button>${tag(e) ? `<div style="margin-bottom:6px">${tag(e)}</div>` : ''}
       <div class="grid4"><label><span>隊名${REQ}</span><input data-f="name" value="${esc(e.name)}" placeholder="${d.group === 'S' ? `${c.nameMax || 6} 字以內` : `${esc(d.unit || '陽明交大')}A`}"></label><label>教練<input data-f="coach" value="${esc(e.coach)}"></label><label>領隊<input data-f="leader" value="${esc(e.leader)}"></label><label>隊長<input data-f="captain" value="${esc(e.captain)}"></label></div>
       <div class="small muted row" style="margin-top:4px;gap:6px">隊員${REQ}${pasteBtn(e.id)}</div>${pasteBox(e.id, 'team')}
-      <div class="mems">${mem.map((m, i) => `<input data-f="m${i}" value="${esc(m)}" placeholder="隊員 ${i + 1}">`).join('')}${mem.length < c.max ? `<button class="btn ghost sm addone" data-add-mem="${e.id}" title="再加一位">${icon('plus')}</button>` : ''}</div></div>`;
+      <div class="mems">${memsHtml(e)}</div></div>`;
   };
-  const indRow = (e, k) => `<div class="ebox row" data-eid="${e.id}">${e.players.map((p, i) => `<input data-f="p${i}" value="${esc(p)}" placeholder="${e.players.length > 1 ? `選手 ${i + 1}` : '選手姓名'}" style="width:130px">`).join(e.players.length > 1 ? '<span class="muted">/</span>' : '')}${tag(e)}<span class="spacer"></span><button class="btn ghost sm danger px" data-del-entry="${e.id}" aria-label="移除" title="移除">${icon('trash')}</button></div>`;
+  const indRow = e => `<div class="ind" data-eid="${e.id}">${e.players.map((p, i) => `<input data-f="p${i}" value="${esc(p)}" placeholder="${e.players.length > 1 ? `選手 ${i + 1}` : '選手姓名'}">`).join('<span class="muted">/</span>')}${tag(e)}<button class="indx" data-del-entry="${e.id}" aria-label="移除" title="移除">${icon('close')}</button></div>`;
   const addBtn = (ev, t) => `<button class="btn ghost sm px" data-add-entry="${ev}" aria-label="${t}" title="${t}">${icon('plus')}</button>`;
   if (d.group === 'S') {
     const list = d.entries.filter(e => e.ev === '社團'), q = quotaOf(st, '社團');
-    return `${q.full ? '<p><span class="avail full">已額滿，將列入候補</span></p>' : ''}${list.map((e, k) => teamBox(e, k)).join('')}${addBtn('社團', '再報名一隊')}`;
+    return `<div class="evh">${cntPill(d, '社團')}${q.full ? '<span class="avail full">已額滿，將列入候補</span>' : ''}</div>${list.map((e, k) => teamBox(e, k)).join('')}${addBtn('社團', '再報名一隊')}`;
   }
   const evBlock = ev => {
     const c = s.events[ev], list = d.entries.filter(e => e.ev === ev), q = quotaOf(st, ev), team = KIND[ev] === 'team', u = UNIT_WORD[KIND[ev]];
     const max = team ? 99 : c.perUnit || 99;
     if (!list.length) return `<div class="evcard shut"><button class="evh" data-add-entry="${ev}"><b>${ev}</b>${q.full ? '<span class="avail full">已額滿，將列入候補</span>' : ''}<span class="spacer"></span>${icon('chevdown')}</button></div>`;
-    return `<div class="evcard"><div class="evh"><b>${ev}</b>${q.full ? '<span class="avail full">已額滿，將列入候補</span>' : ''}${team ? '' : pasteBtn(`ev:${ev}`)}</div>
-      ${team ? '' : pasteBox(`ev:${ev}`, KIND[ev])}${list.map((e, k) => (team ? teamBox(e, k) : indRow(e, k))).join('')}
-      ${list.length < max ? addBtn(ev, team ? '再報名一隊' : `再加一${u}`) : `<span class="small muted">已達每單位上限 ${max} ${u}</span>`}</div>`;
+    return `<div class="evcard"><div class="evh"><b>${ev}</b>${cntPill(d, ev)}${team ? '' : pasteBtn(`ev:${ev}`)}${q.full ? '<span class="avail full">已額滿，將列入候補</span>' : ''}</div>
+      ${team ? '' : pasteBox(`ev:${ev}`, KIND[ev])}${team ? list.map(teamBox).join('') : ''}
+      ${team ? addBtn(ev, '再報名一隊') : `<div class="inds">${list.map(indRow).join('')}${list.length < max ? addBtn(ev, `再加一${u}`) : `<span class="small muted">已達每單位上限 ${max} ${u}</span>`}</div>`}</div>`;
   };
   return `<label style="max-width:320px"><span>學校${REQ}</span><input data-top="unit" value="${esc(d.unit)}" ${r ? 'disabled' : ''}></label>
     <div class="evcards">${GROUPS[d.group].events.map(evBlock).join('')}</div>`;
 }
 /** 表單輸入存回 d（d.entries 直接修改） */
-function readGroup(d) {
+function readGroup(d, light) {
   const u = $('[data-top="unit"]'); if (u && !u.disabled) d.unit = u.value.trim();
   $$('[data-eid]').forEach(box => {
     const e = d.entries.find(x => x.id === box.dataset.eid); if (!e) return;
@@ -226,8 +267,9 @@ function readGroup(d) {
       const f = inp.dataset.f, v = inp.value.trim();
       if (/^m\d+$/.test(f)) e.members[Number(f.slice(1))] = v;
       else if (/^p\d$/.test(f)) e.players[Number(f[1])] = v;
-      else e[f] = v;
+      else if (!(light && f === 'captain')) e[f] = v;
     });
+    if (light) return;
     // 隊長填好後自動放進隊員（之後可以自己刪掉）
     if (e.members && e.captain && e.captain !== oldCap && !e.members.includes(e.captain)) {
       const i = oldCap ? e.members.indexOf(oldCap) : -1;
@@ -265,7 +307,7 @@ function checkGroup(st, d) {
 }
 
 // ---------------- 新增報名（逐步） ----------------
-function startWiz() { wiz = { step: 'contact', contact: { name: '', email: me, phone: '' }, groups: [], cur: null, parking: 0, note: '' }; view = 'wiz'; }
+function startWiz() { wiz = { step: 'contact', contact: { name: '', email: me, phone: '' }, groups: [], cur: null, parking: 0, note: '' }; }
 const leftGroups = () => Object.keys(GROUPS).filter(g => !wiz.groups.some(x => x.group === g));
 const gCards = gs => gs.map(g => `<button class="gopt" data-gpick="${g}"><b>${GROUPS[g].name}</b><span class="small muted">${GROUPS[g].events.join('、')}</span></button>`).join('');
 function wizView(st) {
@@ -287,7 +329,7 @@ function wizView(st) {
     const capped = new Set();
     w.groups.forEach(x => { const n = {}; x.entries.forEach(e => { const c = s.events[e.ev]; n[e.ev] = (n[e.ev] || 0) + 1; if (c.perUnitOk && x.unit !== s.hostUnit && n[e.ev] > c.perUnitOk) capped.add(e.id); }); });
     const tmp = { id: '_new', entries: [], parking: w.parking };
-    w.groups.forEach(x => tmp.entries.push(...x.entries.map(e => ({ ...e, status: capped.has(e.id) ? 'out' : 'in' }))));
+    w.groups.forEach(x => tmp.entries.push(...x.entries.map(e => ({ ...e, status: capped.has(e.id) || quotaOf(st, e.ev).full ? 'out' : 'in' }))));
     const f = feeOf(st, tmp);
     const tag = e => (capped.has(e.id) ? '<span class="st wait">備取</span>' : quotaOf(st, e.ev).full ? '<span class="st wait">已額滿，列入候補</span>' : '');
     const cnt = EVENTS.map(ev => { const n = tmp.entries.filter(e => e.ev === ev).length; return n ? `${ev} ${n} ${UNIT_WORD[KIND[ev]]}` : ''; }).filter(Boolean).join('、');
@@ -296,9 +338,9 @@ function wizView(st) {
     body = `<h3>請確認報名內容</h3><p class="small muted" style="margin:0 0 10px">${cnt}</p>
       ${blk('聯絡人', pen('wgo', 'contact', '修改聯絡人'), kv([['姓名', esc(w.contact.name)], ['email', esc(w.contact.email)], w.contact.phone && ['手機', esc(w.contact.phone)]]))}
       ${w.groups.map((x, i) => blk(`${GROUPS[x.group].name}${x.group === 'S' ? '' : `　${esc(x.unit)}`}`, `${pen('wedit', i, '修改')}<button class="btn ghost sm danger px" data-wdel="${i}" aria-label="刪除" title="刪除">${icon('trash')}</button>`, roster(x.entries, tag))).join('')}
-      ${leftGroups().length ? `<button class="btn ghost sm" data-wmore>${icon('plus')}報名其他組別</button>` : ''}
-      ${blk('停車證與備註', '', `<div class="row">停車證<input type="number" min="0" max="20" data-wpark value="${w.parking}" style="width:70px">張<span class="small muted">${parkNote(s)}</span></div>
-        <label style="margin-top:10px">${NOTE_LABEL}<textarea data-wnote rows="2">${esc(w.note)}</textarea></label>`)}
+      ${leftGroups().length ? `<button class="btn ghost sm" data-wmore style="margin:4px 0 16px">${icon('plus')}報名其他組別</button>` : ''}
+      ${blk('停車證與備註', '', `<div class="row"><span class="nw">停車證${parkQm(s)}</span><input type="number" min="0" max="20" data-wpark value="${w.parking}" style="width:70px" aria-label="停車證張數">張<span class="small muted">${parkNote(s)}</span></div>
+        ${noteField(receiptQm(s, w.groups.length ? w.groups[0].unit : '', f), 'data-wnote', w.note)}`)}
       ${blk('應繳金額', '', `<table class="list fee" style="max-width:420px"><tbody>${f.items.map(x => `<tr><td>${x.label}</td><td class="r">${x.n} ${x.unit} × ${x.price.toLocaleString('en-US')}</td><td class="r">${x.sum.toLocaleString('en-US')}</td></tr>`).join('')}<tr class="tot"><td>應繳合計</td><td></td><td class="r">${fmtMoney(f.total)}</td></tr></tbody></table>`)}
       <div class="row" style="margin-top:12px"><button class="btn ghost" data-wback>上一步</button><span class="spacer"></span><button class="btn" data-wsubmit>${icon('check')}${me ? '確認送出' : '以 Google 帳號登入並送出'}</button></div>`;
   }
@@ -346,7 +388,7 @@ function wizSubmit() {
       n.regs[id].log = i ? [] : [{ ts: now, by: me, text: `送出報名（${w.groups.map(x => GROUPS[x.group].name).join('、')}）` }];
     });
   });
-  wiz = null; view = ''; focus = bid; render(); scrollTo(0, 0);
+  wiz = null; focus = bid; render(); scrollTo(0, 0);
   toast('已送出報名');
 }
 
@@ -354,43 +396,46 @@ function wizSubmit() {
 function startEdit(r) {
   const entries = JSON.parse(JSON.stringify(r.entries.filter(e => e.status !== 'out')));
   edit = { rid: r.id, group: r.group, unit: r.unit, entries, note: r.note || '' };
-  view = 'edit'; tab = 'rec';
+  tab = 'rec';
 }
 function editView(st) {
   const r = st.regs[edit.rid];
   return `<div class="panel"><div class="row"><span class="gtag">${GROUPS[r.group].name}</span><h2 style="margin:0">修改名單</h2><span class="spacer"></span><button class="btn ghost sm" data-ecancel>取消</button></div>
     ${groupForm(st, edit, r)}
-    <label style="margin-top:12px">${NOTE_LABEL}<textarea data-enote rows="2">${esc(edit.note)}</textarea></label>
+    ${noteField(receiptQm(st.settings, r.unit, feeOf(st, r)), 'data-enote', edit.note)}
     <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-esave>${icon('check')}儲存修改</button></div></div>`;
 }
 function editSave() {
   readGroup(edit);
   const st = getState(), err = checkGroup(st, edit); if (err) return toast(err);
-  if (phase(st) !== 'open' && phase(st) !== 'edit') { toast('名單修改已截止'); edit = null; view = ''; render(); return; }
+  if (phase(st) !== 'open' && phase(st) !== 'edit') { toast('名單修改已截止'); edit = null; render(); return; }
   const chg = { entries: cleaned(edit) }, note = edit.note.trim();
   let lines = [];
   update(n => { const r = n.regs[edit.rid]; lines = applyChange(n, edit.rid, chg, me); if ((r.note || '') !== note) { r.note = note; r.log.push({ ts: Date.now(), by: me, text: `備註改為「${note}」` }); lines.push('備註'); } });
   toast(lines.length ? '已儲存修改' : '沒有修改');
-  edit = null; view = ''; render();
+  edit = null; render();
 }
 
 // ---------------- 事件 ----------------
-const cur = () => (view === 'wiz' ? wiz.cur : edit);
-const go = t => { tab = t; menuOpen = false; history.replaceState(null, '', `#${t}`); render(); scrollTo(0, 0); };
+const cur = () => (view() === 'wiz' ? wiz.cur : view() === 'edit' ? edit : null);
+const go = t => { stash(); tab = t; menuOpen = false; history.replaceState(null, '', `#${t}`); render(); scrollTo(0, 0); };
 // 從官網頁首選單換分頁（同一頁只改 #）
-addEventListener('hashchange', () => { const t = hashTab(); if (t && t !== tab) { tab = t; view = view === 'wiz' && t === 'reg' ? view : ''; render(); scrollTo(0, 0); } });
+addEventListener('hashchange', () => { const t = hashTab(); if (t && t !== tab) { stash(); tab = t; render(); scrollTo(0, 0); } });
 document.addEventListener('click', ev => {
+  const q = ev.target.closest('[data-qm]');
+  $$('.qm.on').forEach(x => { if ((!q || x !== q.parentElement) && !ev.target.closest('.qmp')) x.classList.remove('on'); });
+  if (q) { q.parentElement.classList.toggle('on'); return; }
   if (menuOpen && !ev.target.closest('.hwrap')) { menuOpen = false; render(); }
   const b = ev.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if ('login' in d) { const v = $('#me').value.trim(); if (!/^\S+@\S+\.\S+$/.test(v)) { toast('請輸入信箱'); return; } me = v; try { localStorage.setItem(ME_KEY, me); } catch (e) { /* 無痕 */ } afterLogin(); render(); }
   else if ('glogin' in d) signIn();
-  else if ('out' in d && !DEMO) { signOut(); view = ''; focus = ''; wiz = null; edit = null; tab = 'reg'; }
-  else if ('out' in d) { me = ''; try { localStorage.removeItem(ME_KEY); } catch (e) { /* 無痕 */ } view = ''; focus = ''; wiz = null; edit = null; tab = 'reg'; render(); }
-  else if ('reset' in d && DEMO) { if (confirm('重設示範資料？你在示範模式輸入的內容會清掉。')) { resetDemo(); view = ''; focus = ''; wiz = null; edit = null; toast('已重設示範資料'); } }
+  else if ('out' in d && !DEMO) { signOut(); focus = ''; wiz = null; edit = null; tab = 'reg'; }
+  else if ('out' in d) { me = ''; try { localStorage.removeItem(ME_KEY); } catch (e) { /* 無痕 */ } focus = ''; wiz = null; edit = null; tab = 'reg'; render(); }
+  else if ('reset' in d && DEMO) { if (confirm('重設示範資料？你在示範模式輸入的內容會清掉。')) { resetDemo(); focus = ''; wiz = null; edit = null; toast('已重設示範資料'); } }
   else if (d.tab) go(d.tab);
   else if ('menu' in d) { menuOpen = !menuOpen; render(); }
-  else if (d.ent) { showEnt.has(d.ent) ? showEnt.delete(d.ent) : showEnt.add(d.ent); render(); }
+  else if (d.ent) { hideEnt.has(d.ent) ? hideEnt.delete(d.ent) : hideEnt.add(d.ent); render(); }
   else if (d.qaq) { qaShow.has(d.qaq) ? qaShow.delete(d.qaq) : qaShow.add(d.qaq); $('.qal').innerHTML = qaItems(getState().settings); }
   else if ('new' in d) { startWiz(); focus = ''; tab = 'reg'; render(); scrollTo(0, 0); }
   else if (d.wnext) wizNext(d.wnext);
@@ -398,7 +443,7 @@ document.addEventListener('click', ev => {
   else if ('wmore' in d) { wiz.step = 'pick'; render(); scrollTo(0, 0); }
   else if (d.gpick) pickGroup(d.gpick);
   else if ('wnone' in d) { wiz.step = 'review'; render(); scrollTo(0, 0); }
-  else if ('wcancel' in d) { wiz = null; view = ''; render(); }
+  else if ('wcancel' in d) { wiz = null; render(); }
   else if (d.payagain) { payOpen.add(d.payagain); render(); }
   else if ('simrecv' in d && DEMO) { update(n => mine(n, me).forEach(r => { if (leadOf(n, r) === r && ['reported', 'mismatch'].includes(payState(n, r))) { r.fin = { state: 'received', at: Date.now(), by: 'finance@example.com' }; r.log.push({ ts: Date.now(), by: 'finance@example.com', text: '總務確認已收到款項' }); } })); toast('已模擬總務確認收到款項'); }
   else if (d.wgo) { wiz.step = d.wgo; render(); scrollTo(0, 0); }
@@ -406,9 +451,9 @@ document.addEventListener('click', ev => {
   else if (d.wdel) { if (confirm('刪除這個組別的報名內容？')) { wiz.groups.splice(Number(d.wdel), 1); wiz.step = wiz.groups.length ? 'review' : 'pick'; render(); } }
   else if ('wsubmit' in d) wizSubmit();
   else if (d.edit) { startEdit(getState().regs[d.edit]); render(); scrollTo(0, 0); }
-  else if ('ecancel' in d) { edit = null; view = ''; render(); }
+  else if ('ecancel' in d) { edit = null; render(); }
   else if ('esave' in d) editSave();
-  else if (d.addEntry) { const g = cur(); readGroup(g); g.entries.push(KIND[d.addEntry] === 'team' ? blankTeam(d.addEntry) : blankInd(d.addEntry)); render(); }
+  else if (d.addEntry) { const g = cur(); readGroup(g); const ne = KIND[d.addEntry] === 'team' ? blankTeam(d.addEntry) : blankInd(d.addEntry); g.entries.push(ne); render(); const f1 = $(`[data-eid="${ne.id}"] input`); if (f1) f1.focus(); }
   else if (d.delEntry) { const g = cur(); readGroup(g); g.entries = g.entries.filter(e => e.id !== d.delEntry); render(); }
   else if (d.paste) { const g = cur(); readGroup(g); pasteOpen.has(d.paste) ? pasteOpen.delete(d.paste) : pasteOpen.set(d.paste, ''); render(); const t = $(`[data-ptext="${CSS.escape(d.paste)}"]`); if (t) t.focus(); }
   else if (d.parse) { const g = cur(); readGroup(g); parsePaste(g, d.parse); render(); }
@@ -427,6 +472,7 @@ document.addEventListener('click', ev => {
   else if (d.log) { open.has(d.log) ? open.delete(d.log) : open.add(d.log); render(); }
 });
 document.addEventListener('input', ev => {
+  if (view() && ev.target.closest('#main')) { stash(true); drawCnt(); }
   if (ev.target.id === 'qaq') { qaQ = ev.target.value; $('.qal').innerHTML = qaItems(getState().settings); }
   const pk = ['pa', 'pt', 'pl'].find(k => ev.target.dataset && ev.target.dataset[k]); if (pk) payDraft[pk + ev.target.dataset[pk]] = ev.target.value;
   if (ev.target.matches('[data-ptext]')) pasteOpen.set(ev.target.dataset.ptext, ev.target.value);
@@ -434,18 +480,25 @@ document.addEventListener('input', ev => {
   if (ev.target.matches('[data-enote]') && edit) edit.note = ev.target.value;
 });
 document.addEventListener('change', ev => {
-  if (ev.target.matches('[data-f="captain"]') && cur()) { readGroup(cur()); render(); return; }
+  if (ev.target.matches('[data-f="captain"]') && cur()) {
+    // 只換隊員那一塊，不整頁重畫（不然同時按下的按鈕會沒反應）
+    const box = ev.target.closest('[data-eid]'), g = cur(); readGroup(g); saveDraft();
+    const e = g.entries.find(x => x.id === box.dataset.eid), m = $('.mems', box); if (e && m) m.innerHTML = memsHtml(e);
+    drawCnt(); return;
+  }
   if (ev.target.matches('[data-wpark]') && wiz) { wiz.parking = Math.max(0, Number(ev.target.value) || 0); render(); }
 });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && ev.target.id === 'me') $('[data-login]').click();
   if (ev.key === 'Escape' && menuOpen) { menuOpen = false; render(); }
+  // 個人賽按 Enter：跳到下一格，最後一格就再加一筆
+  if (ev.key === 'Enter' && !ev.isComposing && /^p\d$/.test(ev.target.dataset.f || '')) { ev.preventDefault(); const box = ev.target.closest('.inds'), ins = $$('input', box), i = ins.indexOf(ev.target); if (ins[i + 1]) ins[i + 1].focus(); else { const add = $('[data-add-entry]', box); if (add) add.click(); } return; }
   // 隊員欄按 Enter：跳到下一格，最後一格就再加一格
-  if (ev.key === 'Enter' && /^m\d+$/.test(ev.target.dataset.f || '')) { ev.preventDefault(); const box = ev.target.closest('[data-eid]'); const ins = $$('[data-f^="m"]', box); const i = ins.indexOf(ev.target); if (ins[i + 1]) ins[i + 1].focus(); else { const add = $('[data-add-mem]', box); if (add) add.click(); } }
+  if (ev.key === 'Enter' && !ev.isComposing && /^m\d+$/.test(ev.target.dataset.f || '')) { ev.preventDefault(); const box = ev.target.closest('[data-eid]'); const ins = $$('[data-f^="m"]', box); const i = ins.indexOf(ev.target); if (ins[i + 1]) ins[i + 1].focus(); else { const add = $('[data-add-mem]', box); if (add) add.click(); } }
 });
 // 填表時不要被其他分頁的資料更新重畫打斷
 // 有人在打字時先不重畫（其他人報名也會觸發更新）
-subscribe(() => { if (view) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; render(); });
+subscribe(() => { if (view()) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; render(); });
 if (me) afterLogin();
 render();
 // 連資料庫：登入狀態改變時重新整理畫面
@@ -453,8 +506,8 @@ if (!DEMO) onUser(u => {
   const was = me; authReady = u.ready; me = u.email || '';
   if (me && me !== was) {
     // 正在填報名表時登入：保留填好的內容
-    if (view === 'wiz' && wiz) wiz.contact.email = me; else { view = ''; focus = ''; wiz = null; edit = null; tab = ''; }
+    if (wiz) wiz.contact.email = me; else { focus = ''; wiz = null; edit = null; tab = ''; }
   }
   render();
-  if (me && pendingSubmit && view === 'wiz') { pendingSubmit = false; wizSubmit(); }
+  if (me && pendingSubmit && view() === 'wiz') { pendingSubmit = false; wizSubmit(); }
 });
