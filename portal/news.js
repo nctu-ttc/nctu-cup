@@ -1,7 +1,7 @@
 // 管理首頁：最新消息（官方網站 nctu-ttc.tw 首頁與最新消息頁）。只有管理員能新增、修改、刪除。
 // 消息存在資料庫 news/代號：{ d 日期, c 類別, t 標題, b 內文, ts }；內文圖片存在 newsimg/代號。
 import { mdHtml } from '../site/md.js';
-import { CATS, resultsHtml } from '../site/site-data.js';
+import { catOf, catList, resultsHtml } from '../site/site-data.js';
 
 let C = null; // { db, database, once, render, toast, icon, esc, askDel, base, hist }
 const st = { open: false, list: null, img: {}, edit: null, draft: null, hist: [] };
@@ -25,7 +25,7 @@ export function newsPanel() {
   const d = st.draft;
   const editor = d ? `<div class="nedit"><div class="ngrid2">
       <label>日期<input type="date" data-nf="d" value="${esc(d.d)}"></label>
-      <label>類別<select data-nf="c">${CATS.map(c => `<option ${c === d.c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+      <label>類別<select data-nf="c">${[...new Set([...catList(items()), d.c])].map(c => `<option ${c === d.c ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="+">新增標籤</option></select></label>
       <label class="wide">標題<input data-nf="t" value="${esc(d.t)}" maxlength="80"></label></div>
     <div class="row" style="gap:6px;margin:8px 0 6px"><button class="btn ghost sm" data-nbold title="粗體 Ctrl+B" aria-label="粗體"><b>B</b></button><button class="btn ghost sm" data-nlink title="連結：先選取要呈現的文字" aria-label="連結">${icon('link')}</button><label class="btn ghost sm" title="插入圖片，也可以直接貼上" aria-label="插入圖片">${icon('camera')}<input type="file" accept="image/*" hidden id="nimg"></label>
       <span class="spacer"></span><button class="btn ghost sm" data-ncancel>取消</button><button class="btn sm" data-nsave>${icon('check')}發布</button></div>
@@ -35,7 +35,7 @@ export function newsPanel() {
     <div class="row" style="margin:10px 0;gap:8px"><a class="small" href="${C.base}news/" target="_blank" rel="noopener">看官網最新消息</a><span class="spacer"></span>
       ${latest ? `<button class="btn ghost sm" data-nres="${esc(latest.edition)}">${icon('trophy')}建立${esc(latest.edition)}成績公告</button>` : ''}<button class="btn sm" data-nnew>${icon('plus')}新增消息</button></div>
     ${editor}
-    ${items().length ? `<table class="list"><tbody>${items().map(x => `<tr><td class="nowrap small">${esc(x.d)}</td><td class="nowrap"><span class="ncat2">${esc(x.c || '公告')}</span></td><td><a href="${C.base}news/?id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${esc(x.t)}</a></td>
+    ${items().length ? `<table class="list"><tbody>${items().map(x => `<tr><td class="nowrap small">${esc(x.d)}</td><td class="nowrap"><span class="ncat2">${esc(catOf(x.c))}</span></td><td><a href="${C.base}news/?id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${esc(x.t)}</a></td>
       <td class="nowrap"><button class="btn ghost sm" data-nedit="${esc(x.id)}" title="修改" aria-label="修改">${icon('edit')}</button><button class="btn ghost sm" data-ndel="${esc(x.id)}" title="刪除" aria-label="刪除">${icon('trash')}</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">還沒有消息。</p>'}</div>`;
 }
 
@@ -80,13 +80,13 @@ const fail = e => C.toast(`${/permission/i.test(e.message || '') ? '資料庫規
 /** 管理首頁的事件；處理了回傳 true */
 export async function newsClick(t) {
   const d = t.dataset;
-  if ('nnew' in d) { st.edit = 'new'; st.draft = { d: today(), c: '公告', t: '', b: '' }; C.render(); return true; }
+  if ('nnew' in d) { st.edit = 'new'; st.draft = { d: today(), c: '其他', t: '', b: '' }; C.render(); return true; }
   if (d.nres) {
     st.edit = 'new';
     st.draft = { d: today(), c: '成績', t: `${d.nres}交大盃成績公告`, b: `恭喜所有得獎的選手與隊伍，也謝謝所有參賽者、裁判與工作人員！\n\n{{results:${d.nres}}}` };
     C.render(); return true;
   }
-  if (d.nedit) { const x = st.list[d.nedit]; st.edit = d.nedit; st.draft = { d: x.d || today(), c: x.c || '公告', t: x.t || '', b: x.b || '' }; C.render(); return true; }
+  if (d.nedit) { const x = st.list[d.nedit]; st.edit = d.nedit; st.draft = { d: x.d || today(), c: catOf(x.c), t: x.t || '', b: x.b || '' }; C.render(); return true; }
   if ('ncancel' in d) { st.edit = null; st.draft = null; C.render(); return true; }
   if ('nbold' in d) { bold(); return true; }
   if ('nlink' in d) { link(); return true; }
@@ -113,6 +113,11 @@ export function newsToggle(open) { st.open = open; if (open && !st.list) newsLoa
 export function newsInput(t) {
   if (!st.draft) return false;
   if (t.id === 'ntext') { st.draft.b = t.value; refresh(); return true; }
+  if (t.dataset.nf === 'c' && t.value === '+') {
+    const v = (prompt('新標籤名稱（10 個字以內）') || '').trim().slice(0, 10);
+    if (v && v !== '+') st.draft.c = catOf(v);
+    C.render(); return true;
+  }
   if (t.dataset.nf) { st.draft[t.dataset.nf] = t.value; return true; }
   return false;
 }

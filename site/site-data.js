@@ -6,7 +6,11 @@ import { histKey } from '../live/js/history.js';
 import { esc } from './md.js';
 import { CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/config.js';
 
-export const CATS = ['公告', '報名', '賽程', '成績', '其他'];
+export const CATS = ['報名', '賽程', '成績', '其他'];
+/** 消息的類別：以前的「公告」併入「其他」 */
+export const catOf = c => (!c || c === '公告' ? '其他' : c);
+/** 目前用得到的類別：預設的加上管理員自己新增的，「其他」排最後 */
+export const catList = list => [...new Set([...CATS.slice(0, -1), ...list.map(x => catOf(x.c)), '其他'])].sort((a, b) => (a === '其他') - (b === '其他'));
 export const FB_URL = 'https://www.facebook.com/p/%E4%BA%A4%E5%A4%A7%E7%9B%83%E5%85%A8%E5%9C%8B%E5%A4%A7%E5%B0%88%E6%A0%A1%E9%99%A2%E6%A1%8C%E7%90%83%E9%8C%A6%E6%A8%99%E8%B3%BD-100054286609627/';
 /** 臉書圖示（藍底白字） */
 export const FB_ICON = '<svg class="icon fbi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path d="M14.6 23.7v-8.1h2.7l.5-3.2h-3.2v-2c0-.9.4-1.7 1.8-1.7h1.4V5.9s-1.3-.2-2.5-.2c-2.6 0-4.2 1.5-4.2 4.4v2.3H8.4v3.2h2.6v8.1z" fill="#fff" stroke="none"/></svg>';

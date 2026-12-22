@@ -40,7 +40,7 @@ function seed() {
   const add = (g, unit, i, plan, lead) => {
     t += rand(9) * 36e5 + 6e5;
     const id = uid(), contact = lead ? { ...lead.contact } : { name: person(), email: `contact${i}@example.com`, phone: rand(3) ? `09${String(10000000 + rand(89999999)).slice(0, 8)}` : '' };
-    const r = { id, bid: lead ? lead.id : id, group: g, unit, contact, editors: rand(3) ? [] : [`coach${i}@example.com`], parking: lead ? 0 : rand(4), createdAt: t, updatedAt: t, entries: [], pays: [], log: [{ ts: t, by: contact.email, text: '送出報名' }], note: rand(5) ? '' : `要收據，抬頭 ${unit}桌球隊` };
+    const r = { id, bid: lead ? lead.id : id, group: g, unit, contact, editors: rand(3) ? [] : [`coach${i}@example.com`], parking: lead ? 0 : rand(4), createdAt: t, updatedAt: t, entries: [], pays: [], log: [{ ts: t, by: contact.email, text: '送出報名' }], note: rand(5) ? '' : `要繳費證明，抬頭 ${unit}桌球隊` };
     st.regs[id] = r;
     plan.forEach(([ev, n]) => {
       for (let k = 0; k < n; k++) {

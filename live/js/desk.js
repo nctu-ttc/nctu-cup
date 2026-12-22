@@ -756,7 +756,7 @@ function drawModal() {
   if (modal.kind === 'rnote') {
     const r = (getState().receipt || {})[modal.unit] || {};
     host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(460px,100%)"><div class="row"><h2 style="margin:0">${esc(modal.unit)} 備註</h2><span class="spacer"></span><button class="btn ghost sm" data-close aria-label="關閉">${icon('close')}</button></div>
-      <p class="small muted">收據抬頭、統編或其他要求。</p><textarea id="rnote-t" rows="4" style="width:100%">${esc(r.note || '')}</textarea>
+      <p class="small muted">繳費證明抬頭、統編或其他要求。</p><textarea id="rnote-t" rows="4" style="width:100%">${esc(r.note || '')}</textarea>
       <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-rnote-ok>${icon('check')}儲存</button></div></div></div>`;
     return;
   }
@@ -782,16 +782,16 @@ function drawModal() {
     host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(440px,100%)"><h2>清除比賽紀錄</h2>
       <ul style="padding-left:20px;line-height:1.8;margin:8px 0">
         <li><b>會清除</b>桌次、開打紀錄、比分、裁判紀錄、勝方簽名、點單紀錄、廣播、場控提醒處理紀錄、簽到、決賽抽籤與成績公告，無法復原。建議先下載備份檔。</li>
-        <li><b>會保留</b>籤表、參賽名單、時間表、點單權限、裁判資料設定、停車證與收據、自訂的場控提醒</li></ul>
+        <li><b>會保留</b>籤表、參賽名單、時間表、點單權限、裁判資料設定、停車證與繳費證明、自訂的場控提醒</li></ul>
       <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn danger-solid" data-reset-ok>確認清除</button></div></div></div>`;
     return;
   }
   if (modal.kind === 'wipe') {
     host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(420px,100%)"><h2>清除全部資料</h2>
-      <p>籤表、參賽名單、時間表、排點、成績、廣播、場控提醒、簽到紀錄、停車證與收據、線上點單權限與線上點單都會刪除，且無法復原。建議先下載備份檔。</p>
+      <p>籤表、參賽名單、時間表、排點、成績、廣播、場控提醒、簽到紀錄、停車證與繳費證明、線上點單權限與線上點單都會刪除，且無法復原。建議先下載備份檔。</p>
       <p class="small muted">歷屆名次、管理員與首頁主視覺不會刪除。</p>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wipe-staff" checked>保留裁判資料設定</label>
-      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wipe-park" checked>保留停車證與收據</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wipe-park" checked>保留停車證與繳費證明</label>
       <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn danger-solid" data-wipe-ok>確認清除</button></div></div></div>`;
     return;
   }
@@ -1533,8 +1533,8 @@ function viewSetup(s) {
       <ul class="small muted" style="margin:10px 0 0;padding-left:20px;line-height:1.8">
         <li>下載備份檔：存下目前全部資料，每天賽程結束各下載一份</li>
         <li>還原備份檔：用備份檔覆蓋目前全部資料</li>
-        <li>清除比賽紀錄：<b>會清除</b>桌次、比分、勝方簽名、點單、廣播、簽到、決賽抽籤與成績；<b>不會清除</b>籤表、名單、時間表、點單權限、裁判資料設定、停車證與收據</li>
-        <li>清除全部資料：可勾選保留裁判資料設定、停車證與收據；歷屆名次、管理員、首頁主視覺不會刪除</li></ul></div>
+        <li>清除比賽紀錄：<b>會清除</b>桌次、比分、勝方簽名、點單、廣播、簽到、決賽抽籤與成績；<b>不會清除</b>籤表、名單、時間表、點單權限、裁判資料設定、停車證與繳費證明</li>
+        <li>清除全部資料：可勾選保留裁判資料設定、停車證與繳費證明；歷屆名次、管理員、首頁主視覺不會刪除</li></ul></div>
     <div class="panel"><div class="row"><h2 style="margin:0">成績鎖定</h2><span class="spacer"></span>${lockOn == null ? (loadLock(), '') : `<span class="chip ${lockOn ? 'reported' : ''}">${icon(lockOn ? 'lock' : 'edit')}${lockOn ? '唯讀' : '可修改'}</span><button class="btn ghost sm" data-lockset="${lockOn ? 0 : 1}">${lockOn ? '解除' : '鎖定'}</button>`}</div></div>`;
 }
 /** 裁判紀錄區的勝方簽名：完賽後讀一次，存在 sigCache，不跟著即時更新 */
@@ -1672,26 +1672,26 @@ function parkPanel(s) {
   const units = [...new Set([...Object.keys(park), ...Object.keys(rc)])].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
   const total = Object.values(park).reduce((a, n) => a + (Number(n) || 0), 0);
   const need = units.filter(u => (rc[u] || {}).need).length;
-  const head = `<div class="row phead" data-parkopen role="button" tabindex="0" aria-expanded="${parkOpen}"><h2 style="margin:0">停車證與收據</h2><span class="small muted">停車證 ${total} 張${need ? `，收據 ${need} 份` : ''}</span><span class="spacer"></span>${icon(parkOpen ? 'chevup' : 'chevdown')}</div>`;
+  const head = `<div class="row phead" data-parkopen role="button" tabindex="0" aria-expanded="${parkOpen}"><h2 style="margin:0">停車證與繳費證明</h2><span class="small muted">停車證 ${total} 張${need ? `，繳費證明 ${need} 份` : ''}</span><span class="spacer"></span>${icon(parkOpen ? 'chevup' : 'chevdown')}</div>`;
   if (!parkOpen) return `<div class="panel">${head}</div>`;
   return `<div class="panel">${head}
-    <p class="small muted">匯入繳費表單回應，帶入各單位的停車證張數。賽前透過粉專追加停車證的單位、要收據的單位，可直接在表格增減與填寫。會依校名自動帶入簽到處。</p>
+    <p class="small muted">匯入繳費表單回應，帶入各單位的停車證張數。賽前透過粉專追加停車證的單位、要繳費證明的單位，可直接在表格增減與填寫。會依校名自動帶入簽到處。</p>
     <div class="row" style="margin-bottom:8px"><label class="btn ghost sm">${icon('upload')}匯入繳費表單<input type="file" accept=".xlsx,.csv" hidden data-payimp></label></div>
-    <table class="list"><thead><tr><th>單位</th><th style="width:100px">停車證</th><th style="width:70px">收據</th><th>備註</th><th style="width:50px"></th></tr></thead><tbody>
+    <table class="list"><thead><tr><th>單位</th><th style="width:100px">停車證</th><th style="width:70px">繳費證明</th><th>備註</th><th style="width:50px"></th></tr></thead><tbody>
     ${units.map(u => { const r = rc[u] || {}; return `<tr><td>${esc(u === '體大' ? '國立體大' : u)}</td><td><input type="number" min="0" style="width:70px" data-parkn="${esc(u)}" value="${Number(park[u]) || 0}"></td>
-      <td><input type="checkbox" data-rneed="${esc(u)}" ${r.need ? 'checked' : ''} aria-label="需要收據"></td>
+      <td><input type="checkbox" data-rneed="${esc(u)}" ${r.need ? 'checked' : ''} aria-label="需要繳費證明"></td>
       <td><span class="small">${esc(r.note || '')}</span> <button class="btn ghost sm ${r.note ? 'on' : ''}" data-rnote="${esc(u)}" title="備註" aria-label="備註">${icon('edit')}</button></td>
       <td><button class="btn ghost sm" data-parkdel="${esc(u)}" title="刪除">${icon('close')}</button></td></tr>`; }).join('')}
-    <tr><td><input type="text" id="park-u" placeholder="學校或單位名稱" style="width:100%"></td><td><input type="number" id="park-n" min="0" value="0" style="width:70px"></td><td><input type="checkbox" id="park-r" aria-label="需要收據"></td><td><input type="text" id="park-note" placeholder="抬頭、統編" style="width:100%"></td><td><button class="btn ghost sm" data-parkadd>${icon('plus')}新增</button></td></tr>
+    <tr><td><input type="text" id="park-u" placeholder="學校或單位名稱" style="width:100%"></td><td><input type="number" id="park-n" min="0" value="0" style="width:70px"></td><td><input type="checkbox" id="park-r" aria-label="需要繳費證明"></td><td><input type="text" id="park-note" placeholder="抬頭、統編" style="width:100%"></td><td><button class="btn ghost sm" data-parkadd>${icon('plus')}新增</button></td></tr>
     </tbody></table></div>`;
 }
-/** 繳費表單：單位、停車證張數，有收據、抬頭、統編欄位時一併帶入 */
+/** 繳費表單：單位、停車證張數，有繳費證明、抬頭、統編欄位時一併帶入 */
 async function importPayment(file) {
   const cv = x => (x && typeof x === 'object' && !(x instanceof Date) ? (x.keep ?? x.t ?? '') : String(x ?? ''));
   const rows = (await readFormFile(file)).map(r => (r || []).map(cv));
   const head = (rows[0] || []).map(h => String(h).replace(/\s+/g, ''));
   const col = re => head.findIndex(h => re.test(h));
-  const cu = col(/單位|隊伍|學校/), cn = col(/停車/), cr = col(/收據/), ct = col(/抬頭/), ci = col(/統編|統一編號/);
+  const cu = col(/單位|隊伍|學校/), cn = col(/停車/), cr = col(/收據|繳費證明/), ct = col(/抬頭/), ci = col(/統編|統一編號/);
   if (cu < 0) { toast('找不到「單位名稱」欄位'); return; }
   const park = {}, rc = {};
   rows.slice(1).forEach(r => {
@@ -1705,7 +1705,7 @@ async function importPayment(file) {
     if (needIt || note) rc[u] = { need: needIt || !!(rc[u] && rc[u].need), note: [rc[u] && rc[u].note, note].filter(Boolean).join('；') };
   });
   update(st => { st.parking = park; st.receipt = { ...rc }; });
-  toast(`已匯入：停車證 ${Object.values(park).reduce((a, n) => a + n, 0)} 張${Object.keys(rc).length ? `，收據 ${Object.values(rc).filter(x => x.need).length} 份` : ''}。請核對張數，粉專追加的請手動增減`);
+  toast(`已匯入：停車證 ${Object.values(park).reduce((a, n) => a + n, 0)} 張${Object.keys(rc).length ? `，繳費證明 ${Object.values(rc).filter(x => x.need).length} 份` : ''}。請核對張數，粉專追加的請手動增減`);
 }
 
 /** 由檔名或工作表名稱判斷項目 */
@@ -2011,7 +2011,7 @@ document.addEventListener('click', async ev => {
   if ('parkadd' in d) {
     const u = $('#park-u').value.trim(), n = Math.max(0, Number($('#park-n').value) || 0), need = $('#park-r').checked, note = $('#park-note').value.trim();
     if (!u) { toast('請填單位名稱'); return; }
-    // 停車證可以是 0，只登記收據或備註
+    // 停車證可以是 0，只登記繳費證明或備註
     update(st => {
       const p = { ...(st.parking || {}) }; p[u] = (Number(p[u]) || 0) + n; st.parking = p;
       if (need || note) { const r = { ...(st.receipt || {}) }, o = r[u] || {}; r[u] = { need: need || !!o.need, note: [o.note, note].filter(Boolean).join('；') }; st.receipt = r; }

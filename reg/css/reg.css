@@ -212,7 +212,7 @@ button.evh:hover { background: var(--blue-soft); }
 .rvbh h4 { margin: 0; font-size: 15px; color: var(--blue); }
 .rvb .rgr:first-of-type { border-top: 0; }
 /* ---- 匯款回報 ---- */
-table.kv.pay { width: 100%; border-collapse: collapse; margin: 4px 0 12px; }
+table.kv.pay { white-space: normal; padding: 0; width: 100%; border-collapse: collapse; margin: 4px 0 12px; }
 table.kv.pay th { width: 7.5em; background: var(--blue-soft); color: var(--blue); font-weight: 700; padding: 8px 12px; border-bottom: 2px solid #fff; font-size: 14px; }
 table.kv.pay td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
 table.kv.pay .big { font-size: 22px; color: var(--blue); }
@@ -289,3 +289,21 @@ details.afold[open] > summary .icon { transform: rotate(180deg); }
 .fcol { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
 .fcol .btn { justify-content: center; }
 .tabs.rtabs { margin-bottom: 14px; }
+
+/* ---- 報名頁版面：電腦版分頁在左邊一欄，內容在右 ---- */
+main.regmain { max-width: 1100px; padding: 20px 24px 40px; box-sizing: border-box; }
+@media (min-width: 900px) {
+  main.regmain { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .tabs.rtabs { flex-direction: column; background: none; border: 0; padding: 0; margin: 0; gap: 4px; position: sticky; top: 80px; overflow: visible; }
+  .tabs.rtabs button { text-align: left; border: 0; border-left: 3px solid transparent; border-radius: 0 8px 8px 0; padding: 11px 14px; }
+  .tabs.rtabs button:hover { background: #e9eef7; }
+  .tabs.rtabs button.on { border-left-color: var(--yellow); background: var(--blue-soft); }
+}
+@media (max-width: 640px) { main.regmain { padding: 12px 12px 40px; } }
+.wizp > h3 { font-size: 17px; color: var(--blue); margin: 4px 0 8px; }
+.wsep { border: 0; border-top: 1px solid #cfd8e6; margin: 20px 0 16px; }
+label.fld { margin-top: 12px; }
+.qml { margin: 6px 0 0; padding-left: 18px; }
+.nrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 14px; padding: 7px 0; border-top: 1px solid rgba(0,0,0,.08); }
+.nrow b { min-width: 5em; }
+.noticep .row { margin-bottom: 6px; gap: 6px; } .noticep h3 { margin: 0; }

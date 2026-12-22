@@ -1,5 +1,5 @@
 // 報名管理：報名回覆、名額、候補遞補、繳費對帳、修改紀錄、設定（含常見問題）
-import { GROUPS, EVENTS, KIND, UNIT_WORD, STATUS_TEXT, PAY_TEXT, TL_LABEL, phase, quotaOf, waitRank, stOf, isCapped, timelineFrom, feeOf, payState, paidSum, leadOf, batchRegs, entryName, fmtMoney, fmtTime, fmtDT, fmtRange } from './model.js';
+import { GROUPS, EVENTS, KIND, UNIT_WORD, STATUS_TEXT, PAY_TEXT, TL_LABEL, phase, quotaOf, waitRank, stOf, isCapped, timelineFrom, feeOf, payState, paidSum, leadOf, batchRegs, entryName, fmtMoney, fmtTime, fmtDT, fmtRange, noticeParts } from './model.js';
 import { sysNav } from '../../live/js/sysnav.js';
 import { getState, update, subscribe, resetDemo, DEMO, getUser, onUser, signIn, signOut, wipeRegs } from './store.js';
 import { esc, $, $$, icon, toast, header, demoBar } from './ui.js';
@@ -48,7 +48,7 @@ function sheetDef(st, name) {
     ['eds', '共同管理', (r.editors || []).join('、')], ['sum', '報名項目', evSum(r)], ['park', '停車證', r.parking || 0, r.parking || 0], ...(fin() ? (leadOf(st, r) === r ? [['fee', '應繳', f.total, f.total], ['paid', '已回報', paidSum(st, r), paidSum(st, r)]] : [['fee', '應繳', '併上筆'], ['paid', '已回報', '']]) : []), ['pay', '繳費狀態', PAY_TEXT[payState(st, r)]], ['note', '備註', r.note || ''], ['upd', '最後修改', fmtTime(r.updatedAt), r.updatedAt]] }; });
 }
 /** 表格預設只顯示五欄，其餘點一列展開 */
-const SHORT = { entry: ['name', 'ev', 'st', 'contact', 'pay'], unit: ['unit', 'grp', 'sum', 'contact', 'pay'] };
+const SHORT = { entry: ['ts', 'name', 'ev', 'st', 'contact', 'pay'], unit: ['ts', 'unit', 'grp', 'sum', 'contact', 'pay'] };
 const shortCols = x => SHORT[x.e ? 'entry' : 'unit'].map(k => { const c = x.cells.find(y => y[0] === k); return k === 'name' && c ? [k, '隊名／選手', c[2], c[3]] : c; });
 const isUnit = () => sheet.ev === 'unit';
 function sheetRows(st, name) {
@@ -72,7 +72,7 @@ const rowKey = x => `${x.r.id}|${x.e ? x.e.id : ''}`;
 let openRow = '';
 function viewSheet(st) {
   const rows = sheetRows(st);
-  const head = rows[0] ? shortCols(rows[0]) : SHORT[isUnit() ? 'unit' : 'entry'].map(k => [k, { name: '隊名／選手', ev: '項目', st: '狀態', contact: '聯絡人', pay: '繳費狀態', unit: '單位', grp: '組別', sum: '報名項目' }[k]]);
+  const head = rows[0] ? shortCols(rows[0]) : SHORT[isUnit() ? 'unit' : 'entry'].map(k => [k, { ts: '時間戳記', name: '隊名／選手', ev: '項目', st: '狀態', contact: '聯絡人', pay: '繳費狀態', unit: '單位', grp: '組別', sum: '報名項目' }[k]]);
   const opt = (v, t, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${t}</option>`;
   const cls = x => (x.e && stOf(st, x.e) === 'out' ? 'dim' : x.e && stOf(st, x.e) === 'wait' ? 'waitrow' : x.e && stOf(st, x.e) === 'unpaid' ? 'unpaidrow' : '');
   const more = x => { const shown = SHORT[x.e ? 'entry' : 'unit']; return `<tr class="xrow"><td colspan="${head.length + 1}"><div class="xgrid">${x.cells.filter(c => !shown.includes(c[0]) && c[2] !== '' && c[2] != null).map(c => `<div><span>${esc(c[1])}</span>${esc(c[2])}</div>`).join('')}</div><button class="btn ghost sm" data-unit="${x.r.id}">單位明細</button></td></tr>`; };
@@ -123,11 +123,13 @@ function viewWait(st) {
     ${blocks || '<div class="panel"><p class="muted">目前沒有候補。</p></div>'}
     ${promoted.length ? `<div class="panel"><h2>已遞補</h2><table class="list"><thead><tr><th>項目</th><th>單位</th><th>隊名／選手</th><th>遞補時間</th><th>繳費期限</th><th>繳費狀態</th><th></th></tr></thead><tbody>${promoted.map(({ r, e }) => { const ps = payState(st, r), late = Date.parse(e.payDue) < now && (ps === 'none'); return `<tr class="${late ? 'late' : ''}"><td>${e.ev}</td><td>${esc(r.unit)}</td><td>${esc(entryName(e))}</td><td class="small">${fmtTime(e.promotedAt)}</td><td class="small">${esc(fmtDT(e.payDue))}${late ? ' <b style="color:var(--red)">已逾期</b>' : ''}</td><td><span class="pay ${ps}">${PAY_TEXT[ps]}</span></td><td class="r"><button class="btn ghost sm" data-pmail="${r.id}|${e.id}">${icon('mail')}再開一次信</button></td></tr>`; }).join('')}</tbody></table></div>` : ''}`;
 }
+/** 信裡的報名系統連結：所有人同一個網址，登入後只看得到自己的報名紀錄 */
+const REG_URL = 'https://nctu-ttc.tw/reg/#rec';
 function promoteMail(st, r, e) {
   const s = st.settings, f = feeOf(st, r);
   const to = [r.contact.email, ...(r.editors || [])].join(',');
   const subj = `【${s.title}】${e.ev} ${entryName(e)} 候補成功通知`;
-  const body = `${r.contact.name} 您好：\n\n${r.unit} ${e.ev}「${entryName(e)}」已由候補遞補成功。\n\n目前應繳金額：${f.total.toLocaleString('en-US')} 元（已含遞補的項目）\n匯款帳號：${s.bank.name}（${s.bank.code}）${s.bank.account}\n請於 ${fmtDT(e.payDue)} 前完成匯款，並登入報名系統按「回報匯款」，逾期恕不受理。\n\n若不參加，也請回覆告知，我們會通知下一位候補。\n\n${s.edition}${s.title}大會 敬上`;
+  const body = `${r.contact.name} 您好：\n\n${r.unit} ${e.ev}「${entryName(e)}」已由候補遞補成功。\n\n目前應繳金額：${f.total.toLocaleString('en-US')} 元（已含遞補的項目）\n匯款帳號：${s.bank.name}（${s.bank.code}）${s.bank.account}\n請於 ${fmtDT(e.payDue)} 前完成匯款，並登入報名系統填寫匯款回報，逾期恕不受理。\n報名系統：${REG_URL}\n\n若不參加，也請回覆告知，我們會通知下一位候補。\n\n${s.edition}${s.title}大會 敬上`;
   return gmail({ to, su: subj, body });
 }
 /** 未遞補通知：同項目所有還在候補的聯絡人，密件副本一封 */
@@ -135,15 +137,15 @@ function failMail(st, ev) {
   const s = st.settings, q = quotaOf(st, ev);
   const bcc = [...new Set(q.waitList.flatMap(x => [x.r.contact.email, ...(x.r.editors || [])]))].join(',');
   const subj = `【${s.title}】${ev} 候補結果通知`;
-  const body = `各位您好：\n\n感謝報名${s.edition}${s.title}。${ev} 名額已滿，很抱歉這次未能遞補成功。\n\n期待明年再見！\n\n${s.edition}${s.title}大會 敬上`;
-  return gmail({ to: s.contactMail, bcc, su: subj, body });
+  const body = `各位參賽者您好：\n\n感謝報名${s.edition}${s.title}。${ev} 名額已滿，很抱歉這次未能遞補成功。\n\n期待明年再見！\n\n${s.edition}${s.title}大會 敬上`;
+  return gmail({ bcc, su: subj, body });
 }
 /** 提醒還沒回報匯款的聯絡人（密件副本） */
 function remindMail(st) {
   const s = st.settings, regs = Object.values(st.regs).filter(r => leadOf(st, r) === r && payState(st, r) === 'none');
   const bcc = [...new Set(regs.flatMap(r => [r.contact.email, ...(r.editors || [])]))].join(',');
-  const body = `各位您好：\n\n我們還沒有收到您的匯款回報。完成匯款後，請登入報名系統填寫匯款金額、匯款時間與帳號末五碼，提交報名表並完成匯款回報才算報名成功。\n\n報名與匯款確認截止：${fmtDT(s.timeline.close)}\n匯款帳號：${s.bank.name}（${s.bank.code}）${s.bank.account}\n\n${s.edition}${s.title}大會 敬上`;
-  return gmail({ to: s.contactMail, bcc, su: `【${s.title}】匯款回報提醒`, body });
+  const body = `各位參賽者您好：\n\n我們還沒有收到您的匯款回報。完成匯款後，請登入報名系統填寫匯款金額、匯款時間與帳號末五碼，提交報名表並完成匯款回報才算報名成功。\n報名系統：${REG_URL}\n\n報名與匯款確認截止：${fmtDT(s.timeline.close)}\n匯款帳號：${s.bank.name}（${s.bank.code}）${s.bank.account}\n\n${s.edition}${s.title}大會 敬上`;
+  return gmail({ bcc, su: `【${s.title}】匯款回報提醒`, body });
 }
 /** 用 Gmail 開啟寫好的信 */
 const gmail = p => `https://mail.google.com/mail/?view=cm&fs=1&${Object.entries(p).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
@@ -174,8 +176,8 @@ function viewPay(st) {
     <table class="list payt"><thead><tr><th>單位</th><th class="r">應繳</th><th>匯款回報</th><th>狀態</th>${done ? '<th>對帳時間</th>' : ''}${act ? '<th>對帳</th>' : ''}</tr></thead><tbody>
     ${rows || '<tr><td colspan="6" class="muted">沒有資料</td></tr>'}</tbody></table></div>
     <div class="panel"><h2>不明款項公告</h2><p class="small muted" style="margin:0 0 8px">有報名過的帳號都看得到，顯示在報名紀錄。</p>
-      ${notes.map(x => `<div class="row small" style="padding:4px 0;border-top:1px solid var(--line)"><span class="muted">${fmtTime(x.ts)}</span><span>${esc(x.text)}</span><span class="spacer"></span><button class="btn ghost sm danger" data-ndel="${x.id}" aria-label="刪除">${icon('trash')}</button></div>`).join('')}
-      <div class="row" style="margin-top:8px">入帳時間<input type="datetime-local" data-ntime>金額<input type="number" min="1" data-namt style="width:110px">元<button class="btn ghost sm" data-nadd>${icon('plus')}發布</button></div></div>`;
+      ${notes.map(x => { const n = noticeParts(x); return `<div class="nrow">${n.at ? `<b>${esc(n.amt)} 元</b><span>收到款項時間：${esc(n.at)}</span>` : `<span>${esc(x.text)}</span>`}<span class="muted">公告時間：${fmtTime(x.ts)}</span><span class="spacer"></span><button class="btn ghost sm danger" data-ndel="${x.id}" aria-label="刪除" title="刪除">${icon('trash')}</button></div>`; }).join('')}
+      <div class="row" style="margin-top:8px">收到款項時間<input type="datetime-local" data-ntime>金額<input type="number" min="1" data-namt style="width:110px">元<button class="btn ghost sm" data-nadd>${icon('plus')}發布</button></div></div>`;
 }
 async function exportPay(st) {
   if (!window.ExcelJS) { toast('Excel 元件載入中，請稍候再按一次'); return; }
@@ -348,7 +350,7 @@ document.addEventListener('click', ev => {
   else if (d.pf !== undefined) { payFilter = d.pf; render(); }
   else if (d.recv) { update(n => { const r = n.regs[d.recv]; r.fin = { state: 'received', at: Date.now(), by: BY() }; r.log.push({ ts: Date.now(), by: BY(), text: '總務確認已收到款項' }); }); toast('已標示為已收到款項'); }
   else if ('remind' in d) openMail(remindMail(st));
-  else if ('nadd' in d) { const tm = $('[data-ntime]').value, amt = Number($('[data-namt]').value); if (!tm || !amt) { toast('請填寫入帳時間與金額'); return; } const v = `${fmtDT(tm)} 收到 ${amt.toLocaleString('en-US')} 元，請匯款人回報末五碼與單位`; update(n => { n.settings.payNotices = [...(n.settings.payNotices || []), { id: Math.random().toString(36).slice(2, 8), text: v, ts: Date.now() }]; }); toast('已發布'); }
+  else if ('nadd' in d) { const tm = $('[data-ntime]').value, amt = Number($('[data-namt]').value); if (!tm || !amt) { toast('請填寫收到款項時間與金額'); return; } const v = `${fmtDT(tm)} 收到 ${amt.toLocaleString('en-US')} 元，請匯款人回報末五碼與單位`; update(n => { n.settings.payNotices = [...(n.settings.payNotices || []), { id: Math.random().toString(36).slice(2, 8), text: v, at: tm, amt, ts: Date.now() }]; }); toast('已發布'); }
   else if (d.ndel) { update(n => { n.settings.payNotices = (n.settings.payNotices || []).filter(x => x.id !== d.ndel); }); }
   else if (d.mis) { const note = ($(`[data-mnote="${d.mis}"]`).value || '').trim() || '匯款金額與應繳金額不符'; update(n => { const r = n.regs[d.mis]; r.fin = { state: 'mismatch', note, at: Date.now(), by: BY() }; r.log.push({ ts: Date.now(), by: BY(), text: `總務標示金額不符：${note}` }); }); }
   else if (d.promote) {

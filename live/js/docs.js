@@ -100,7 +100,7 @@ export function docsAction(d) {
   else return false;
   saveCfg(c); return true;
 }
-/** 大會台的停車證與收據帶入：要收據的單位打勾，抬頭、停車證張數一起帶入 */
+/** 大會台的停車證與繳費證明帶入：要繳費證明的單位打勾，抬頭、停車證張數一起帶入 */
 export function applyDesk(units, parking, receipt, looseKey) {
   const c = cfg(), pk = new Map(Object.entries(parking || {}).map(([k, n]) => [looseKey(k), Number(n) || 0])), rk = new Map(Object.entries(receipt || {}).map(([k, x]) => [looseKey(k), x || {}]));
   let n = 0;

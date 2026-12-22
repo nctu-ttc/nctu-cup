@@ -9,7 +9,7 @@ import { mergeHistory, histKey } from '../live/js/history.js';
 import { toCn } from '../js/util.js';
 import { defaultSettings } from '../reg/js/model.js';
 import { mdHtml, esc, plain, firstImg } from './md.js';
-import { CATS, FB_URL, resultsHtml, edNum, awardPath, INFO_DEFAULT, stageOf, stayNotes, heroButtons, timelineHtml } from './site-data.js';
+import { catOf, catList, FB_URL, resultsHtml, edNum, awardPath, INFO_DEFAULT, stageOf, stayNotes, heroButtons, timelineHtml } from './site-data.js';
 import { mountChrome, setHist, edUrl } from './chrome.js';
 
 const MAIL = 'nctuttc@gmail.com';
@@ -50,7 +50,7 @@ function reveal() {
 function card(x) {
   const k = firstImg(x.b), src = k && data.thumb[k];
   if (k && !(k in data.thumb) && page !== 'records') { data.thumb[k] = ''; get(`newsthumb/${k}`).then(v => { if (v) { data.thumb[k] = v; draw(); } }); }
-  return `<a class="ncard rv ${shown.has(x.id) ? 'in' : ''}" data-k="${esc(x.id)}" href="${base}news/?id=${encodeURIComponent(x.id)}">${src ? `<span class="nci"><img src="${src}" alt="" loading="lazy"></span>` : ''}<div><div class="nmeta"><span class="ncat">${esc(x.c || '公告')}</span>${fmtD(x.d)}</div><h3>${esc(x.t)}</h3><p>${esc(plain(x.b, 70))}</p><span class="nmore">閱讀更多${icon('arrowright')}</span></div></a>`;
+  return `<a class="ncard rv ${shown.has(x.id) ? 'in' : ''}" data-k="${esc(x.id)}" href="${base}news/?id=${encodeURIComponent(x.id)}">${src ? `<span class="nci"><img src="${src}" alt="" loading="lazy"></span>` : ''}<div><div class="nmeta"><span class="ncat">${esc(catOf(x.c))}</span>${fmtD(x.d)}</div><h3>${esc(x.t)}</h3><p>${esc(plain(x.b, 70))}</p><span class="nmore">閱讀更多${icon('arrowright')}</span></div></a>`;
 }
 
 // ---------------- 首頁：兩顆大按鈕＋時間軸＋最新公告 ----------------
@@ -76,7 +76,7 @@ function home() {
 const resCtx = () => ({ img: data.img, results: ed => resultsHtml(data.hist, ed, base, { thumbs: data.award[histKey(ed)] }) });
 function news() {
   const id = new URLSearchParams(location.search).get('id');
-  const cat = new URLSearchParams(location.search).get('c') || '';
+  const qc = new URLSearchParams(location.search).get('c'), cat = qc ? catOf(qc) : '';
   if (id) {
     const x = (data.news || {})[id];
     if (data.news === null) return shell('<section class="ssec"><p class="muted">讀取中。</p></section>');
@@ -85,12 +85,12 @@ function news() {
     const desc = document.querySelector('meta[name=description]'); if (desc) desc.setAttribute('content', plain(x.b, 120));
     loadFor(x.b);
     return shell(`<article class="ssec narticle"><nav class="crumb"><a href="${base}">首頁</a>　/　<a href="${base}news/">最新消息</a></nav>
-      <div class="nmeta"><span class="ncat">${esc(x.c || '公告')}</span>${fmtD(x.d)}</div><h1>${esc(x.t)}</h1>
+      <div class="nmeta"><span class="ncat">${esc(catOf(x.c))}</span>${fmtD(x.d)}</div><h1>${esc(x.t)}</h1>
       <div class="nbody">${mdHtml(x.b, resCtx())}</div><a class="sback" href="${base}news/">${icon('chevleft')}回最新消息</a></article>`);
   }
-  const list = newsList().filter(x => !cat || x.c === cat);
+  const list = newsList().filter(x => !cat || catOf(x.c) === cat);
   shell(`<section class="ssec">
-    <div class="pills scats"><a class="${cat ? '' : 'on'}" href="${base}news/">全部</a>${CATS.map(c => `<a class="${c === cat ? 'on' : ''}" href="${base}news/?c=${encodeURIComponent(c)}">${c}</a>`).join('')}</div>
+    <div class="pills scats"><a class="${cat ? '' : 'on'}" href="${base}news/">全部</a>${catList(newsList()).map(c => `<a class="${c === cat ? 'on' : ''}" href="${base}news/?c=${encodeURIComponent(c)}">${esc(c)}</a>`).join('')}</div>
     ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="nlist">${list.map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}</section>`);
 }
 /** 單篇消息：只載入用到的圖片與頒獎照片，載完再畫一次 */

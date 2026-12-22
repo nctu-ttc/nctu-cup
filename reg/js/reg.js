@@ -1,11 +1,12 @@
 // 報名頁：分頁【我要報名】【報名紀錄】【賽務資訊】（網址 #reg、#rec、#info，官網頁首「報名」選單直接連到各分頁）。
 // 頁首用官網共用的選單（chrome.js），登入狀態和頁首的頭像共用。常見問題在官網「其他 > 常見問題」。
-import { GROUPS, EVENTS, KIND, UNIT_WORD, PAY_TEXT, TL_LABEL, phase, quotaOf, waitRank, stOf, isCapped, feeOf, payState, paidSum, leadOf, batchRegs, mine, entryName, nameWidth, fmtMoney, fmtTime, fmtDT, fmtRange, norm, uid, splitNames, splitPairs } from './model.js';
+import { GROUPS, EVENTS, KIND, UNIT_WORD, PAY_TEXT, TL_LABEL, phase, quotaOf, waitRank, stOf, isCapped, feeOf, payState, paidSum, leadOf, batchRegs, mine, entryName, nameWidth, fmtMoney, fmtTime, fmtDT, fmtRange, norm, uid, splitNames, splitPairs, noticeParts } from './model.js';
 import { getState, update, subscribe, resetDemo, DEMO, onUser, signIn, signOut } from './store.js';
 import { applyChange } from './changes.js';
 import { esc, $, $$, icon, toast, demoBar } from './ui.js';
 import { mountChrome, setBanner as chromeBanner } from '../../site/chrome.js';
 mountChrome({ page: 'reg' });
+$('#main').classList.add('regmain');
 
 const ME_KEY = 'jdb-reg-me';
 // 示範模式輸入信箱代替登入；連資料庫時是 Google 登入的帳號
@@ -20,7 +21,7 @@ let wiz = null;     // 新增報名的步驟與內容
 let edit = null;    // 修改名單的內容
 let menuOpen = false;
 const open = new Set();   // 紀錄：展開「共同管理與修改紀錄」
-const hideEnt = new Set(); // 紀錄：收起「報名內容」（預設展開）
+const showEnt = new Set(); // 紀錄：展開「報名內容」（預設收起）
 const pasteOpen = new Map(); // 貼上名單：key（隊伍 id 或 ev:項目）→ 貼上的文字
 const payOpen = new Set(); // 已回報後再回報一筆
 const payDraft = {}; // 匯款回報填到一半：別人的報名有變動、畫面重畫時保留
@@ -48,16 +49,17 @@ const REQ = '<span class="req">*</span>';
 /** 圓圈問號：滑鼠移上去或點一下出現說明 */
 const qm = (label, html, cls = '') => `<span class="qm"><button type="button" class="qmb" data-qm aria-label="${esc(label)}">${icon('help')}</button><span class="qmp ${cls}" role="tooltip">${html}</span></span>`;
 /** 停車證說明：用官網常見問題裡「停車證」那一題 */
-const parkQm = s => { const x = (s.qa || []).find(q => /停車證/.test(q.q)); return x ? qm(x.q, `<b>${esc(x.q)}</b><br>${esc(x.a).replace(/\n/g, '<br>')}`) : ''; };
+const parkQm = s => { const x = (s.qa || []).find(q => /停車證/.test(q.q)); return x ? qm(x.q, `<b>${esc(x.q)}</b><ul class="qml">${x.a.split(/\n|(?<=。)/).map(t => t.trim().replace(/。$/, '')).filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`) : ''; };
 const EV_FULL = { 男團: '大專男團', 女團: '大專女團', 社團: '社會組團體', 男單: '大專男單', 女單: '大專女單', 男雙: '大專男雙', 女雙: '大專女雙' };
 /** 繳費證明預覽（格式同文件頁的繳費證明），帶入這次報名的項目與金額 */
 function receiptQm(s, unit, f) {
   const it = f.items.filter(x => x.label !== '停車證'), pk = f.items.find(x => x.label === '停車證'), amt = it.reduce((a, x) => a + x.sum, 0), n = v => Number(v).toLocaleString('en-US');
   const d = (s.dates || [])[0] ? s.dates[0].split('-') : null;
-  return qm('收據預覽', `<span class="rcv"><span class="rcvi"><b>繳費證明</b><span>活動名稱：${esc(`${s.edition}${s.title}`)}全國大專校院桌球錦標賽</span><span>茲收到：${esc(unit || '')}</span><span>參賽項目：${it.map(x => EV_FULL[x.label]).join(', ')}</span><span>金額：新台幣 ${n(amt)} 元</span><span>停車證張數：${pk ? pk.n : 0} 張</span><span>總金額：新台幣 ${n(f.total)} 元</span><span>日期：${d ? `${d[1]}/${d[2]}/${d[0]}` : ''}</span><i>（主辦單位章）</i></span></span>
+  return qm('繳費證明預覽', `<span class="rcv"><span class="rcvi"><b>繳費證明</b><span>活動名稱：${esc(`${s.edition}${s.title}`)}全國大專校院桌球錦標賽</span><span>茲收到：${esc(unit || '')}</span><span>參賽項目：${it.map(x => EV_FULL[x.label]).join(', ')}</span><span>金額：新台幣 ${n(amt)} 元</span><span>停車證張數：${pk ? pk.n : 0} 張</span><span>總金額：新台幣 ${n(f.total)} 元</span><span>日期：${d ? `${d[1]}/${d[2]}/${d[0]}` : ''}</span><i>（主辦單位章）</i></span></span>
     <strong class="rcn">蓋的是主辦單位陽明交通大學女桌社的方章，不是校方印章。</strong><span class="small muted">有備註抬頭時，「茲收到」改用您的抬頭。</span>`, 'wide');
 }
-const noteField = (q, attr, val) => `<div class="fld"><div class="flh">備註<span class="hint">（若需收據請備註抬頭與統編）</span><span class="nw">收據預覽${q}</span></div><textarea ${attr} rows="2" aria-label="備註">${esc(val)}</textarea></div>`;
+const certRow = q => `<div class="row"><span class="nw">繳費證明${q}</span><span class="small muted">需要時請在備註寫抬頭與統編</span></div>`;
+const noteField = (attr, val) => `<label class="fld">備註<textarea ${attr} rows="2">${esc(val)}</textarea></label>`;
 
 function render() {
   const st = getState(), s = st.settings;
@@ -75,7 +77,7 @@ function render() {
   else body = edit ? editView(st) : recView(st);
   const rep = me && mine(st, me).some(r => leadOf(st, r) === r && ['reported', 'mismatch'].includes(payState(st, r)));
   const demo = DEMO ? demoBar(`${me ? `<span class="small">${esc(me)}</span><button class="btn ghost sm" data-out>登出</button>` : ''}${me && rep ? '<button class="btn ghost sm" data-simrecv>模擬總務確認收到</button>' : ''}<button class="btn ghost sm" data-reset>重設示範資料</button>`) : '';
-  $('#main').innerHTML = `<nav id="tabs" class="tabs rtabs">${nav}</nav>${demo}${body}`;
+  $('#main').innerHTML = `<nav id="tabs" class="tabs rtabs">${nav}</nav><div class="rmain">${demo}${body}</div>`;
   saveDraft();
 }
 
@@ -104,7 +106,7 @@ function infoHtml(st) {
       <ul class="small rules"><li>單、雙打每人限報一項</li><li>停車證每張 ${s.parkingPrice} 元，可停一天</li><li>提交報名表並完成匯款回報，才算報名成功</li></ul></div></div>`;
 }
 const qaList = s => { const k = qaQ.trim(); return (s.qa || []).filter(x => !k || x.q.includes(k) || x.a.includes(k)); };
-const qaItems = s => qaList(s).map(x => `<div class="qai ${qaShow.has(x.id) ? 'on' : ''}"><button class="qaq" data-qaq="${x.id}">${icon(qaShow.has(x.id) ? 'minus' : 'plus')}<span>${esc(x.q)}</span></button>${qaShow.has(x.id) ? `<div class="qaa">${esc(x.a).replace(/\n/g, '<br>')}${/收據|繳費證明/.test(x.q) ? '<div style="margin-top:6px"><a href="img/receipt-sample.png" target="_blank" rel="noopener">繳費證明範例</a></div>' : ''}</div>` : ''}</div>`).join('') || '<p class="muted small">找不到相關問題</p>';
+const qaItems = s => qaList(s).map(x => `<div class="qai ${qaShow.has(x.id) ? 'on' : ''}"><button class="qaq" data-qaq="${x.id}">${icon(qaShow.has(x.id) ? 'minus' : 'plus')}<span>${esc(x.q)}</span></button>${qaShow.has(x.id) ? `<div class="qaa">${esc(x.a).replace(/\n/g, '<br>')}${/繳費證明|收據/.test(x.q) ? '<div style="margin-top:6px"><a href="img/receipt-sample.png" target="_blank" rel="noopener">繳費證明範例</a></div>' : ''}</div>` : ''}</div>`).join('') || '<p class="muted small">找不到相關問題</p>';
 function qaView(st) {
   const s = st.settings;
   return `<div class="panel"><h2>報名 Q&amp;A</h2><label class="sbox">${icon('search')}<input id="qaq" type="search" placeholder="搜尋問題" value="${esc(qaQ)}"></label><div class="qal">${qaItems(s)}</div>
@@ -117,16 +119,16 @@ const leadsOf = st => [...new Set(mine(st, me).map(r => leadOf(st, r)))].sort((a
 function prepHtml(s) {
   const c = s.events, ex = t => `<code class="ex">${t}</code>`;
   const max = c.男團.max ? `，每隊最多 ${c.男團.max} 人` : '';
-  return `<p class="small" style="margin:0 0 8px">先把名單打成下面的格式，報名時按 ${icon('paste')} 貼上，會自動分好欄位。</p>
+  return `<p class="small" style="margin:0 0 8px">可先把名單打成下方格式，報名時按 ${icon('paste')} 貼上，會自動分好欄位。</p>
     ${kv([['團體賽', `${ex(PASTE_PH.team)}<div class="small muted">姓名用空格隔開${max}</div>`], ['單打', `${ex(PASTE_PH.single)}<div class="small muted">姓名用空格隔開</div>`], ['雙打', `${ex(PASTE_PH.double)}<div class="small muted">隊友用空格，每組用頓號隔開</div>`],
       ['大專隊名', `${ex('陽明交大A')}<div class="small muted">學校名稱加一個字</div>`], ['社會組隊名', `${c.社團.nameMax || 6} 個中文字以內<div class="small muted">英文、數字兩個算一個字</div>`],
-      ['聯絡人', 'Google 帳號、姓名、手機'], ['其他', '停車證張數；需要收據時的抬頭與統編']])}`;
+      ['聯絡人', 'Google 帳號、姓名、手機（選填）'], ['其他', '停車證張數；需要繳費證明時的抬頭與統編']])}`;
 }
 function regHome(st) {
   const ph = phase(st), t = st.settings.timeline;
   const add = ph === 'open' ? `<div class="row" style="margin-top:12px"><button class="btn ${focus ? 'ghost' : ''}" data-new>${icon('plus')}${leadsOf(st).length ? '新增其他報名' : '新增報名'}</button></div>` : '';
   const l = focus && st.regs[focus];
-  if (l) return `<div class="panel"><h2>匯款回報</h2>${payBox(st, l)}</div>${add ? `<div class="panel">${add}</div>` : ''}`;
+  if (l) return `<div class="panel"><h2>匯款回報</h2>${payBox(st, l)}</div>${add}`;
   const title = { open: '報名中', before: '尚未開放報名', edit: '報名已截止', closed: '名單修改已截止' }[ph];
   return `<div class="panel"><h2>${title}</h2><p class="small" style="margin:0">報名期間：${fmtRange(t.open, t.close)}</p>${ph === 'before' ? '' : `<p class="muted small" style="margin:4px 0 0">名單修改截止：${fmtDT(t.editClose)}</p>`}${add}</div>${ph === 'before' ? `<div class="panel"><h2>報名前準備</h2>${prepHtml(st.settings)}</div>` : ''}`;
 }
@@ -152,28 +154,30 @@ const kv = rows => `<table class="kv pay"><tbody>${rows.filter(Boolean).map(([k,
 function payBox(st, l) {
   const s = st.settings, f = feeOf(st, l), ps = payState(st, l), paid = paidSum(st, l);
   const stage = ps === 'received' ? 3 : ps === 'none' ? 1 : 2;
-  const prog = `<ol class="prog">${['送出報名', '完成匯款回報', '款項收到＆報名成功'].map((x, i) => `<li class="${i < stage ? 'done' : i === stage ? 'now' : ''}${i === 1 && ps === 'mismatch' ? ' warn' : ''}"><span>${i < stage ? icon('check') : i + 1}</span>${x}</li>`).join('')}</ol>`;
+  const prog = `<ol class="prog">${['送出報名', '完成匯款回報', '大會收到款項＆報名成功'].map((x, i) => `<li class="${i < stage ? 'done' : i === stage ? 'now' : ''}${i === 1 && ps === 'mismatch' ? ' warn' : ''}"><span>${i < stage ? icon('check') : i + 1}</span>${x}</li>`).join('')}</ol>`;
   const promoted = batchRegs(st, l).flatMap(r => r.entries.filter(e => e.promotedAt && e.status !== 'out'));
-  const items = f.items.filter(x => x.label !== '停車證').map(x => `${x.label} ${x.n} ${x.unit}`).join('、') || '無';
-  const park = f.items.find(x => x.label === '停車證');
+  const items = f.items.map(x => `${x.label} ${x.n} ${x.unit}`).join('、') || '無'; // 含停車證
   // 候補、備取不用先繳費，另外列一行，才不會以為漏報
   const waits = EVENTS.map(ev => { const n = batchRegs(st, l).reduce((a, r) => a + r.entries.filter(e => e.ev === ev && stOf(st, e) === 'wait').length, 0); return n ? `${ev} ${n} ${UNIT_WORD[KIND[ev]]}` : ''; }).filter(Boolean).join('、');
   const wRow = waits && ['候補項目', `${waits}<span class="small muted">　不用先繳費</span>`];
   const acct = `${esc(s.bank.name)}（${esc(s.bank.code)}）<b>${esc(s.bank.account)}</b>`;
-  const form = `<div class="payform"><label>匯款金額<input type="number" min="1" data-pa="${l.id}" value="${payDraft[`pa${l.id}`] ?? (ps === 'none' ? f.total : Math.max(0, f.total - paid) || '')}"></label><label>匯款時間<input type="datetime-local" data-pt="${l.id}" value="${esc(payDraft[`pt${l.id}`] || '')}"></label><label>帳號末五碼<input inputmode="numeric" maxlength="5" data-pl="${l.id}" value="${esc(payDraft[`pl${l.id}`] || '')}"></label><button class="btn" data-pay="${l.id}">送出匯款回報</button></div>`;
+  // 金額不預填：讓報名者照實際匯出的填
+  const form = `<div class="payform" data-pform="${l.id}"><label><span>匯款金額${REQ}</span><input type="number" min="1" data-pa="${l.id}" value="${esc(payDraft[`pa${l.id}`] || '')}"></label><label><span>匯款時間${REQ}</span><input type="datetime-local" data-pt="${l.id}" value="${esc(payDraft[`pt${l.id}`] || '')}"></label><label><span>帳號末五碼${REQ}</span><input inputmode="numeric" maxlength="5" data-pl="${l.id}" value="${esc(payDraft[`pl${l.id}`] || '')}"></label><button class="btn" data-pay="${l.id}">送出匯款回報</button></div>`;
   let body;
-  if (ps === 'received') body = `<p class="okmsg">${icon('check')}款項已收到，報名成功</p>${kv([['已匯款', fmtMoney(paid)], ['成功報名項目', items], wRow, park && ['停車證', `${park.n} 張`]])}`;
-  else if (ps === 'reported' && !payOpen.has(l.id)) body = `${kv([['已回報匯款', fmtMoney(paid)], ['繳費項目', items], wRow, park && ['停車證', `${park.n} 張`]])}<p class="small" style="margin:8px 0 0">等待大會確認款項。</p><button class="btn ghost sm" style="margin-top:10px" data-payagain="${l.id}">${icon('plus')}再回報一筆</button>`;
+  if (ps === 'received') body = `<p class="okmsg">${icon('check')}款項已收到，報名成功</p>${kv([['已匯款', fmtMoney(paid)], ['成功報名項目', items], wRow])}${payOpen.has(l.id) ? form : ''}`;
+  else if (ps === 'reported' && !payOpen.has(l.id)) body = `${kv([['已回報匯款', fmtMoney(paid)], ['繳費項目', items], wRow])}<p class="small" style="margin:8px 0 0">等待大會確認款項。</p><button class="btn ghost sm" style="margin-top:10px" data-payagain="${l.id}">${icon('plus')}再回報一筆</button>`;
   else body = `${ps === 'mismatch' ? `<p class="warnmsg">大會備註：${esc((l.fin && l.fin.note) || '金額不符')}</p>` : ''}
-    ${kv([['應匯款金額', `<b class="big">${fmtMoney(ps === 'none' ? f.total : f.total - paid)}</b>${ps !== 'none' ? `<span class="small muted">　應繳 ${fmtMoney(f.total)}，已回報 ${fmtMoney(paid)}</span>` : ''}`], ['繳費項目', items], wRow, park && ['停車證', `${park.n} 張`], ['收款帳號', acct]])}${form}${ps === 'none' ? TIPS : ''}`;
-  return `${prog}${promoted.length && ps !== 'received' ? `<p class="warnmsg">${promoted.map(e => `${e.ev} ${esc(entryName(e))} 已遞補成功，請於 ${esc(fmtDT(e.payDue))} 前匯款`).join('<br>')}</p>` : ''}${body}`;
+    ${kv([['應匯款金額', `<b class="big">${fmtMoney(ps === 'none' ? f.total : f.total - paid)}</b>${ps !== 'none' ? `<span class="small muted">　應繳 ${fmtMoney(f.total)}，已回報 ${fmtMoney(paid)}</span>` : ''}`], ['繳費項目', items], wRow, ['收款帳號', acct]])}${form}${ps === 'none' ? TIPS : ''}`;
+  // 報名成功後不再顯示進度
+  return `${ps === 'received' ? '' : prog}${promoted.length && ps !== 'received' ? `<p class="warnmsg">${promoted.map(e => `${e.ev} ${esc(entryName(e))} 已遞補成功，請於 ${esc(fmtDT(e.payDue))} 前匯款`).join('<br>')}</p>` : ''}${body}`;
 }
 
 // ---------------- 紀錄分頁：每次送出一張卡（同一筆繳費） ----------------
 function recView(st) {
   const s = st.settings, ph = phase(st), leads = leadsOf(st);
   const pn = s.payNotices || []; // 有報名過的帳號都看得到，不論繳費狀態
-  const notice = pn.length ? `<div class="panel noticep"><h3>${icon('bell')}不明款項公告</h3>${pn.map(x => `<div class="small">${fmtTime(x.ts)}　${esc(x.text)}</div>`).join('')}<p class="small muted" style="margin:6px 0 0">如果是您的匯款，請填寫匯款回報，大會就能對上您的單位。</p></div>` : '';
+  const again = leads.map(l => `<button class="btn ghost sm" data-payagain="${l.id}">${leads.length > 1 ? `${esc([...new Set(batchRegs(st, l).map(r => r.unit))].join('、'))} ` : ''}匯款回報</button>`).join('');
+  const notice = pn.length ? `<div class="panel noticep"><div class="row"><h3>${icon('bell')}不明款項公告</h3><span class="spacer"></span>${again}</div>${pn.map(x => { const n = noticeParts(x); return `<div class="nrow">${n.at ? `<b>${esc(n.amt)} 元</b><span>收到款項時間：${esc(n.at)}</span>` : `<span>${esc(x.text)}</span>`}<span class="muted">公告時間：${fmtTime(x.ts)}</span></div>`; }).join('')}</div>` : '';
   if (!leads.length) return `<div class="panel"><p class="muted" style="margin:0">這個帳號還沒有報名資料。</p></div>`;
   return notice + leads.map(l => recCard(st, l, ph)).join('');
 }
@@ -181,7 +185,7 @@ function recCard(st, l, ph) {
   const s = st.settings, regs = batchRegs(st, l);
   const can = ph === 'open' || ph === 'edit';
   const tg = (on, k, id, t) => `<button class="tgl" data-${k}="${id}">${icon(on ? 'chevup' : 'chevdown')}${t}</button>`;
-  const ent = !hideEnt.has(l.id) ? `<div class="sub">${regs.map(r => `<div class="grp"><div class="row"><span class="gtag">${GROUPS[r.group].name}</span>${r.group === 'S' ? '' : `<b>${esc(r.unit)}</b>`}<span class="spacer"></span>${can ? `<button class="btn ghost sm px" data-edit="${r.id}" aria-label="修改名單" title="修改名單">${icon('edit')}</button>` : ''}</div>
+  const ent = showEnt.has(l.id) ? `<div class="sub">${regs.map(r => `<div class="grp"><div class="row"><span class="gtag">${GROUPS[r.group].name}</span>${r.group === 'S' ? '' : `<b>${esc(r.unit)}</b>`}<span class="spacer"></span>${can ? `<button class="btn ghost sm px" data-edit="${r.id}" aria-label="修改名單" title="修改名單">${icon('edit')}</button>` : ''}</div>
       ${roster(r.entries.filter(e => e.status !== 'out'), e => stTag(st, e))}</div>`).join('')}
     <div class="row small foot"><span class="nw">停車證${parkQm(s)}</span><button class="btn ghost sm" data-park="${l.id}|-1" ${l.parking ? '' : 'disabled'}>－</button><b>${l.parking || 0}</b> 張<button class="btn ghost sm" data-park="${l.id}|1">＋</button><span class="muted">${parkNote(s)}</span></div>
     ${l.note ? `<p class="small" style="margin:6px 0 0"><span class="muted">備註</span>　${esc(l.note)}</p>` : ''}</div>` : '';
@@ -192,7 +196,7 @@ function recCard(st, l, ph) {
       <div><h3>${icon('list')}修改紀錄</h3><div class="small log">${logs.map(x => `<div>${fmtTime(x.ts)}　${esc(x.by)}　${esc(x.text)}</div>`).join('')}</div></div></div>` : '';
   return `<div class="panel bill"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">${[...new Set(regs.map(r => r.unit).filter(Boolean))].map(esc).join('、') || '報名'}</h2>${regs.map(r => `<span class="gtag">${GROUPS[r.group].name}</span>`).join('')}<span class="spacer"></span><span class="small muted">${fmtTime(l.createdAt)} 送出</span></div>
     ${payBox(st, l)}
-    <div class="tgls">${tg(!hideEnt.has(l.id), 'ent', l.id, '報名內容')}${tg(open.has(l.id), 'log', l.id, '共同管理與修改紀錄')}</div>${ent}${more}</div>`;
+    <div class="tgls">${tg(showEnt.has(l.id), 'ent', l.id, '報名內容')}${tg(open.has(l.id), 'log', l.id, '共同管理與修改紀錄')}</div>${ent}${more}</div>`;
 }
 const parkNote = s => `（每張 ${s.parkingPrice} 元，可停一天）`;
 
@@ -327,9 +331,9 @@ function wizView(st) {
     // 第一頁：聯絡人與要報名的組別放一起，點組別就進到名單；從確認頁回來改聯絡人時只有聯絡人
     const mail = w.contact.email ? `<label><span>聯絡人 email${REQ}</span><input value="${esc(w.contact.email)}" disabled></label>` : `<div class="fcol"><span>聯絡人 email${REQ}</span><button class="btn ghost" data-glogin>以 Google 帳號登入</button></div>`;
     body = `<details class="afold prep0" data-prep ${prepOpen ? 'open' : ''}><summary><b>報名前準備</b>${icon('chevdown')}</summary><div class="afb">${prepHtml(s)}</div></details>
-      <h3>聯絡人</h3><div class="grid4"><label><span>聯絡人姓名${REQ}</span><input data-c="name" value="${esc(w.contact.name)}"></label>${mail}<label>手機<input data-c="phone" value="${esc(w.contact.phone)}" inputmode="tel"></label></div>
+      <h3>${w.groups.length ? '' : '1. '}聯絡人資訊</h3><div class="grid4"><label><span>聯絡人姓名${REQ}</span><input data-c="name" value="${esc(w.contact.name)}"></label>${mail}<label>手機<input data-c="phone" value="${esc(w.contact.phone)}" inputmode="tel"></label></div>
       <p class="small muted"><b>聯絡人 email</b> 預設擁有隊伍<b>點單填寫權限</b>，也可以加入其他共同編輯的帳號。</p>
-      ${w.groups.length ? '' : `<h3>要報名的組別</h3><div class="gpick">${gCards(leftGroups())}</div>`}
+      ${w.groups.length ? '' : `<hr class="wsep"><h3>2. 要報名的組別</h3><div class="gpick">${gCards(leftGroups())}</div>`}
       <div class="row">${mine(st, me).length ? `<button class="btn ghost" data-wcancel>取消</button>` : ''}<span class="spacer"></span>${w.groups.length ? '<button class="btn" data-wnext="contact">下一步</button>' : ''}</div>`;
   } else if (w.step === 'pick') {
     body = `<h3>我要報名</h3><div class="gpick">${gCards(leftGroups())}</div><div class="row"><button class="btn ghost" data-wback>上一步</button></div>`;
@@ -353,12 +357,12 @@ function wizView(st) {
       ${blk('聯絡人', pen('wgo', 'contact', '修改聯絡人'), kv([['姓名', esc(w.contact.name)], ['email', esc(w.contact.email)], w.contact.phone && ['手機', esc(w.contact.phone)]]))}
       ${w.groups.map((x, i) => blk(`${GROUPS[x.group].name}${x.group === 'S' ? '' : `　${esc(x.unit)}`}`, `${pen('wedit', i, '修改')}<button class="btn ghost sm danger px" data-wdel="${i}" aria-label="刪除" title="刪除">${icon('trash')}</button>`, roster(x.entries, tag))).join('')}
       ${leftGroups().length ? `<button class="btn ghost sm" data-wmore style="margin:4px 0 16px">${icon('plus')}報名其他組別</button>` : ''}
-      ${blk('停車證與備註', '', `<div class="row"><span class="nw">停車證${parkQm(s)}</span><input type="number" min="0" max="20" data-wpark value="${w.parking}" style="width:70px" aria-label="停車證張數">張<span class="small muted">${parkNote(s)}</span></div>
-        ${noteField(receiptQm(s, w.groups.length ? w.groups[0].unit : '', f), 'data-wnote', w.note)}`)}
+      ${blk('停車證與繳費證明', '', `<div class="row"><span class="nw">停車證${parkQm(s)}</span><input type="number" min="0" max="20" data-wpark value="${w.parking}" style="width:70px" aria-label="停車證張數">張<span class="small muted">${parkNote(s)}</span></div>
+        ${certRow(receiptQm(s, w.groups.length ? w.groups[0].unit : '', f))}${noteField('data-wnote', w.note)}`)}
       ${blk('應繳金額', '', `<table class="list fee" style="max-width:420px"><tbody>${f.items.map(x => `<tr><td>${x.label}</td><td class="r">${x.n} ${x.unit} × ${x.price.toLocaleString('en-US')}</td><td class="r">${x.sum.toLocaleString('en-US')}</td></tr>`).join('')}<tr class="tot"><td>應繳合計</td><td></td><td class="r">${fmtMoney(f.total)}</td></tr></tbody></table>`)}
       <div class="row" style="margin-top:12px"><button class="btn ghost" data-wback>上一步</button><span class="spacer"></span><button class="btn" data-wsubmit>${icon('check')}${me ? '確認送出' : '以 Google 帳號登入並送出'}</button></div>`;
   }
-  return `<div class="panel">${body}</div>`;
+  return `<div class="wizp">${body}</div>`;
 }
 /** 讀聯絡人欄位；沒填姓名就提醒並停在這一頁 */
 function readContact() {
@@ -420,9 +424,9 @@ function startEdit(r) {
 }
 function editView(st) {
   const r = st.regs[edit.rid];
-  return `<div class="panel"><div class="row"><span class="gtag">${GROUPS[r.group].name}</span><h2 style="margin:0">修改名單</h2><span class="spacer"></span><button class="btn ghost sm" data-ecancel>取消</button></div>
+  return `<div class="wizp"><div class="row"><span class="gtag">${GROUPS[r.group].name}</span><h2 style="margin:0">修改名單</h2><span class="spacer"></span><button class="btn ghost sm" data-ecancel>取消</button></div>
     ${groupForm(st, edit, r)}
-    ${noteField(receiptQm(st.settings, r.unit, feeOf(st, r)), 'data-enote', edit.note)}
+    <div style="margin-top:14px">${certRow(receiptQm(st.settings, r.unit, feeOf(st, r)))}</div>${noteField('data-enote', edit.note)}
     <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-esave>${icon('check')}儲存修改</button></div></div>`;
 }
 function editSave() {
@@ -455,7 +459,7 @@ document.addEventListener('click', ev => {
   else if ('reset' in d && DEMO) { if (confirm('重設示範資料？你在示範模式輸入的內容會清掉。')) { resetDemo(); focus = ''; wiz = null; edit = null; toast('已重設示範資料'); } }
   else if (d.tab) go(d.tab);
   else if ('menu' in d) { menuOpen = !menuOpen; render(); }
-  else if (d.ent) { hideEnt.has(d.ent) ? hideEnt.delete(d.ent) : hideEnt.add(d.ent); render(); }
+  else if (d.ent) { showEnt.has(d.ent) ? showEnt.delete(d.ent) : showEnt.add(d.ent); render(); }
   else if (d.qaq) { qaShow.has(d.qaq) ? qaShow.delete(d.qaq) : qaShow.add(d.qaq); $('.qal').innerHTML = qaItems(getState().settings); }
   else if ('new' in d) { startWiz(); focus = ''; tab = 'reg'; render(); scrollTo(0, 0); }
   else if (d.wnext) wizNext(d.wnext);
@@ -464,7 +468,7 @@ document.addEventListener('click', ev => {
   else if (d.gpick) pickGroup(d.gpick);
   else if ('wnone' in d) { wiz.step = 'review'; render(); scrollTo(0, 0); }
   else if ('wcancel' in d) { wiz = null; render(); }
-  else if (d.payagain) { payOpen.add(d.payagain); render(); }
+  else if (d.payagain) { payOpen.add(d.payagain); render(); const f = $(`[data-pform="${d.payagain}"]`); if (f) { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('input', f).focus({ preventScroll: true }); } }
   else if ('simrecv' in d && DEMO) { update(n => mine(n, me).forEach(r => { if (leadOf(n, r) === r && ['reported', 'mismatch'].includes(payState(n, r))) { r.fin = { state: 'received', at: Date.now(), by: 'finance@example.com' }; r.log.push({ ts: Date.now(), by: 'finance@example.com', text: '總務確認已收到款項' }); } })); toast('已模擬總務確認收到款項'); }
   else if (d.wgo) { wiz.step = d.wgo; render(); scrollTo(0, 0); }
   else if (d.wedit) { const i = Number(d.wedit), g = wiz.groups[i]; wiz.cur = { ...g, entries: JSON.parse(JSON.stringify(g.entries)) }; wiz.curIdx = i; wiz.step = 'fill'; render(); scrollTo(0, 0); }

@@ -77,12 +77,12 @@ export function withParking(sections, parking = {}, receipt = {}) {
     const hit = idx.get(looseKey(r.unit));
     if (hit && !used.has(hit[0])) { r.park = hit[1]; r.parkUnit = hit[0]; used.add(hit[0]); }
   }));
-  // 要收據的單位：同樣只標在第一次出現的那一列，備註一併帶上（抬頭、統編）
+  // 要繳費證明的單位：同樣只標在第一次出現的那一列，備註一併帶上（抬頭、統編）
   const ridx = new Map(Object.entries(receipt || {}).filter(([, x]) => x && x.need).map(([k, x]) => [looseKey(k), [k, x.note || '']]));
   const rused = new Set();
   sections.forEach(sec => sec.rows.forEach(r => {
     const hit = ridx.get(looseKey(r.unit));
-    if (hit && !rused.has(hit[0])) { r.rcpt = hit[1] ? `要收據：${hit[1]}` : '要收據'; rused.add(hit[0]); }
+    if (hit && !rused.has(hit[0])) { r.rcpt = hit[1] ? `要繳費證明：${hit[1]}` : '要繳費證明'; rused.add(hit[0]); }
   }));
   return { sections, unmatched: [...idx.values()].filter(([k]) => !used.has(k)) };
 }

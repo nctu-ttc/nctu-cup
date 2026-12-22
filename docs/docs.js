@@ -27,7 +27,7 @@ function render() {
   scrollTo(0, y);
 }
 
-// 管理員登入後：讀大會台的停車證、收據、裁判名單與文件設定（desk/docs），之後修改寫回資料庫（只在讀寫時連線）
+// 管理員登入後：讀大會台的停車證、繳費證明、裁判名單與文件設定（desk/docs），之後修改寫回資料庫（只在讀寫時連線）
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 let fb = null, synced = false;
 async function sdk() {
@@ -59,7 +59,7 @@ async function login(s, quiet) {
   const { au, auth } = await sdk();
   if (!auth.currentUser) { if (quiet) return; await au.signInWithPopup(auth, new au.GoogleAuthProvider()); }
   const r = await sync(s);
-  if (!quiet) toast(`已帶入：要收據 ${r.n} 個單位${r.m ? `，裁判 ${r.m} 位` : ''}`);
+  if (!quiet) toast(`已帶入：要繳費證明 ${r.n} 個單位${r.m ? `，裁判 ${r.m} 位` : ''}`);
   render();
 }
 

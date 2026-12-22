@@ -174,8 +174,8 @@ export function feeOf(st, r) {
 /** 繳費狀態（整筆送出） */
 export function payState(st, r) {
   r = leadOf(st, r);
-  // 金額不符之後又回報了一筆：顯示「已回報，待對帳」
-  if (r.fin && r.fin.state === 'mismatch' && (r.pays || []).some(p => p.ts > r.fin.at)) return 'reported';
+  // 對帳後（金額不符或已收到）又回報了一筆：回到「已回報，待對帳」，總務才會再看一次
+  if (r.fin && ['mismatch', 'received'].includes(r.fin.state) && (r.pays || []).some(p => p.ts > r.fin.at)) return 'reported';
   if (r.fin && r.fin.state) return r.fin.state;
   return (r.pays || []).length || r.payTs ? 'reported' : 'none';
 }
@@ -212,6 +212,13 @@ export function splitPairs(text) {
   // 整段只有空格（王一 李二 陳三 林四）：兩兩一組
   if (out.length === 1 && out[0].length > 2 && out[0].length % 2 === 0) return out[0].reduce((a, n, i) => (i % 2 ? a[a.length - 1].push(n) : a.push([n]), a), []);
   return out;
+}
+
+/** 不明款項公告：收到款項時間與金額（早期的公告只有一段文字，從文字拆出來） */
+export function noticeParts(x) {
+  if (x.at) return { at: fmtDT(x.at), amt: Number(x.amt).toLocaleString('en-US') };
+  const m = /^(.+?) 收到 ([\d,]+) 元/.exec(x.text || '');
+  return m ? { at: m[1], amt: m[2] } : {};
 }
 
 export const entryName = e => (KIND[e.ev] === 'team' ? e.name : (e.players || []).filter(Boolean).join('/'));
