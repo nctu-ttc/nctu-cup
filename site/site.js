@@ -96,8 +96,7 @@ function news() {
     const desc = document.querySelector('meta[name=description]'); if (desc) desc.setAttribute('content', plain(x.b, 120));
     loadFor(x.b);
     const more = newsList().filter(y => y.id !== id).slice(0, 5);
-    return shell(`<div class="nwrap"><article class="ssec narticle"><nav class="crumb"><a href="${base}">首頁</a>　/　<a href="${base}news/">公告</a></nav>
-      <div class="nmeta"><span class="ncat">${esc(catOf(x.c))}</span>${fmtD(x.d)}</div><h1>${ttl(x)}</h1>
+    return shell(`<div class="nwrap"><article class="ssec narticle"><div class="nmeta">${bd.ed ? `<span class="ned">${esc(bd.ed)}</span>` : ''}<span>${esc(catOf(x.c))}</span><time>${fmtD(x.d)}</time></div><h1>${esc(x.t)}</h1>
       <div class="nbody">${mdHtml(bd.text, resCtx())}</div>${bd.files.length ? `<div class="nfiles"><h2>附件</h2>${bd.files.map(f => `<button data-nfile="${esc(f.k)}" data-name="${esc(f.n)}">${icon('download')}<span>${esc(f.n)}</span><small>${fileSize(f.z)}</small></button>`).join('')}</div>` : ''}<a class="sback" href="${base}news/">${icon('chevleft')}回公告</a></article>
       ${more.length ? `<aside class="nside"><h2>其他公告</h2>${more.map(y => `<a href="${base}news/?id=${encodeURIComponent(y.id)}"><time>${fmtD(y.d)}</time>${ttl(y)}</a>`).join('')}<a class="lall" href="${base}news/">查看所有公告${icon('arrowright')}</a></aside>` : ''}</div>`);
   }

@@ -10,8 +10,7 @@ html[data-page=home] body.site #main { max-width: none; padding: 0; }
 .sbtn:hover { background: rgba(255,255,255,.14); }
 .sbtn .icon { width: 18px; height: 18px; }
 .ssec { margin-top: 36px; }
-.nmeta { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted, #667); }
-.ncat { background: var(--blue); color: #fff; border-radius: 4px; padding: 1px 8px; font-size: 12px; }
+.nmeta { display: flex; align-items: center; gap: 14px; font-size: 15px; color: var(--muted, #667); }
 .scats { margin-bottom: 18px; }
 @media (max-width: 480px) { .scats { gap: 6px; } .scats a { padding: 6px 13px !important; } }
 .scats a { text-decoration: none; }
@@ -25,9 +24,8 @@ html[data-page=home] body.site #main { max-width: none; padding: 0; }
 .lmore:hover { background: #eef3fb; }
 .lall { display: inline-flex; border: 0; margin-top: 10px; color: var(--blue); }
 @media (max-width: 960px) { .nwrap { grid-template-columns: minmax(0, 1fr); gap: 0; } .nside { position: static; } }
-.narticle h1 { margin: 8px 0 16px; color: #14233b; font-size: clamp(22px, 3.5vw, 30px); line-height: 1.35; }
-.crumb { font-size: 13px; color: var(--muted, #667); margin-bottom: 10px; }
-.crumb a { color: var(--blue); text-decoration: none; }
+.nmeta .ned { margin: 0; }
+.narticle h1 { margin: 10px 0 20px; color: #14233b; font-size: clamp(22px, 3.5vw, 30px); line-height: 1.35; }
 .nbody { font-size: 16px; line-height: 1.85; color: #222; }
 .nbody h3 { color: var(--blue); margin: 20px 0 6px; }
 .nbody ul { padding-left: 22px; }
@@ -146,7 +144,6 @@ body.site .sbox { margin-bottom: 16px; background: #fff; }
 
 /* 公告的屆數標籤與附件 */
 .ned { display: inline-block; border: 1px solid currentColor; color: var(--blue); border-radius: 4px; padding: 0 7px; margin-right: 8px; font-size: 13px; font-weight: 500; line-height: 21px; letter-spacing: 0; white-space: nowrap; vertical-align: .12em; }
-.narticle h1 .ned { font-size: 15px; line-height: 26px; padding: 0 9px; margin-right: 10px; vertical-align: .2em; }
 .nfiles { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; justify-items: start; }
 .nfiles h2 { margin: 0; font-size: 16px; color: var(--blue); }
 .nfiles button { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; font: inherit; font-size: 15px; text-align: left; color: var(--blue); background: #fff; border: 1px solid var(--line); padding: 10px 14px; cursor: pointer; }
