@@ -53,7 +53,7 @@ function userHtml() {
 function drawTop() {
   const top = $('#stop'); if (!top) return;
   top.classList.toggle('open', menuOpen);
-  top.innerHTML = `<a class="sbrand" href="${base}" aria-label="交大盃首頁"><img class="swide" src="${base}site/logo-wide.png" alt="交大盃"></a>
+  top.innerHTML = `<a class="sbrand" href="${base}" aria-label="交大盃首頁"><img class="swide" src="${base}site/logo-wide${document.documentElement.dataset.skin === 'line' ? '-navy' : ''}.png" alt="交大盃"></a>
     <nav class="snav">${navItems().map(x => `<div class="sni ${x.sub ? 'dd' : ''}${x.sub && subOpen === x.t ? ' mo' : ''}"${x.sub ? ` data-sub="${x.t}"` : ''}>${x.h ? `<a href="${x.h}" class="${x.on ? 'on' : ''}">${x.t}${x.sub ? icon('chevdown') : ''}</a>` : `<button class="sother ${x.on ? 'on' : ''}" aria-haspopup="true">${x.t}${icon('chevdown')}</button>`}
       ${x.sub ? `<div class="sdd">${x.sub.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join('')}</div>` : ''}</div>`).join('')}</nav>
     <div class="suser">${userHtml()}</div>

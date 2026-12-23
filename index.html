@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant" data-page="home">
+<html lang="zh-Hant" data-page="home" data-skin="line">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,10 +13,13 @@
 <link rel="icon" type="image/png" href="live/img/favicon.png">
 <link rel="apple-touch-icon" href="live/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="live/css/live.css">
 <link rel="stylesheet" href="site/chrome.css">
 <link rel="stylesheet" href="site/site.css">
+<!-- 線條版首頁（試用）：要改回原本的樣式，把最上面 html 標籤的 data-skin="line" 刪掉即可；網址加 ?skin=old 可以隨時看原本的樣子 -->
+<link rel="stylesheet" href="site/skin-line.css">
+<script>if (/[?&]skin=old/.test(location.search)) delete document.documentElement.dataset.skin;</script>
 </head>
 <body class="site">
 <header class="stop" id="stop"><a class="sbrand" href="./"><span><b>交大盃</b><small>全國大專校院桌球錦標賽</small></span></a></header>

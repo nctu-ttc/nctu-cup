@@ -57,11 +57,40 @@ function card(x) {
 const ctxOf = () => ({ meta: data.meta, reg: data.reg, show: data.show, base, resultNews });
 const bigBtn = x => (x.h ? `<a class="sbig" href="${x.h}"><span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></a>`
   : `<span class="sbig off" aria-disabled="true"><span><b>${esc(x.t)}</b><small>${esc(x.s || '')}</small></span></span>`);
+/** 線條版首頁的主圖：斜放的球桌與兩球來回的路線，全部是 45 度細線 */
+const LINE_ART = `<svg class="lart" viewBox="0 0 760 620" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none">
+  <g class="l-table"><path pathLength="1" d="M60 400L390 70L573 253L243 583Z"/><path pathLength="1" d="M60 400v14L243 597L573 267v-14"/><path pathLength="1" d="M151.5 491.5L481.5 161.5"/><path pathLength="1" d="M390 70L1000 -540M573 253L1400 -574"/></g>
+  <g class="l-net"><path pathLength="1" d="M215 225v-44L418 384v44"/><path pathLength="1" d="M215 203L418 406M215 225L418 428"/></g>
+  <path class="l-sky" pathLength="1" d="M70 310L190 430L400 220L440 260L1240 -540"/>
+  <path class="l-gold" pathLength="1" d="M1240 840L600 200L430 370L300 240L180 360L50 230"/></g>
+  <g class="l-dots"><circle cx="190" cy="430" r="4"/><circle cx="440" cy="260" r="4"/><circle cx="430" cy="370" r="4"/><circle cx="180" cy="360" r="4"/></g>
+  <circle class="l-ball" r="9"/></svg>`;
+const LINE = document.documentElement.dataset.skin === 'line';
+/** 線條版的公告：一列一則，日期在左、縮圖在右 */
+function rowCard(x) {
+  const k = firstImg(x.b), src = k && data.thumb[k];
+  if (k && !(k in data.thumb)) { data.thumb[k] = ''; get(`newsthumb/${k}`).then(v => { if (v) { data.thumb[k] = v; draw(); } }); }
+  return `<a class="lrow rv ${shown.has(x.id) ? 'in' : ''}" data-k="${esc(x.id)}" href="${base}news/?id=${encodeURIComponent(x.id)}"><span class="lrd"><time>${fmtD(x.d)}</time><span>${esc(catOf(x.c))}</span></span><span class="lrt"><h3>${esc(x.t)}</h3><p>${esc(plain(x.b, 70))}</p></span>${src ? `<img src="${src}" alt="" loading="lazy">` : '<i></i>'}${icon('arrowright')}</a>`;
+}
+let artT0 = 0;
+function homeLine(ed, dates, hb, tl, list) {
+  const btn = (x, main) => { const inner = `<span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>`; return x.h ? `<a class="lbtn ${main ? 'main' : ''}" href="${x.h}">${inner}${icon('arrowright')}</a>` : `<span class="lbtn off" aria-disabled="true">${inner}</span>`; };
+  shell(`<section class="lhero"><div class="lart0">${LINE_ART}</div><div class="lhin"><p class="led">${esc(ed)}${dates.length ? `<span>${dates.join(' - ')}</span>` : ''}</p>
+      <h1>TIBHAR 交大盃<small>全國大專校院桌球錦標賽</small></h1><div class="lbtns">${hb ? btn(hb.reg, !!hb.reg.h) + btn(hb.sched, !hb.reg.h) : ''}</div></div></section>
+    ${tl ? `<section class="lsec ltl"><div class="lwrap"><h2>重要時程</h2>${tl}</div></section>` : ''}
+    <section class="lsec"><div class="lwrap"><div class="lhd"><h2>最新公告</h2>${list.length ? `<a href="${base}news/">查看所有公告${icon('arrowright')}</a>` : ''}</div>
+      ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="lrows">${list.slice(0, 6).map(rowCard).join('')}</div>` : '<p class="muted">目前沒有消息</p>'}</div></section>
+    <section class="lphoto" style="background-image:url('${base}site/hero.jpg')" aria-hidden="true"></section>`, null);
+  // 資料讀到會重畫，讓線條動畫接著原本的進度，不從頭播
+  artT0 ||= performance.now();
+  for (const a of document.querySelector('.lart').getAnimations({ subtree: true })) a.currentTime = performance.now() - artT0;
+}
 function home() {
   const ready = data.reg !== null, sg = ready ? stageOf(ctxOf()) : null, hb = ready ? heroButtons(ctxOf()) : null;
   const ed = sg && sg.n !== 7 ? sg.ed : data.meta.edition || edName(CUR_ED);
   const dates = (sg && sg.n !== 7 ? sg.dates : data.meta.dates || []).filter(Boolean).map(fmtD);
   const list = newsList();
+  if (LINE) return homeLine(ed, dates, hb, ready ? timelineHtml(ctxOf()) : '', list);
   shell(`<section class="shero" style="background-image:linear-gradient(180deg,rgba(15,40,90,.35),rgba(15,40,90,.85)),url('${base}site/hero.jpg')">
       <div class="shin"><p class="sed">${esc(ed)}${dates.length ? `　${dates.join(' - ')}` : ''}</p>
       <h1>TIBHAR 交大盃<br>全國大專校院桌球錦標賽</h1>
