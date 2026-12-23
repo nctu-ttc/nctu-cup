@@ -107,7 +107,7 @@ function viewCtrl(s) {
       })()}</div>
       <button class="lgtoggle" data-lgopen aria-expanded="${legendOpen}"><span class="tri">${legendOpen ? '▾' : '▸'}</span>圖例說明</button>
       ${legendOpen ? `<div class="legend">
-        <span><span class="chip">等待中</span>對手未定或前一輪未打完</span><span><span class="chip ready">可開賽</span>可以派桌</span><span><span class="chip playing">進行中</span>已派桌</span><span><span class="chip reported">已打完</span>裁判尚未按結束</span><span><span class="chip done">已完賽</span>灰底</span>
+        <span><span class="chip">等待中</span>對手未定或前一輪未打完</span><span><span class="chip ready">可開賽</span>可以分配桌次</span><span><span class="chip playing">進行中</span>已分配桌次</span><span><span class="chip reported">已打完</span>裁判尚未按結束</span><span><span class="chip done">已完賽</span>灰底</span>
         <span><span class="dot on"></span>前一輪已完賽</span>
         ${e.team ? '<span><span class="ltag ok">已送出</span>線上點單</span><span><span class="ltag got">已收</span>紙本已輸入</span><span><span class="ltag paper">紙</span>使用紙本，勾選＝已發點單</span>' : ''}
       </div>` : ''}
@@ -318,7 +318,7 @@ function refDefPanel() {
       <li>體資。</li>
       <li>滑鼠移到姓名上（平板點一下姓名），可以看到他的下一場。</li></ul>
     <h3>三、暫不可擔任（依項目、場次排序）</h3>
-    <ul><li>正在比賽：所在場次已派桌、還沒分出勝負。</li>
+    <ul><li>正在比賽：所在場次已分配桌次、還沒分出勝負。</li>
       <li>正在擔任裁判：正在某桌記分。</li>
       <li>馬上要打：依叫場順序（所有項目），排在今天接下來 N 場內、對手已確定的選手；當天還沒開打時，就是一開始要叫的 N 場。N 預設等於球桌數（24），大約是接下來 20～30 分鐘會叫到的場次，可在「裁判資料設定 &gt; 分類定義」調整。</li>
       <li>團體賽下一場已經可以開打：前一輪都打完、對手確定。團體賽同一輪中誰的點單先到就先打，不照固定順序，所以只要隨時可能被叫，整隊都會被算在暫不可擔任。</li></ul>
@@ -804,16 +804,16 @@ function drawModal() {
   }
   if (modal.kind === 'busy') {
     const rows = modal.busy.map(b => `<li>${esc(b.text)}${b.ref ? '，請先安排替換裁判' : ''}</li>`).join('');
-    host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(480px,100%)"><h2>派桌前提醒</h2>
+    host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(480px,100%)"><h2>分配桌次前提醒</h2>
       <ul style="margin:8px 0 0;padding-left:20px;line-height:1.8">${rows}</ul>
-      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn" data-busyok>仍要派桌</button></div></div></div>`;
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn" data-busyok>仍要分配</button></div></div></div>`;
     return;
   }
   if (modal.kind === 'reclaim') {
     const lines = modal.tables.map(t => { const o = D.tables.get(t).m; return `第 ${t} 桌目前是 ${esc(shortEv(o))}（${names(o)}）的其中一桌，收回後改在第 ${o.tables.filter(x => Number(x) !== t).join('、')} 桌繼續。`; });
     host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(460px,100%)"><h2>收回球桌</h2>${lines.map(l => `<p>${l}</p>`).join('')}
       <p class="small muted">這桌的裁判沒有紀錄比數，系統無法判斷是否打完，請確認後再收回。</p>
-      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn" data-reclaim>收回並派桌</button></div></div></div>`;
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn" data-reclaim>收回並分配</button></div></div></div>`;
     return;
   }
   if (modal.kind === 'unpub') {

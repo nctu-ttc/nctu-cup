@@ -107,7 +107,7 @@ function render() {
           <li>包含球桌情形、決賽抽籤、可擔任裁判名單與次數</li>
           <li>成績公告，賽後成績鎖定</li>
           <li>賽程：大會台按公開後參賽者才看得到籤表、時間表、秩序冊；比賽當天即時桌況/廣播、成績公告</li>
-          <li>線上點單：各隊聯絡人登入填寫，派桌時帶入排點</li>
+          <li>線上點單：各隊聯絡人登入填寫，分配桌次時帶入排點</li>
         </ul>
         <p class="small muted">資料存在雲端資料庫，多台電腦與手機即時同步。大會台與簽到處需以管理員帳號登入；線上點單由各隊聯絡人信箱登入。</p>
         <div class="links"><div class="lgrp">工作人員</div>${link('大會台', URLS.desk, false, 'admin')}${link('裁判紀錄區', URLS.ref, false, 'pass')}${link('簽到處', URLS.checkin, false, 'admin')}${link('失物招領管理', base + 'lost/admin.html', false, 'admin')}
@@ -118,7 +118,7 @@ function render() {
       <div><b>報名</b><span>報名系統線上報名、回報匯款，報名管理對帳與候補遞補，截止後匯出名單</span></div>
       <div><b>名單與抽籤</b><span>抽籤系統完成名單校正、規劃與抽籤</span></div>
       <div><b>賽前準備</b><span>籤表、點單、時間表、參賽名單；文件列印；場務分配物品，場佈依場佈地圖</span></div>
-      <div><b>比賽當日</b><span>大會台匯入資料後派桌，裁判手機記分，賽程頁即時同步</span></div>
+      <div><b>比賽當日</b><span>大會台匯入資料後分配桌次，裁判手機記分，賽程頁即時同步</span></div>
       <div><b>賽後</b><span>公布成績並鎖定，更新猛將資料庫，總召提醒幹部寫交接；隔年三月封存換屆</span></div>
     </div></div>
 
