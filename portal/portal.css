@@ -66,9 +66,9 @@
 .sys .links.row2 { flex-direction: row; flex-wrap: wrap; }
 .sys .links.row2 .lnk { flex: 1 1 320px; }
 
-/* 最新消息編輯 */
+/* 公告編輯 */
 .nedit { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; background: #fafbfd; }
-.ngrid2 { display: grid; grid-template-columns: 160px 120px minmax(0, 1fr); gap: 10px; }
+.ngrid2 { display: grid; grid-template-columns: 150px 110px 110px minmax(0, 1fr); gap: 10px; align-items: start; }
 .ngrid2 label { display: grid; gap: 4px; font-size: 13px; color: var(--muted, #667); }
 .ngrid2 input, .ngrid2 select { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .hgrid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
@@ -82,6 +82,12 @@
 .nprev .al .lb { color: var(--muted, #667); width: 3em; flex: none; }
 .nprev .sbtn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: var(--blue); color: #fff; text-decoration: none; font-weight: 700; }
 .nprev .sbtn .icon { width: 16px; height: 16px; }
+.ned { display: inline-block; border: 1px solid var(--blue); color: var(--blue); border-radius: 4px; padding: 0 7px; margin-right: 8px; font-size: 12px; line-height: 20px; white-space: nowrap; }
+.nflist { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.nflist span { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 4px 4px 4px 10px; font-size: 14px; overflow-wrap: anywhere; }
+.nflist small { color: var(--muted, #667); white-space: nowrap; }
+.nflist .icon { width: 15px; height: 15px; flex: none; }
+.nflist button { border: 0; background: none; padding: 5px; cursor: pointer; display: inline-flex; color: var(--muted, #667); }
 .ncat2 { background: var(--blue); color: #fff; border-radius: 4px; padding: 1px 8px; font-size: 12px; }
 @media (max-width: 720px) {
   .ngrid2 { grid-template-columns: 1fr 1fr; }

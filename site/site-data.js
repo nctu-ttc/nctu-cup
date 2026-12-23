@@ -1,4 +1,4 @@
-// 官網與管理首頁共用：消息類別、某一屆成績的呈現、頒獎照片的資料位置
+// 官網與管理首頁共用：公告類別、某一屆成績的呈現、頒獎照片的資料位置
 import { ANN_ORDER, ANN_NAME } from '../live/js/model.js';
 import { icon } from '../live/js/ui.js';
 import { toCn } from '../js/util.js';
@@ -7,7 +7,7 @@ import { esc } from './md.js';
 import { CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/config.js';
 
 export const CATS = ['報名', '賽程', '成績', '其他'];
-/** 消息的類別：以前的「公告」併入「其他」 */
+/** 公告的類別：以前的「公告」併入「其他」 */
 export const catOf = c => (!c || c === '公告' ? '其他' : c);
 /** 目前用得到的類別：預設的加上管理員自己新增的，「其他」排最後 */
 export const catList = list => [...new Set([...CATS.slice(0, -1), ...list.map(x => catOf(x.c)), '其他'])].sort((a, b) => (a === '其他') - (b === '其他'));
@@ -23,7 +23,7 @@ export const EV_SHORT = { 男單: '大專男單', 女單: '大專女單', 男雙
 
 /**
  * 某一屆的成績（冠亞季），內文寫 {{results:第十三屆}} 時用，歷屆成績也用。名次文字在上，頒獎照片在下。
- * opt.thumbs：{ 項目: 縮圖 }；opt.mark：搜尋字詞要標示；opt.only：只列有搜尋到的項目。完整賽程的連結由消息內文自己加
+ * opt.thumbs：{ 項目: 縮圖 }；opt.mark：搜尋字詞要標示；opt.only：只列有搜尋到的項目。完整賽程的連結由公告內文自己加
  */
 export function resultsHtml(hist, edition, base, opt = {}) {
   const y = hist.find(h => h.edition === edition);

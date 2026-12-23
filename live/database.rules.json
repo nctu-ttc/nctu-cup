@@ -892,6 +892,13 @@
         ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length < 150000"
       }
     },
+    "newsfile": {
+      "$k": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
+        ".validate": "newData.isString() && newData.val().beginsWith('data:') && newData.val().length < 4300000"
+      }
+    },
     "awardimg": {
       ".read": "auth != null && auth.token.email_verified == true && ((auth.token.email == 'nctugtt@gmail.com' || auth.token.email == 'nctuttc@gmail.com') || root.child('admins').child(auth.token.email.replace('.', ',')).child('until').val() > now)",
       "$ed": {

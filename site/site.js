@@ -1,5 +1,5 @@
-// 交大盃官方網站（公開）：首頁、最新消息、歷屆成績、常見問題、交通與住宿、失物招領。資料用 REST 讀，不開即時連線。
-// 最新消息在 news（內文圖片 newsimg、列表縮圖 newsthumb）；名次在 history，頒獎照片在 awardthumb／awardimg；
+// 交大盃官方網站（公開）：首頁、公告、歷屆成績、常見問題、交通與住宿、失物招領。資料用 REST 讀，不開即時連線。
+// 公告在 news（內文圖片 newsimg、列表縮圖 newsthumb）；名次在 history，頒獎照片在 awardthumb／awardimg；
 // 首頁的本屆進度看大會台的比賽設定、報名管理的日期與報名期程，以及管理首頁按的公開（site/show）；
 // 常見問題讀報名系統的 Q&A；交通資訊在 site/info、往年選手住宿在 site/stay（管理首頁編輯）。
 import { FIREBASE, ROOT, CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/config.js';
@@ -8,7 +8,7 @@ import { icon } from '../live/js/ui.js';
 import { mergeHistory, histKey } from '../live/js/history.js';
 import { toCn } from '../js/util.js';
 import { defaultSettings } from '../reg/js/model.js';
-import { mdHtml, esc, plain, firstImg } from './md.js';
+import { mdHtml, esc, plain, firstImg, splitBody, fileSize } from './md.js';
 import { catOf, catList, FB_URL, resultsHtml, edNum, awardPath, INFO_DEFAULT, stageOf, stayNotes, heroButtons, timelineHtml } from './site-data.js';
 import { mountChrome, setHist, edUrl } from './chrome.js';
 
@@ -26,11 +26,11 @@ const schedUrl = n => (n && n !== CUR_ED && ARCHIVED.includes(n) ? `${base}live/
 const edName = n => `第${toCn(n)}屆`;
 
 const newsList = () => Object.entries(data.news || {}).map(([id, x]) => ({ id, ...x })).filter(x => !x.draft).sort((a, b) => String(b.d).localeCompare(String(a.d)) || (b.ts || 0) - (a.ts || 0));
-/** 某屆的成績公告消息 */
+/** 某屆的成績公告 */
 const resultNews = ed => newsList().find(x => String(x.b || '').includes(`{{results:${ed}}}`));
 
 // ---------------- 頁首、頁尾（共用，見 chrome.js） ----------------
-const BANNER = { news: '最新消息', records: '歷屆成績', faq: '常見問題', info: '交通與住宿', lost: '失物招領' };
+const BANNER = { news: '公告', records: '歷屆成績', faq: '常見問題', info: '交通與住宿', lost: '失物招領' };
 function shell(inner, banner) {
   mountChrome({ page, banner: banner !== undefined ? banner : (BANNER[page] ? { title: BANNER[page] } : null) });
   if (inner !== undefined) $('#main').innerHTML = inner;
@@ -46,18 +46,20 @@ function reveal() {
   document.querySelectorAll('.rv:not(.in)').forEach((el, i) => { el.style.transitionDelay = `${Math.min(i, 6) * 60}ms`; rio.observe(el); });
 }
 
+/** 標題，有標屆數時前面放小標籤 */
+const ttl = x => { const e = splitBody(x.b).ed; return `${e ? `<span class="ned">${esc(e)}</span>` : ''}${esc(x.t)}`; };
 /** 列表縮圖一張一張讀（資料庫不開放整批下載），讀到再畫一次 */
 function card(x) {
   const k = firstImg(x.b), src = k && data.thumb[k];
   if (k && !(k in data.thumb) && page !== 'records') { data.thumb[k] = ''; get(`newsthumb/${k}`).then(v => { if (v) { data.thumb[k] = v; draw(); } }); }
-  return `<a class="ncard rv ${shown.has(x.id) ? 'in' : ''}" data-k="${esc(x.id)}" href="${base}news/?id=${encodeURIComponent(x.id)}">${src ? `<span class="nci"><img src="${src}" alt="" loading="lazy"></span>` : ''}<div><div class="nmeta"><span class="ncat">${esc(catOf(x.c))}</span>${fmtD(x.d)}</div><h3>${esc(x.t)}</h3><p>${esc(plain(x.b, 70))}</p><span class="nmore">閱讀更多${icon('arrowright')}</span></div></a>`;
+  return `<a class="ncard rv ${shown.has(x.id) ? 'in' : ''}" data-k="${esc(x.id)}" href="${base}news/?id=${encodeURIComponent(x.id)}">${src ? `<span class="nci"><img src="${src}" alt="" loading="lazy"></span>` : ''}<div><div class="nmeta"><span class="ncat">${esc(catOf(x.c))}</span>${fmtD(x.d)}</div><h3>${ttl(x)}</h3><p>${esc(plain(x.b, 70))}</p><span class="nmore">閱讀更多${icon('arrowright')}</span></div></a>`;
 }
 
 // ---------------- 首頁：兩顆大按鈕＋時間軸＋最新公告 ----------------
 const ctxOf = () => ({ meta: data.meta, reg: data.reg, show: data.show, base, resultNews });
 const bigBtn = x => (x.h ? `<a class="sbig" href="${x.h}"><span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></a>`
   : `<span class="sbig off" aria-disabled="true"><span><b>${esc(x.t)}</b><small>${esc(x.s || '')}</small></span></span>`);
-/** 線條版首頁的主圖：斜放的球桌與兩球來回的路線，全部是 45 度細線 */
+/** 線條版首頁公告旁的圖：斜放的球桌與兩球來回的路線，全部是 45 度細線 */
 const LINE_ART = `<svg class="lart" viewBox="0 0 760 620" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none">
   <g class="l-table"><path pathLength="1" d="M60 400L390 70L573 253L243 583Z"/><path pathLength="1" d="M60 400v14L243 597L573 267v-14"/><path pathLength="1" d="M151.5 491.5L481.5 161.5"/><path pathLength="1" d="M390 70L1000 -540M573 253L1400 -574"/></g>
   <g class="l-net"><path pathLength="1" d="M215 225v-44L418 384v44"/><path pathLength="1" d="M215 203L418 406M215 225L418 428"/></g>
@@ -66,24 +68,36 @@ const LINE_ART = `<svg class="lart" viewBox="0 0 760 620" preserveAspectRatio="x
   <g class="l-dots"><circle cx="190" cy="430" r="4"/><circle cx="440" cy="260" r="4"/><circle cx="430" cy="370" r="4"/><circle cx="180" cy="360" r="4"/></g>
   <circle class="l-ball" r="9"/></svg>`;
 const LINE = document.documentElement.dataset.skin === 'line';
-/** 線條版的公告：一列一則，日期在左、縮圖在右 */
+/** 線條版的公告：一列一則，縮圖在右 */
 function rowCard(x) {
   const k = firstImg(x.b), src = k && data.thumb[k];
   if (k && !(k in data.thumb)) { data.thumb[k] = ''; get(`newsthumb/${k}`).then(v => { if (v) { data.thumb[k] = v; draw(); } }); }
-  return `<a class="lrow rv ${shown.has(x.id) ? 'in' : ''}" data-k="${esc(x.id)}" href="${base}news/?id=${encodeURIComponent(x.id)}"><span class="lrd"><time>${fmtD(x.d)}</time><span>${esc(catOf(x.c))}</span></span><span class="lrt"><h3>${esc(x.t)}</h3><p>${esc(plain(x.b, 70))}</p></span>${src ? `<img src="${src}" alt="" loading="lazy">` : '<i></i>'}${icon('arrowright')}</a>`;
+  return `<a class="lrow ${src ? 'pic' : ''}" href="${base}news/?id=${encodeURIComponent(x.id)}"><span><span class="lrm"><time>${fmtD(x.d)}</time>${esc(catOf(x.c))}</span><h3>${ttl(x)}</h3><p>${esc(plain(x.b, 60))}</p></span>${src ? `<img src="${src}" alt="" loading="lazy">` : ''}${icon('arrowright')}</a>`;
 }
-let artT0 = 0;
+// 線條動畫：捲到看得見才開始，離開畫面再回來會重播；資料讀到重畫時接著原本的進度
+let artT0 = 0, artIO = null;
+function playArt() {
+  const el = $('.lart'); if (!el) return;
+  if (!('IntersectionObserver' in window)) { el.classList.add('go'); return; }
+  if (artT0) { el.classList.add('go'); for (const a of el.getAnimations({ subtree: true })) a.currentTime = performance.now() - artT0; }
+  if (artIO) artIO.disconnect();
+  artIO = new IntersectionObserver(es => { const on = es[es.length - 1].isIntersecting; if (on === !!artT0) return; artT0 = on ? performance.now() : 0; el.classList.toggle('go', on); }, { threshold: 0.15 });
+  artIO.observe($('.lart0'));
+}
 function homeLine(ed, dates, hb, tl, list) {
-  const btn = (x, main) => { const inner = `<span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>`; return x.h ? `<a class="lbtn ${main ? 'main' : ''}" href="${x.h}">${inner}${icon('arrowright')}</a>` : `<span class="lbtn off" aria-disabled="true">${inner}</span>`; };
-  shell(`<section class="lhero"><div class="lart0">${LINE_ART}</div><div class="lhin"><p class="led">${esc(ed)}${dates.length ? `<span>${dates.join(' - ')}</span>` : ''}</p>
-      <h1>TIBHAR 交大盃<small>全國大專校院桌球錦標賽</small></h1><div class="lbtns">${hb ? btn(hb.reg, !!hb.reg.h) + btn(hb.sched, !hb.reg.h) : ''}</div></div></section>
-    ${tl ? `<section class="lsec ltl"><div class="lwrap"><h2>重要時程</h2>${tl}</div></section>` : ''}
-    <section class="lsec"><div class="lwrap"><div class="lhd"><h2>最新公告</h2>${list.length ? `<a href="${base}news/">查看所有公告${icon('arrowright')}</a>` : ''}</div>
-      ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="lrows">${list.slice(0, 6).map(rowCard).join('')}</div>` : '<p class="muted">目前沒有消息</p>'}</div></section>
-    <section class="lphoto" style="background-image:url('${base}site/hero.jpg')" aria-hidden="true"></section>`, null);
-  // 資料讀到會重畫，讓線條動畫接著原本的進度，不從頭播
-  artT0 ||= performance.now();
-  for (const a of document.querySelector('.lart').getAnimations({ subtree: true })) a.currentTime = performance.now() - artT0;
+  const btn = x => { const inner = `<span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>`; return x.h ? `<a class="lbtn" href="${x.h}">${inner}${icon('arrowright')}</a>` : `<span class="lbtn off" aria-disabled="true">${inner}</span>`; };
+  shell(`<section class="lhero" style="background-image:url('${base}site/hero.jpg')"><div class="lhin"><p class="led">${esc(ed)}${dates.length ? `<span>${dates.join(' - ')}</span>` : ''}</p>
+      <h1>TIBHAR 交大盃<br>全國大專校院桌球錦標賽</h1><div class="lbtns">${hb ? btn(hb.reg) + btn(hb.sched) : ''}</div></div></section>
+    ${tl ? `<section class="ltl"><div class="lwrap"><h2>重要時程</h2>${tl}</div></section>` : ''}
+    <section class="lnews"><div class="lwrap"><div class="lcol"><h2>最新公告</h2>
+      ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="lrows">${list.slice(0, 5).map(rowCard).join('')}</div><a class="lall" href="${base}news/">查看所有公告${icon('arrowright')}</a>` : '<p class="muted">目前沒有公告</p>'}</div></div>
+      <div class="lart0">${LINE_ART}</div></section>`, null);
+  playArt();
+}
+if (LINE && page === 'home') {
+  // 頁首疊在照片上，往下捲就變成藍底
+  const f = () => document.documentElement.classList.toggle('scr', scrollY > 30);
+  addEventListener('scroll', f, { passive: true }); f();
 }
 function home() {
   const ready = data.reg !== null, sg = ready ? stageOf(ctxOf()) : null, hb = ready ? heroButtons(ctxOf()) : null;
@@ -97,11 +111,11 @@ function home() {
       <div class="sbigs">${hb ? bigBtn(hb.reg) + bigBtn(hb.sched) : ''}</div></div></section>
     ${ready ? (t => (t ? `<section class="ssec"><div class="shead"><h2>重要時程</h2></div>${t}</section>` : ''))(timelineHtml(ctxOf())) : ''}
     <section class="ssec"><div class="shead"><h2>最新公告</h2></div>
-      ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}
+      ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<div class="sempty">目前沒有公告</div>'}
       ${list.length > 0 ? `<a class="sall" href="${base}news/">查看所有公告${icon('arrowright')}</a>` : ''}</section>`, null);
 }
 
-// ---------------- 最新消息 ----------------
+// ---------------- 公告 ----------------
 const resCtx = () => ({ img: data.img, results: ed => resultsHtml(data.hist, ed, base, { thumbs: data.award[histKey(ed)] }) });
 function news() {
   const id = new URLSearchParams(location.search).get('id');
@@ -109,20 +123,21 @@ function news() {
   if (id) {
     const x = (data.news || {})[id];
     if (data.news === null) return shell('<section class="ssec"><p class="muted">讀取中。</p></section>');
-    if (!x || x.draft) return shell(`<section class="ssec"><p>找不到這則消息。</p><a class="sback" href="${base}news/">${icon('chevleft')}回最新消息</a></section>`);
-    document.title = `${x.t} | 交大盃全國大專校院桌球錦標賽`;
+    if (!x || x.draft) return shell(`<section class="ssec"><p>找不到這則公告。</p><a class="sback" href="${base}news/">${icon('chevleft')}回公告</a></section>`);
+    const bd = splitBody(x.b);
+    document.title = `${bd.ed}${x.t} | 交大盃全國大專校院桌球錦標賽`;
     const desc = document.querySelector('meta[name=description]'); if (desc) desc.setAttribute('content', plain(x.b, 120));
     loadFor(x.b);
-    return shell(`<article class="ssec narticle"><nav class="crumb"><a href="${base}">首頁</a>　/　<a href="${base}news/">最新消息</a></nav>
-      <div class="nmeta"><span class="ncat">${esc(catOf(x.c))}</span>${fmtD(x.d)}</div><h1>${esc(x.t)}</h1>
-      <div class="nbody">${mdHtml(x.b, resCtx())}</div><a class="sback" href="${base}news/">${icon('chevleft')}回最新消息</a></article>`);
+    return shell(`<article class="ssec narticle"><nav class="crumb"><a href="${base}">首頁</a>　/　<a href="${base}news/">公告</a></nav>
+      <div class="nmeta"><span class="ncat">${esc(catOf(x.c))}</span>${fmtD(x.d)}</div><h1>${ttl(x)}</h1>
+      <div class="nbody">${mdHtml(bd.text, resCtx())}</div>${bd.files.length ? `<div class="nfiles"><h2>附件</h2>${bd.files.map(f => `<button data-nfile="${esc(f.k)}" data-name="${esc(f.n)}">${icon('download')}<span>${esc(f.n)}</span><small>${fileSize(f.z)}</small></button>`).join('')}</div>` : ''}<a class="sback" href="${base}news/">${icon('chevleft')}回公告</a></article>`);
   }
   const list = newsList().filter(x => !cat || catOf(x.c) === cat);
   shell(`<section class="ssec">
     <div class="pills scats"><a class="${cat ? '' : 'on'}" href="${base}news/">全部</a>${catList(newsList()).map(c => `<a class="${c === cat ? 'on' : ''}" href="${base}news/?c=${encodeURIComponent(c)}">${esc(c)}</a>`).join('')}</div>
-    ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="nlist">${list.map(card).join('')}</div>` : '<div class="sempty">目前沒有消息</div>'}</section>`);
+    ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="nlist">${list.map(card).join('')}</div>` : '<div class="sempty">目前沒有公告</div>'}</section>`);
 }
-/** 單篇消息：只載入用到的圖片與頒獎照片，載完再畫一次 */
+/** 單篇公告：只載入用到的圖片與頒獎照片，載完再畫一次 */
 let loadedFor = null;
 function loadFor(b) {
   if (loadedFor === b) return; loadedFor = b;
@@ -210,6 +225,20 @@ function info() {
         <a class="sbtn2" href="${esc(x.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.map || x.addr || '')}`)}" target="_blank" rel="noopener">${icon('map')}Google 地圖</a>
         <div class="nbody">${mdHtml(x.b || '', {})}</div></div></div>${stayHtml()}</section>`);
 }
+
+// ---------------- 公告附件：點了才讀檔案，存成原本的檔名 ----------------
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-nfile]'); if (!b || b.disabled) return;
+  b.disabled = true;
+  const v = await get(`newsfile/${b.dataset.nfile}`);
+  b.disabled = false;
+  if (!v) { b.querySelector('small').textContent = '下載失敗，請再試一次'; return; }
+  const bin = atob(v.slice(v.indexOf(',') + 1)), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const a = document.createElement('a'), url = URL.createObjectURL(new Blob([u8], { type: 'application/octet-stream' }));
+  a.href = url; a.download = b.dataset.name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+});
 
 // ---------------- 頒獎照片放大、手機選單 ----------------
 document.addEventListener('click', async ev => {

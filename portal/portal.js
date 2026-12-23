@@ -124,7 +124,7 @@ function render() {
     </div></div>
 
     <div class="panel"><h2>相關資源</h2><div class="res">
-      <a href="${base}" target="_blank" rel="noopener"><b>交大盃官網</b><span>最新消息、報名、賽程、歷屆成績</span></a>
+      <a href="${base}" target="_blank" rel="noopener"><b>交大盃官網</b><span>公告、報名、賽程、歷屆成績</span></a>
       <a href="https://drive.google.com/drive/folders/0B_KMKWo0zKnPVE1VeHpnc1ZBM1E?resourcekey=0-P_QbL-eiKH57OAcQ0aN30Q&amp;usp=sharing" target="_blank" rel="noopener"><b>歷屆交大盃雲端資料夾</b><span>請用女桌或交大盃信箱帳號開啟</span></a>
       <a href="${base}guide/"><b>系統功能總覽與注意事項</b><span>各頁面功能、當日流程與注意事項</span></a>
       <a href="https://docs.google.com/spreadsheets/d/1oXrar8-PJ2dkPQxfqPcpRjuZymbHljeCh486AXuX5Cc/edit?usp=sharing" target="_blank" rel="noopener"><b>猛將資料庫試算表</b><span>歷屆名次，請用女桌或交大盃信箱開啟編輯</span></a>

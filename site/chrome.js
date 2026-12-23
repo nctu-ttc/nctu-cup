@@ -1,5 +1,5 @@
 // 官網、報名、賽程、線上點單共用的頁首、頁名橫幅與頁尾。
-// 頁首：最新消息｜報名▾｜賽程▾｜歷屆▾｜交通與住宿｜其他▾｜使用者頭像（Google 登入，和報名系統共用同一個登入）。
+// 頁首：公告｜報名▾｜賽程▾｜歷屆▾｜交通與住宿｜其他▾｜使用者頭像（Google 登入，和報名系統共用同一個登入）。
 // 手機版收成選單按鈕。工作人員頁面（大會台、裁判、簽到處、報名管理）不用這個檔。
 import { FIREBASE, CUR_ED, ARCHIVED } from '../live/js/config.js';
 import { icon, esc } from '../live/js/ui.js';
@@ -32,7 +32,7 @@ export function edUrl(n) {
 function navItems() {
   const p = opt.page, eds = hist.slice(0, 4).map(y => [y.edition, edUrl(edNum(y.edition))]);
   return [
-    { t: '最新消息', h: `${base}news/`, on: p === 'news' },
+    { t: '公告', h: `${base}news/`, on: p === 'news' },
     { t: '報名', h: `${base}reg/#reg`, on: p === 'reg', sub: [['我要報名', `${base}reg/#reg`], ['報名紀錄', `${base}reg/#rec`], ['賽務資訊', `${base}reg/#info`]] },
     { t: '賽程', h: `${base}live/`, on: p === 'live' || p === 'lineup', sub: [[`${edName(CUR_ED)}賽程`, `${base}live/`], ['線上點單', `${base}live/lineup.html`]] },
     { t: '歷屆', h: `${base}records/`, on: p === 'records', sub: [...eds, ['全部歷屆', `${base}records/`]] },
@@ -53,7 +53,7 @@ function userHtml() {
 function drawTop() {
   const top = $('#stop'); if (!top) return;
   top.classList.toggle('open', menuOpen);
-  top.innerHTML = `<a class="sbrand" href="${base}" aria-label="交大盃首頁"><img class="swide" src="${base}site/logo-wide${document.documentElement.dataset.skin === 'line' ? '-navy' : ''}.png" alt="交大盃"></a>
+  top.innerHTML = `<a class="sbrand" href="${base}" aria-label="交大盃首頁"><img class="swide" src="${base}site/logo-wide.png" alt="交大盃"></a>
     <nav class="snav">${navItems().map(x => `<div class="sni ${x.sub ? 'dd' : ''}${x.sub && subOpen === x.t ? ' mo' : ''}"${x.sub ? ` data-sub="${x.t}"` : ''}>${x.h ? `<a href="${x.h}" class="${x.on ? 'on' : ''}">${x.t}${x.sub ? icon('chevdown') : ''}</a>` : `<button class="sother ${x.on ? 'on' : ''}" aria-haspopup="true">${x.t}${icon('chevdown')}</button>`}
       ${x.sub ? `<div class="sdd">${x.sub.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join('')}</div>` : ''}</div>`).join('')}</nav>
     <div class="suser">${userHtml()}</div>
@@ -75,7 +75,7 @@ function drawFoot() {
   const ln = (t, h) => `<a href="${h}">${t}</a>`;
   f.innerHTML = `<div class="sfoot2"><div class="sfbrand"><div><img class="swide" src="${base}site/logo-wide.png" alt="交大盃"></div>
       <p class="sfaddr">${icon('pin')}<span>國立陽明交通大學 光復校區 體育館<br>新竹市東區大學路1001號</span></p></div>
-    ${col('網站導覽', [ln('最新消息', `${base}news/`), ln('報名', `${base}reg/#reg`), ln('賽程', `${base}live/`), ln('歷屆成績', `${base}records/`)])}
+    ${col('網站導覽', [ln('公告', `${base}news/`), ln('報名', `${base}reg/#reg`), ln('賽程', `${base}live/`), ln('歷屆成績', `${base}records/`)])}
     ${col('參賽資訊', [ln('交通與住宿', `${base}info/`), ln('常見問題', `${base}faq/`), ln('線上點單', `${base}live/lineup.html`), ln('失物招領', `${base}lost/`)])}
     ${col('聯絡我們', [`<a href="${FB_URL}" target="_blank" rel="noopener">${FB_ICON}粉絲專頁</a>`, `<a href="${GMAIL}" target="_blank" rel="noopener">${icon('mail')}${MAIL}</a>`, `<button class="sfbk" data-fb>${icon('chat')}問題與建議回報</button>`])}</div>
     <div class="sfbot"><span>© 2026${new Date().getFullYear() > 2026 ? ` - ${new Date().getFullYear()}` : ''} 交大盃全國大專校院桌球錦標賽</span><a href="${base}admin/" class="sadm">管理員登入</a></div>`;

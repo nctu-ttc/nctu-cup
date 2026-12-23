@@ -1,11 +1,33 @@
-// 管理首頁：最新消息（官方網站 nctu-ttc.tw 首頁與最新消息頁）。只有管理員能新增、修改、刪除。
-// 消息存在資料庫 news/代號：{ d 日期, c 類別, t 標題, b 內文, ts }；內文圖片存在 newsimg/代號。
-import { mdHtml } from '../site/md.js';
+// 管理首頁：公告（官方網站 nctu-ttc.tw 首頁與公告頁）。只有管理員能新增、修改、刪除。
+// 公告存在資料庫 news/代號：{ d 日期, c 類別, t 標題, b 內文, ts }；內文圖片存在 newsimg/代號，附件存在 newsfile/代號。
+// 屆數標籤和附件清單記在內文裡（見 site/md.js 的 splitBody），編輯時拆開、發布時合回去。
+import { mdHtml, splitBody, joinBody, fileSize } from '../site/md.js';
+import { CUR_ED, REG_ROOT } from '../live/js/config.js';
 import { catOf, catList, resultsHtml } from '../site/site-data.js';
 
 let C = null; // { db, database, once, render, toast, icon, esc, askDel, base, hist }
 const st = { open: false, list: null, img: {}, edit: null, draft: null, hist: [] };
 export const newsInit = ctx => { C = ctx; };
+
+/** 各類別常用的標題；選單最下面可以自行輸入 */
+const TITLES = {
+  報名: ['報名時程公告', '報名開始', '社會團體組 額滿', '男子單打 額滿', '男子雙打 額滿', '男子團體 額滿', '寄發候補信件', '參賽名單核對'],
+  賽程: ['賽程公布', '秩序冊與停車證說明', '決賽籤表公告'],
+  成績: ['成績公告'],
+  其他: ['交大盃日期公告', '失物招領', '賽前提醒與線上點單教學'],
+};
+const FILE_MAX = 3 * 1024 * 1024, FILE_N = 5;
+const regEd = () => C.edName(Number(String(REG_ROOT).slice(1)) || CUR_ED);
+const lastRes = () => (st.hist.find(h => h.year >= 2026) || {}).edition || C.edName(CUR_ED);
+const eds = () => [...new Set([regEd(), C.edName(CUR_ED), lastRes(), st.draft && st.draft.e])].filter(Boolean);
+/** 屆數預設：報名與日期公告用報名中的那一屆，成績用最近有成績的一屆，其他用目前這一屆 */
+const edOf = d => (d.c === '報名' || d.t === '交大盃日期公告' ? regEd() : d.c === '成績' ? lastRes() : C.edName(CUR_ED));
+const resBody = ed => `恭喜所有得獎的選手與隊伍，也謝謝所有參賽者、裁判與工作人員！\n\n{{results:${ed}}}`;
+/** 換類別、標題或屆數之後：帶入預設屆數；選「成績公告」且內文還沒寫時，帶入該屆名次 */
+function autoFill(d, wasAuto) {
+  if (!d.eSet) d.e = edOf(d);
+  if (!d.b.trim() || wasAuto) d.b = d.c === '成績' && d.t === '成績公告' && !d.own && d.e ? resBody(d.e) : '';
+}
 
 export async function newsLoad() {
   const { db, database, once } = C;
@@ -19,24 +41,25 @@ const ctx = () => ({ img: st.img, results: ed => resultsHtml(st.hist, ed, C.base
 
 export function newsPanel() {
   const { icon, esc } = C;
-  const head = `<div class="row phead" data-popen="newsOpen" role="button" tabindex="0" aria-expanded="${st.open}"><h2 style="margin:0">最新消息${st.list ? `（${items().length}）` : ''}</h2><span class="spacer"></span>${icon(st.open ? 'chevup' : 'chevdown')}</div>`;
+  const head = `<div class="row phead" data-popen="newsOpen" role="button" tabindex="0" aria-expanded="${st.open}"><h2 style="margin:0">公告${st.list ? `（${items().length}）` : ''}</h2><span class="spacer"></span>${icon(st.open ? 'chevup' : 'chevdown')}</div>`;
   if (!st.open) return `<div class="panel">${head}</div>`;
   if (!st.list) return `<div class="panel">${head}<p class="muted">讀取中。</p></div>`;
   const d = st.draft;
+  const tl = d ? TITLES[d.c] || [] : [];
   const editor = d ? `<div class="nedit"><div class="ngrid2">
       <label>日期<input type="date" data-nf="d" value="${esc(d.d)}"></label>
+      <label>屆數<select data-nf="e">${eds().map(e => `<option ${e === d.e ? 'selected' : ''}>${esc(e)}</option>`).join('')}<option value="" ${d.e ? '' : 'selected'}>不標示</option></select></label>
       <label>類別<select data-nf="c">${[...new Set([...catList(items()), d.c])].map(c => `<option ${c === d.c ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="+">新增標籤</option></select></label>
-      <label class="wide">標題<input data-nf="t" value="${esc(d.t)}" maxlength="80"></label></div>
-    <div class="row" style="gap:6px;margin:8px 0 6px"><button class="btn ghost sm" data-nbold title="粗體 Ctrl+B" aria-label="粗體"><b>B</b></button><button class="btn ghost sm" data-nlink title="連結：先選取要呈現的文字" aria-label="連結">${icon('link')}</button><label class="btn ghost sm" title="插入圖片，也可以直接貼上" aria-label="插入圖片">${icon('camera')}<input type="file" accept="image/*" hidden id="nimg"></label>
+      <label class="wide">標題${tl.length ? `<select data-nf="tt"><option value="" ${d.t || d.own ? '' : 'selected'} disabled>選擇標題</option>${tl.map(t => `<option ${!d.own && t === d.t ? 'selected' : ''}>${esc(t)}</option>`).join('')}<option value="+" ${d.own ? 'selected' : ''}>自行輸入標題</option></select>` : ''}${d.own || !tl.length ? `<input data-nf="t" value="${esc(d.t)}" maxlength="80" aria-label="標題">` : ''}</label></div>
+    <div class="row" style="gap:6px;margin:8px 0 6px"><button class="btn ghost sm" data-nbold title="粗體 Ctrl+B" aria-label="粗體"><b>B</b></button><button class="btn ghost sm" data-nlink title="連結：先選取要呈現的文字" aria-label="連結">${icon('link')}</button><label class="btn ghost sm" title="插入圖片，也可以直接貼上" aria-label="插入圖片">${icon('camera')}<input type="file" accept="image/*" hidden id="nimg"></label><label class="btn ghost sm" title="附加檔案，每個 3 MB 以內" aria-label="附加檔案">${icon('clip')}<input type="file" multiple hidden id="nfile"></label>
       <span class="spacer"></span><button class="btn ghost sm" data-ncancel>取消</button><button class="btn sm" data-nsave>${icon('check')}發布</button></div>
-    <div class="hgrid2"><textarea id="ntext" rows="16" maxlength="20000" placeholder="粉專貼文的內容可以直接貼上">${esc(d.b)}</textarea><div class="nprev nbody" id="nprev">${mdHtml(d.b, ctx())}</div></div></div>` : '';
-  const latest = st.hist.find(h => h.year >= 2026);
+    <div class="hgrid2"><textarea id="ntext" rows="16" maxlength="20000" placeholder="粉專貼文的內容可以直接貼上">${esc(d.b)}</textarea><div class="nprev nbody" id="nprev">${mdHtml(d.b, ctx())}</div></div>${d.files.length ? `<div class="nflist">${d.files.map((f, i) => `<span>${icon('clip')}${esc(f.n)}<small>${fileSize(f.z)}</small><button data-nfdel="${i}" title="移除" aria-label="移除 ${esc(f.n)}">${icon('close')}</button></span>`).join('')}</div>` : ''}</div>` : '';
   return `<div class="panel">${head}
-    <div class="row" style="margin:10px 0;gap:8px"><a class="small" href="${C.base}news/" target="_blank" rel="noopener">看官網最新消息</a><span class="spacer"></span>
-      ${latest ? `<button class="btn ghost sm" data-nres="${esc(latest.edition)}">${icon('trophy')}建立${esc(latest.edition)}成績公告</button>` : ''}<button class="btn sm" data-nnew>${icon('plus')}新增消息</button></div>
+    <div class="row" style="margin:10px 0;gap:8px"><a class="small" href="${C.base}news/" target="_blank" rel="noopener">看官網公告</a><span class="spacer"></span>
+      <button class="btn sm" data-nnew>${icon('plus')}新增公告</button></div>
     ${editor}
-    ${items().length ? `<table class="list"><tbody>${items().map(x => `<tr><td class="nowrap small">${esc(x.d)}</td><td class="nowrap"><span class="ncat2">${esc(catOf(x.c))}</span></td><td><a href="${C.base}news/?id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${esc(x.t)}</a></td>
-      <td class="nowrap"><button class="btn ghost sm" data-nedit="${esc(x.id)}" title="修改" aria-label="修改">${icon('edit')}</button><button class="btn ghost sm" data-ndel="${esc(x.id)}" title="刪除" aria-label="刪除">${icon('trash')}</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">還沒有消息。</p>'}</div>`;
+    ${items().length ? `<table class="list"><tbody>${items().map(x => `<tr><td class="nowrap small">${esc(x.d)}</td><td class="nowrap"><span class="ncat2">${esc(catOf(x.c))}</span></td><td><a href="${C.base}news/?id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${(e => (e ? `<span class="ned">${esc(e)}</span>` : ''))(splitBody(x.b).ed)}${esc(x.t)}</a></td>
+      <td class="nowrap"><button class="btn ghost sm" data-nedit="${esc(x.id)}" title="修改" aria-label="修改">${icon('edit')}</button><button class="btn ghost sm" data-ndel="${esc(x.id)}" title="刪除" aria-label="刪除">${icon('trash')}</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">還沒有公告。</p>'}</div>`;
 }
 
 const $ = s => document.querySelector(s);
@@ -80,31 +103,30 @@ const fail = e => C.toast(`${/permission/i.test(e.message || '') ? '資料庫規
 /** 管理首頁的事件；處理了回傳 true */
 export async function newsClick(t) {
   const d = t.dataset;
-  if ('nnew' in d) { st.edit = 'new'; st.draft = { d: today(), c: '其他', t: '', b: '' }; C.render(); return true; }
-  if (d.nres) {
-    st.edit = 'new';
-    st.draft = { d: today(), c: '成績', t: `${d.nres}交大盃成績公告`, b: `恭喜所有得獎的選手與隊伍，也謝謝所有參賽者、裁判與工作人員！\n\n{{results:${d.nres}}}` };
-    C.render(); return true;
-  }
-  if (d.nedit) { const x = st.list[d.nedit]; st.edit = d.nedit; st.draft = { d: x.d || today(), c: catOf(x.c), t: x.t || '', b: x.b || '' }; C.render(); return true; }
+  if ('nnew' in d) { st.edit = 'new'; st.draft = { d: today(), c: '報名', t: '', b: '', e: regEd(), files: [], gone: [] }; C.render(); return true; }
+  if (d.nedit) { const x = st.list[d.nedit]; st.edit = d.nedit; const y = splitBody(x.b), c = catOf(x.c); st.draft = { d: x.d || today(), c, t: x.t || '', b: y.text, e: y.ed, eSet: true, files: y.files, gone: [], own: !(TITLES[c] || []).includes(x.t) }; C.render(); return true; }
   if ('ncancel' in d) { st.edit = null; st.draft = null; C.render(); return true; }
+  if (d.nfdel) { const f = st.draft.files.splice(Number(d.nfdel), 1)[0]; if (f && !f.data) st.draft.gone.push(f.k); C.render(); return true; }
   if ('nbold' in d) { bold(); return true; }
   if ('nlink' in d) { link(); return true; }
   if ('nsave' in d) {
-    const x = st.draft; if (!x.t.trim()) { C.toast('請填標題'); return true; }
+    const x = st.draft; if (!x.t.trim()) { C.toast('請選擇或輸入標題'); return true; }
     const { db, database, once } = C;
-    const v = { d: x.d || today(), c: x.c, t: x.t.trim().slice(0, 80), b: x.b.slice(0, 20000), ts: Date.now() };
+    const v = { d: x.d || today(), c: x.c, t: x.t.trim().slice(0, 80), b: joinBody({ ed: x.e, files: x.files, text: x.b.slice(0, 19000) }), ts: Date.now() };
     try {
+      // 檔案先存好才發布，公告不會連到還沒有的檔案
+      for (const f of x.files.filter(o => o.data)) { try { await once(() => db.set(db.ref(database, `newsfile/${f.k}`), f.data)); delete f.data; } catch (e) { throw /permission/i.test(e.message || '') ? new Error('附件要先更新資料庫規則才能上傳') : e; } }
       let id = st.edit;
       if (id === 'new') { const r = await once(() => db.push(db.ref(database, 'news'), v)); id = r.key; } else await once(() => db.set(db.ref(database, `news/${id}`), v));
+      for (const k of x.gone) await once(() => db.set(db.ref(database, `newsfile/${k}`), null)).catch(() => {});
       st.list[id] = v; st.edit = null; st.draft = null; C.toast('已發布到官網'); C.render();
     } catch (e) { fail(e); }
     return true;
   }
   if (d.ndel) {
-    const x = st.list[d.ndel]; if (!x || !(await C.askDel('刪除這則消息？', x.t))) return true;
+    const x = st.list[d.ndel]; if (!x || !(await C.askDel('刪除這則公告？', x.t))) return true;
     const { db, database, once } = C;
-    try { await once(() => db.set(db.ref(database, `news/${d.ndel}`), null)); delete st.list[d.ndel]; C.render(); C.toast('已刪除'); } catch (e) { fail(e); }
+    try { await once(() => db.set(db.ref(database, `news/${d.ndel}`), null)); for (const f of splitBody(x.b).files) await once(() => db.set(db.ref(database, `newsfile/${f.k}`), null)).catch(() => {}); delete st.list[d.ndel]; C.render(); C.toast('已刪除'); } catch (e) { fail(e); }
     return true;
   }
   return false;
@@ -113,15 +135,34 @@ export function newsToggle(open) { st.open = open; if (open && !st.list) newsLoa
 export function newsInput(t) {
   if (!st.draft) return false;
   if (t.id === 'ntext') { st.draft.b = t.value; refresh(); return true; }
+  const nf = t.dataset.nf, D = st.draft;
+  if (['c', 'e', 'tt'].includes(nf) && !(nf === 'c' && t.value === '+')) {
+    const wasAuto = D.b === resBody(D.e);
+    if (nf === 'c') { D.c = t.value; if (!D.own) D.t = ''; }
+    if (nf === 'e') { D.e = t.value; D.eSet = true; }
+    if (nf === 'tt') { if (t.value === '+') { D.own = true; D.t = ''; } else { D.own = false; D.t = t.value; } }
+    autoFill(D, wasAuto); C.render();
+    if (nf === 'tt' && D.own) { const i = $('[data-nf="t"]'); if (i) i.focus(); }
+    return true;
+  }
   if (t.dataset.nf === 'c' && t.value === '+') {
     const v = (prompt('新標籤名稱（10 個字以內）') || '').trim().slice(0, 10);
-    if (v && v !== '+') st.draft.c = catOf(v);
+    if (v && v !== '+') { D.c = catOf(v); if (!D.own) D.t = ''; }
     C.render(); return true;
   }
   if (t.dataset.nf) { st.draft[t.dataset.nf] = t.value; return true; }
   return false;
 }
 export async function newsFile(t) {
+  if (t.id === 'nfile') {
+    for (const f of t.files) {
+      if (st.draft.files.length >= FILE_N) { C.toast(`附件最多 ${FILE_N} 個`); break; }
+      if (f.size > FILE_MAX) { C.toast(`${f.name} 超過 3 MB，請放雲端後用連結`); continue; }
+      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+      st.draft.files.push({ k: `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, n: f.name.replace(/[{}|\n]/g, '_').slice(-80), z: f.size, data });
+    }
+    t.value = ''; C.render(); return true;
+  }
   if (t.id !== 'nimg' || !t.files[0]) return false;
   try { await addImg(t.files[0]); } catch (e) { fail(e); }
   t.value = ''; return true;

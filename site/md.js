@@ -1,4 +1,4 @@
-// 最新消息的內文格式（和交接一樣好寫）：
+// 公告的內文格式（和交接一樣好寫）：
 // 「### 」小標、「- 」一點、前面空兩格的「- 」細項、空一行分段、**粗體**、[文字](網址)、{{img:代號}} 圖片、{{results:第十三屆}} 該屆成績
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -36,6 +36,15 @@ export function mdHtml(text, ctx = {}) {
   flushP(); flushL();
   return out.join('');
 }
+/** 公告內文裡另外記的兩種資料：{{ed:第十四屆}} 屆數標籤、{{file:代號|檔名|位元組}} 附件。拆成 { ed, files, text } */
+export function splitBody(b) {
+  const files = []; let ed = '';
+  const text = String(b || '').replace(/\{\{ed:([^}]+)\}\}\n?/g, (a, e) => { ed = e; return ''; })
+    .replace(/\n?\{\{file:([^}|]+)\|([^}|]+)\|(\d+)\}\}/g, (a, k, n, z) => { files.push({ k, n, z: Number(z) }); return ''; });
+  return { ed, files, text };
+}
+export const joinBody = ({ ed, files, text }) => `${ed ? `{{ed:${ed}}}\n` : ''}${text}${files.map(f => `\n{{file:${f.k}|${f.n}|${f.z}}}`).join('')}`;
+export const fileSize = z => (z >= 1048576 ? `${(z / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(z / 1024))} KB`);
 /** 摘要：拿掉格式記號，留前 n 個字 */
 export const plain = (text, n = 80) => String(text || '').replace(/\{\{[^}]+\}\}/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|^#+\s|^\s*-\s/gm, '').replace(/\s+/g, ' ').trim().slice(0, n);
 /** 第一張圖的代號（當作封面） */

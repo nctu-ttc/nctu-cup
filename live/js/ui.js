@@ -54,6 +54,7 @@ const ICONS = {
   chevleft: '<path d="M10 4L6 8l4 4" fill="none"/>',
   chevright: '<path d="M6 4l4 4-4 4" fill="none"/>',
   chat: '<path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke-linejoin="round"/>',
+  clip: '<path d="M13 7.2l-5.3 5.3a3.1 3.1 0 0 1-4.4-4.4l5.6-5.6a2.1 2.1 0 0 1 3 3L6.4 11a1 1 0 0 1-1.5-1.5l4.7-4.7" fill="none"/>',
   arrowright: '<path d="M2.5 8h11M9.5 4l4 4-4 4" fill="none"/>',
   pin: '<path d="M8 14.5s4.5-4.3 4.5-8a4.5 4.5 0 0 0-9 0c0 3.7 4.5 8 4.5 8z" fill="none"/><circle cx="8" cy="6.5" r="1.6" fill="none"/>',
   help: '<circle cx="8" cy="8" r="6.5" fill="none"/><path d="M6.2 6.2a1.9 1.9 0 0 1 3.6.6c0 1.3-1.8 1.6-1.8 2.7M8 11.4v.2" fill="none"/>',

@@ -210,3 +210,14 @@ a.sbig:hover { background: #fff; color: var(--blue); transform: translateY(-2px)
 }
 
 .ssec > .stl { margin-top: 0; }
+
+/* 公告的屆數標籤與附件 */
+.ned { display: inline-block; border: 1px solid currentColor; color: var(--blue); border-radius: 4px; padding: 0 7px; margin-right: 8px; font-size: 13px; font-weight: 500; line-height: 21px; letter-spacing: 0; white-space: nowrap; vertical-align: .12em; }
+.narticle h1 .ned { font-size: 15px; line-height: 26px; padding: 0 9px; margin-right: 10px; vertical-align: .2em; }
+.nfiles { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; justify-items: start; }
+.nfiles h2 { margin: 0; font-size: 16px; color: var(--blue); }
+.nfiles button { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; font: inherit; font-size: 15px; text-align: left; color: var(--blue); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+.nfiles button:hover { background: #eef3fb; border-color: var(--blue); }
+.nfiles button:disabled { opacity: .6; cursor: progress; }
+.nfiles span { overflow-wrap: anywhere; } .nfiles small { color: var(--muted, #667); white-space: nowrap; }
+.nfiles .icon { width: 18px; height: 18px; flex: none; }
