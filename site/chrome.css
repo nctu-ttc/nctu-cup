@@ -119,3 +119,7 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 @media (max-width: 640px) { .schrome > .tabs.ptabs { padding: 0 0 env(safe-area-inset-bottom); } }
 .schrome > main.bookmode { max-width: none; padding-left: 0; padding-right: 0; }
 .schrome .bkbar { top: var(--sh); }
+/* 段落不加外框，用標題和留白區隔；要一筆一筆分開看的（報名紀錄、點單場次、不明款項）才留框 */
+.schrome > main:not(.narrow) .panel:not(.bill, .noticep) { border: 0; padding: 0; margin-bottom: 40px; background: none; }
+.schrome > main:not(.narrow) .panel.howto { margin-bottom: 16px; }
+.schrome .treebox { border: 0; padding: 0; }
