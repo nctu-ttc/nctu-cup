@@ -1,15 +1,15 @@
 // 交大盃官方網站（公開）：首頁、公告、歷屆成績、常見問題、交通與住宿、失物招領。資料用 REST 讀，不開即時連線。
-// 公告在 news（內文圖片 newsimg、列表縮圖 newsthumb）；名次在 history，頒獎照片在 awardthumb／awardimg；
+// 公告在 news（內文圖片 newsimg、列表縮圖 newsthumb）；名次在 history；
 // 首頁的本屆進度看大會台的比賽設定、報名管理的日期與報名期程，以及管理首頁按的公開（site/show）；
 // 常見問題讀報名系統的 Q&A；交通資訊在 site/info、往年選手住宿在 site/stay（管理首頁編輯）。
 import { FIREBASE, ROOT, CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/config.js';
 import { lostItems, lostCard, lostNoteHtml } from '../live/js/lost.js';
 import { icon } from '../live/js/ui.js';
-import { mergeHistory, histKey } from '../live/js/history.js';
+import { mergeHistory } from '../live/js/history.js';
 import { toCn } from '../js/util.js';
 import { defaultSettings } from '../reg/js/model.js';
 import { mdHtml, esc, plain, firstImg, splitBody, fileSize } from './md.js';
-import { catOf, catList, FB_URL, resultsHtml, edNum, awardPath, INFO_DEFAULT, stageOf, stayNotes, heroButtons, timelineHtml } from './site-data.js';
+import { catOf, catList, FB_URL, resultsHtml, edNum, INFO_DEFAULT, stageOf, stayNotes, heroButtons, timelineHtml } from './site-data.js';
 import { mountChrome, setHist, edUrl } from './chrome.js';
 
 const MAIL = 'nctuttc@gmail.com';
@@ -20,7 +20,7 @@ const $ = s => document.querySelector(s);
 const get = p => fetch(`${FIREBASE.databaseURL}/${encodeURI(p)}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);
 const parse = v => { try { return typeof v === 'string' ? JSON.parse(v) : v || {}; } catch (e) { return {}; } };
 
-const data = { stay: {}, news: null, thumb: {}, img: {}, hist: mergeHistory(null), meta: {}, reg: null, show: {}, award: {}, info: null };
+const data = { stay: {}, news: null, thumb: {}, img: {}, hist: mergeHistory(null), meta: {}, reg: null, show: {}, info: null };
 const fmtD = d => String(d || '').replace(/-/g, '.');
 const schedUrl = n => (n && n !== CUR_ED && ARCHIVED.includes(n) ? `${base}live/?ed=${n}` : `${base}live/`);
 const edName = n => `第${toCn(n)}屆`;
@@ -34,32 +34,12 @@ const BANNER = { news: '公告', records: '歷屆成績', faq: '常見問題', i
 function shell(inner, banner) {
   mountChrome({ page, banner: banner !== undefined ? banner : (BANNER[page] ? { title: BANNER[page] } : null) });
   if (inner !== undefined) $('#main').innerHTML = inner;
-  reveal();
 }
-/** 捲到才淡入（只播一次；系統設定減少動態效果時不播） */
-// 已經淡入過的卡片：重畫時直接顯示，不再播一次
-let rio = null;
-const shown = new Set();
-function reveal() {
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { document.querySelectorAll('.rv').forEach(el => el.classList.add('in')); return; }
-  if (!rio) rio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); shown.add(e.target.dataset.k); rio.unobserve(e.target); } }), { rootMargin: '0px 0px -40px 0px' });
-  document.querySelectorAll('.rv:not(.in)').forEach((el, i) => { el.style.transitionDelay = `${Math.min(i, 6) * 60}ms`; rio.observe(el); });
-}
-
 /** 標題，有標屆數時前面放小標籤 */
 const ttl = x => { const e = splitBody(x.b).ed; return `${e ? `<span class="ned">${esc(e)}</span>` : ''}${esc(x.t)}`; };
-/** 列表縮圖一張一張讀（資料庫不開放整批下載），讀到再畫一次 */
-function card(x) {
-  const k = firstImg(x.b), src = k && data.thumb[k];
-  if (k && !(k in data.thumb) && page !== 'records') { data.thumb[k] = ''; get(`newsthumb/${k}`).then(v => { if (v) { data.thumb[k] = v; draw(); } }); }
-  return `<a class="ncard rv ${shown.has(x.id) ? 'in' : ''}" data-k="${esc(x.id)}" href="${base}news/?id=${encodeURIComponent(x.id)}">${src ? `<span class="nci"><img src="${src}" alt="" loading="lazy"></span>` : ''}<div><div class="nmeta"><span class="ncat">${esc(catOf(x.c))}</span>${fmtD(x.d)}</div><h3>${ttl(x)}</h3><p>${esc(plain(x.b, 70))}</p><span class="nmore">閱讀更多${icon('arrowright')}</span></div></a>`;
-}
-
 // ---------------- 首頁：兩顆大按鈕＋時間軸＋最新公告 ----------------
 const ctxOf = () => ({ meta: data.meta, reg: data.reg, show: data.show, base, resultNews });
-const bigBtn = x => (x.h ? `<a class="sbig" href="${x.h}"><span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></a>`
-  : `<span class="sbig off" aria-disabled="true"><span><b>${esc(x.t)}</b><small>${esc(x.s || '')}</small></span></span>`);
-/** 線條版首頁公告旁的圖：斜放的球桌與兩球來回的路線，全部是 45 度細線 */
+/** 首頁公告旁的線條圖：斜放的球桌與兩球來回的路線，全部是 45 度細線 */
 const LINE_ART = `<svg class="lart" viewBox="0 0 760 620" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none">
   <g class="l-table"><path pathLength="1" d="M60 400L390 70L573 253L243 583Z"/><path pathLength="1" d="M60 400v14L243 597L573 267v-14"/><path pathLength="1" d="M151.5 491.5L481.5 161.5"/><path pathLength="1" d="M390 70L1000 -540M573 253L1400 -574"/></g>
   <g class="l-net"><path pathLength="1" d="M215 225v-44L418 384v44"/><path pathLength="1" d="M215 203L418 406M215 225L418 428"/></g>
@@ -67,9 +47,9 @@ const LINE_ART = `<svg class="lart" viewBox="0 0 760 620" preserveAspectRatio="x
   <path class="l-gold" pathLength="1" d="M1240 840L600 200L430 370L300 240L180 360L50 230"/></g>
   <g class="l-dots"><circle cx="190" cy="430" r="4"/><circle cx="440" cy="260" r="4"/><circle cx="430" cy="370" r="4"/><circle cx="180" cy="360" r="4"/></g>
   <circle class="l-ball" r="9"/></svg>`;
-const LINE = document.documentElement.dataset.skin === 'line';
-/** 線條版的公告：一列一則，縮圖在右 */
+/** 公告一列一則，縮圖在右（首頁與公告頁共用） */
 function rowCard(x) {
+  // 縮圖一張一張讀（資料庫不開放整批下載），讀到再畫一次
   const k = firstImg(x.b), src = k && data.thumb[k];
   if (k && !(k in data.thumb)) { data.thumb[k] = ''; get(`newsthumb/${k}`).then(v => { if (v) { data.thumb[k] = v; draw(); } }); }
   return `<a class="lrow ${src ? 'pic' : ''}" href="${base}news/?id=${encodeURIComponent(x.id)}"><span><span class="lrm"><time>${fmtD(x.d)}</time>${esc(catOf(x.c))}</span><h3>${ttl(x)}</h3><p>${esc(plain(x.b, 60))}</p></span>${src ? `<img src="${src}" alt="" loading="lazy">` : ''}${icon('arrowright')}</a>`;
@@ -84,7 +64,7 @@ function playArt() {
   artIO = new IntersectionObserver(es => { const on = es[es.length - 1].isIntersecting; if (on === !!artT0) return; artT0 = on ? performance.now() : 0; el.classList.toggle('go', on); }, { threshold: 0.15 });
   artIO.observe($('.lart0'));
 }
-function homeLine(ed, dates, hb, tl, list) {
+function homeHtml(ed, dates, hb, tl, list) {
   const btn = x => { const inner = `<span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>`; return x.h ? `<a class="lbtn" href="${x.h}">${inner}${icon('arrowright')}</a>` : `<span class="lbtn off" aria-disabled="true">${inner}</span>`; };
   shell(`<section class="lhero" style="background-image:url('${base}site/hero.jpg')"><div class="lhin"><p class="led">${esc(ed)}${dates.length ? `<span>${dates.join(' - ')}</span>` : ''}</p>
       <h1>TIBHAR 交大盃<br>全國大專校院桌球錦標賽</h1><div class="lbtns">${hb ? btn(hb.reg) + btn(hb.sched) : ''}</div></div></section>
@@ -94,29 +74,15 @@ function homeLine(ed, dates, hb, tl, list) {
       <div class="lart0">${LINE_ART}</div></section>`, null);
   playArt();
 }
-if (LINE && page === 'home') {
-  // 頁首疊在照片上，往下捲就變成藍底
-  const f = () => document.documentElement.classList.toggle('scr', scrollY > 30);
-  addEventListener('scroll', f, { passive: true }); f();
-}
 function home() {
   const ready = data.reg !== null, sg = ready ? stageOf(ctxOf()) : null, hb = ready ? heroButtons(ctxOf()) : null;
   const ed = sg && sg.n !== 7 ? sg.ed : data.meta.edition || edName(CUR_ED);
   const dates = (sg && sg.n !== 7 ? sg.dates : data.meta.dates || []).filter(Boolean).map(fmtD);
-  const list = newsList();
-  if (LINE) return homeLine(ed, dates, hb, ready ? timelineHtml(ctxOf()) : '', list);
-  shell(`<section class="shero" style="background-image:linear-gradient(180deg,rgba(15,40,90,.35),rgba(15,40,90,.85)),url('${base}site/hero.jpg')">
-      <div class="shin"><p class="sed">${esc(ed)}${dates.length ? `　${dates.join(' - ')}` : ''}</p>
-      <h1>TIBHAR 交大盃<br>全國大專校院桌球錦標賽</h1>
-      <div class="sbigs">${hb ? bigBtn(hb.reg) + bigBtn(hb.sched) : ''}</div></div></section>
-    ${ready ? (t => (t ? `<section class="ssec"><div class="shead"><h2>重要時程</h2></div>${t}</section>` : ''))(timelineHtml(ctxOf())) : ''}
-    <section class="ssec"><div class="shead"><h2>最新公告</h2></div>
-      ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="ngrid">${list.slice(0, 6).map(card).join('')}</div>` : '<div class="sempty">目前沒有公告</div>'}
-      ${list.length > 0 ? `<a class="sall" href="${base}news/">查看所有公告${icon('arrowright')}</a>` : ''}</section>`, null);
+  homeHtml(ed, dates, hb, ready ? timelineHtml(ctxOf()) : '', newsList());
 }
 
 // ---------------- 公告 ----------------
-const resCtx = () => ({ img: data.img, results: ed => resultsHtml(data.hist, ed, base, { thumbs: data.award[histKey(ed)] }) });
+const resCtx = () => ({ img: data.img, results: ed => resultsHtml(data.hist, ed, base) });
 function news() {
   const id = new URLSearchParams(location.search).get('id');
   const qc = new URLSearchParams(location.search).get('c'), cat = qc ? catOf(qc) : '';
@@ -135,16 +101,15 @@ function news() {
   const list = newsList().filter(x => !cat || catOf(x.c) === cat);
   shell(`<section class="ssec">
     <div class="pills scats"><a class="${cat ? '' : 'on'}" href="${base}news/">全部</a>${catList(newsList()).map(c => `<a class="${c === cat ? 'on' : ''}" href="${base}news/?c=${encodeURIComponent(c)}">${esc(c)}</a>`).join('')}</div>
-    ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="nlist">${list.map(card).join('')}</div>` : '<div class="sempty">目前沒有公告</div>'}</section>`);
+    ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="lrows">${list.map(rowCard).join('')}</div>` : '<div class="sempty">目前沒有公告</div>'}</section>`);
 }
-/** 單篇公告：只載入用到的圖片與頒獎照片，載完再畫一次 */
+/** 單篇公告：只載入用到的圖片，載完再畫一次 */
 let loadedFor = null;
 function loadFor(b) {
   if (loadedFor === b) return; loadedFor = b;
   const imgs = [...String(b).matchAll(/\{\{img:([^}]+)\}\}/g)].map(x => x[1]).filter(k => !(k in data.img));
-  const eds = [...String(b).matchAll(/\{\{results:([^}]+)\}\}/g)].map(x => x[1]).filter(e => !(histKey(e) in data.award));
-  if (!imgs.length && !eds.length) return;
-  Promise.all([...imgs.map(k => get(`newsimg/${k}`).then(v => { data.img[k] = v || ''; })), ...eds.map(e => get(awardPath('thumb', e)).then(v => { data.award[histKey(e)] = v || {}; }))]).then(draw);
+  if (!imgs.length) return;
+  Promise.all(imgs.map(k => get(`newsimg/${k}`).then(v => { data.img[k] = v || ''; }))).then(draw);
 }
 
 // ---------------- 歷屆 ----------------
@@ -155,7 +120,7 @@ function records() {
   if (recEd) {
     const y = data.hist.find(h => edNum(h.edition) === recEd);
     if (recEd >= 13) { location.replace(edUrl(recEd)); return; }
-    return shell(`<section class="ssec">${data.news === null ? '<p class="muted">讀取中。</p>' : y ? `<div class="srec" data-ed="${esc(y.edition)}">${resultsHtml(data.hist, y.edition, base, { thumbs: data.award[histKey(y.edition)], link: false })}</div>` : '<div class="sempty">找不到這一屆的成績</div>'}
+    return shell(`<section class="ssec">${data.news === null ? '<p class="muted">讀取中。</p>' : y ? `<div class="srec" data-ed="${esc(y.edition)}">${resultsHtml(data.hist, y.edition, base)}</div>` : '<div class="sempty">找不到這一屆的成績</div>'}
       <a class="sback" href="${base}records/">${icon('chevleft')}全部歷屆</a></section>`, { title: y ? `${y.edition}成績` : '歷屆成績', sub: y ? String(y.year) : '' });
   }
   if (!$('#rq')) {
@@ -165,7 +130,7 @@ function records() {
   drawRecs();
 }
 function drawRecs() {
-  const host = $('#recs'); if (!host) { watchRecs(); return; }
+  const host = $('#recs'); if (!host) return;
   if (data.news === null) { host.innerHTML = '<p class="muted">讀取中。</p>'; return; }
   const hit = y => !q || Object.values(y.p).some(r => r.some(([, v]) => v.includes(q)));
   const list = data.hist.filter(hit);
@@ -173,23 +138,9 @@ function drawRecs() {
     const n = edNum(y.edition);
     return `<section class="srec" id="e${n}" data-ed="${esc(y.edition)}"><div class="srh"><h3><span>${y.year}</span>${esc(y.edition)}</h3><span class="spacer"></span>
       ${n >= 13 ? `<a class="sbtn2" href="${schedUrl(n)}${schedUrl(n).includes('?') ? '&' : '?'}tab=sched">賽程紀錄</a>` : ''}</div>
-      ${resultsHtml(data.hist, y.edition, base, { thumbs: data.award[histKey(y.edition)], mark: q, only: !!q, link: false })}</section>`;
+      ${resultsHtml(data.hist, y.edition, base, { mark: q, only: !!q })}</section>`;
   }).join('') : '<div class="sempty">查無相關紀錄</div>';
-  watchRecs();
 }
-// 捲到哪一屆才載入那一屆的頒獎縮圖
-let io = null;
-function watchRecs() {
-  if (!('IntersectionObserver' in window)) return;
-  if (!io) io = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return; io.unobserve(e.target);
-    const ed = e.target.dataset.ed, k = histKey(ed); if (k in data.award) return;
-    data.award[k] = {};
-    get(awardPath('thumb', ed)).then(v => { if (v && Object.keys(v).length) { data.award[k] = v; drawRecs(); } });
-  }), { rootMargin: '300px' });
-  document.querySelectorAll('.srec').forEach(el => { if (!(histKey(el.dataset.ed) in data.award)) io.observe(el); });
-}
-
 // ---------------- 常見問題（報名系統的 Q&A） ----------------
 let fq = '';
 function faq() {
@@ -239,21 +190,6 @@ document.addEventListener('click', async ev => {
   a.href = url; a.download = b.dataset.name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 });
-
-// ---------------- 頒獎照片放大、手機選單 ----------------
-document.addEventListener('click', async ev => {
-  const b = ev.target.closest('[data-full]');
-  if (b) {
-    const [ed, evn] = b.dataset.full.split('|');
-    let h = document.getElementById('slight'); if (!h) { h = document.createElement('div'); h.id = 'slight'; document.body.append(h); }
-    h.innerHTML = `<div class="slbg" data-slx><img src="${b.querySelector('img').src}" alt=""><button class="slx" data-slx aria-label="關閉">${icon('close')}</button></div>`;
-    const full = await get(awardPath('img', ed, evn));
-    const im = h.querySelector('img'); if (full && im) im.src = full;
-    return;
-  }
-  if (ev.target.closest('[data-slx]') && !ev.target.closest('img')) document.getElementById('slight').innerHTML = '';
-});
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { const h = document.getElementById('slight'); if (h) h.innerHTML = ''; } });
 
 // ---------------- 失物招領：大會在 lost/admin.html 拍照上傳 ----------------
 let lostData;

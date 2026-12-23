@@ -3,7 +3,7 @@
 // 屆數標籤和附件清單記在內文裡（見 site/md.js 的 splitBody），編輯時拆開、發布時合回去。
 import { mdHtml, splitBody, joinBody, fileSize } from '../site/md.js';
 import { CUR_ED, REG_ROOT } from '../live/js/config.js';
-import { catOf, catList, resultsHtml } from '../site/site-data.js';
+import { catOf, catList, resultsHtml, edNum } from '../site/site-data.js';
 
 let C = null; // { db, database, once, render, toast, icon, esc, askDel, base, hist }
 const st = { open: false, list: null, img: {}, edit: null, draft: null, hist: [] };
@@ -22,11 +22,17 @@ const lastRes = () => (st.hist.find(h => h.year >= 2026) || {}).edition || C.edN
 const eds = () => [...new Set([regEd(), C.edName(CUR_ED), lastRes(), st.draft && st.draft.e])].filter(Boolean);
 /** 屆數預設：報名與日期公告用報名中的那一屆，成績用最近有成績的一屆，其他用目前這一屆 */
 const edOf = d => (d.c === '報名' || d.t === '交大盃日期公告' ? regEd() : d.c === '成績' ? lastRes() : C.edName(CUR_ED));
-const resBody = ed => `恭喜所有得獎的選手與隊伍，也謝謝所有參賽者、裁判與工作人員！\n\n{{results:${ed}}}`;
-/** 換類別、標題或屆數之後：帶入預設屆數；選「成績公告」且內文還沒寫時，帶入該屆名次 */
+/** 選好標題就先帶入的內文：成績公告帶該屆名次，賽程公布與決賽籤表帶賽程網址（用 ?ed= 指定屆數，換屆後連結仍是那一屆） */
+function autoBody(d) {
+  if (d.own || !d.e) return '';
+  if (d.t === '成績公告') return `恭喜所有得獎的選手與隊伍，也謝謝所有參賽者、裁判與工作人員！\n\n{{results:${d.e}}}`;
+  if (d.t === '賽程公布' || d.t === '決賽籤表公告') return `\n\n[${d.e}賽程](https://nctu-ttc.tw/live/?ed=${edNum(d.e)})`;
+  return '';
+}
+/** 換類別、標題或屆數之後：帶入預設屆數；內文還沒動過就換成該標題的內文 */
 function autoFill(d, wasAuto) {
   if (!d.eSet) d.e = edOf(d);
-  if (!d.b.trim() || wasAuto) d.b = d.c === '成績' && d.t === '成績公告' && !d.own && d.e ? resBody(d.e) : '';
+  if (!d.b.trim() || wasAuto) d.b = autoBody(d);
 }
 
 export async function newsLoad() {
@@ -137,7 +143,7 @@ export function newsInput(t) {
   if (t.id === 'ntext') { st.draft.b = t.value; refresh(); return true; }
   const nf = t.dataset.nf, D = st.draft;
   if (['c', 'e', 'tt'].includes(nf) && !(nf === 'c' && t.value === '+')) {
-    const wasAuto = D.b === resBody(D.e);
+    const wasAuto = D.b === autoBody(D);
     if (nf === 'c') { D.c = t.value; if (!D.own) D.t = ''; }
     if (nf === 'e') { D.e = t.value; D.eSet = true; }
     if (nf === 'tt') { if (t.value === '+') { D.own = true; D.t = ''; } else { D.own = false; D.t = t.value; } }

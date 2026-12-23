@@ -65,7 +65,7 @@ function drawBanner() {
   const b = opt.banner;
   el.hidden = !b;
   if (!b) return;
-  el.style.backgroundImage = `linear-gradient(180deg,rgba(15,40,90,.45),rgba(15,40,90,.85)),url('${base}site/hero.jpg')`;
+  el.style.backgroundImage = `linear-gradient(180deg,rgba(10,30,70,.72),rgba(10,30,70,.42) 45%,rgba(10,30,70,.82)),url('${base}site/hero.jpg')`;
   el.innerHTML = `<div class="sbin">${b.sub ? `<p class="sed">${esc(b.sub)}</p>` : ''}<h1>${esc(b.title)}${b.badge ? `<span class="sbadge">${esc(b.badge)}</span>` : ''}</h1></div>`;
 }
 
@@ -81,6 +81,10 @@ function drawFoot() {
     <div class="sfbot"><span>© 2026${new Date().getFullYear() > 2026 ? ` - ${new Date().getFullYear()}` : ''} 交大盃全國大專校院桌球錦標賽</span><a href="${base}admin/" class="sadm">管理員登入</a></div>`;
 }
 
+/** 頁面最上方有照片時，頁首透明疊在照片上；往下捲或沒有照片時是藍底 */
+function topState() { document.documentElement.classList.toggle('onph', (!!opt.banner || opt.page === 'home') && scrollY < 30); }
+addEventListener('scroll', topState, { passive: true });
+
 /** 在頁面上放共用頁首（最上面）、頁名橫幅與頁尾（最下面）。banner：{ title, sub, badge } 或 null */
 export function mountChrome(o = {}) {
   opt = { ...opt, ...o };
@@ -88,11 +92,11 @@ export function mountChrome(o = {}) {
   if (!$('#stop')) { const h = document.createElement('header'); h.id = 'stop'; h.className = 'stop'; document.body.prepend(h); }
   if (!$('#sbanner')) { const s = document.createElement('section'); s.id = 'sbanner'; s.className = 'sbanner'; s.hidden = true; $('#stop').after(s); }
   if (!$('#sfoot')) { const f = document.createElement('footer'); f.id = 'sfoot'; document.body.append(f); }
-  drawTop(); drawBanner(); drawFoot();
+  drawTop(); drawBanner(); drawFoot(); topState();
   if (!mountChrome.done) { mountChrome.done = true; loadHist(); authInit(); }
 }
 /** 換頁名橫幅（例如賽程頁讀到屆數之後） */
-export function setBanner(b) { opt.banner = b; drawBanner(); }
+export function setBanner(b) { opt.banner = b; drawBanner(); topState(); }
 /** 官網已經讀到歷屆名次時直接給，不用再讀一次 */
 export function setHist(list) { hist = list; drawTop(); }
 

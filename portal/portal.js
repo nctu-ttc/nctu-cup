@@ -5,7 +5,6 @@ import { esc, icon, toast, sysNav } from '../live/js/ui.js';
 import { refreshBrand } from '../live/js/brand.js';
 import { mergeHistory } from '../live/js/history.js';
 import { newsInit, newsPanel, newsClick, newsToggle, newsInput, newsFile } from './news.js';
-import { awardsInit, awardsClick, awardsToggle, awardsChange } from './awards.js';
 import { siteInit, sitePanel, trafficPanel, siteToggle, siteClick, siteInput } from './siteadmin.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -231,7 +230,6 @@ const CLEAR = ['sign', 'checkin', 'teamacl', 'myteams', 'refauth', 'reftry', 'on
 const arch = { open: false, lock: null, busy: false, step: '' };
 const edName = n => `第${toCn(n)}屆`;
 newsInit({ db, database, once, render, toast, icon, esc, askDel, base, mergeHistory, edName });
-awardsInit({ db, database, once, render, toast, icon, esc, askDel, mergeHistory });
 siteInit({ db, database, once, render, toast, icon, esc, base, askDel });
 async function loadLock() {
   const v = await once(() => db.get(db.ref(database, `${ROOT}/lock`)).then(x => x.val()).catch(() => null));
@@ -370,7 +368,6 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('change', async ev => {
   if (await newsFile(ev.target)) return;
-  if (await awardsChange(ev.target)) return;
   if (ev.target.dataset && (ev.target.dataset.fbpub || ev.target.dataset.fbr)) { saveFb(ev.target.dataset.fbpub || ev.target.dataset.fbr); return; }
   if (ev.target.dataset && ev.target.dataset.nick) {
     try { await db.update(db.ref(database, `admins/${ev.target.dataset.nick}`), { name: ev.target.value.trim().slice(0, 30) }); toast('已更新暱稱'); } catch (err) { toast(`更新失敗：${err.message}`); }
@@ -407,12 +404,11 @@ function showQr(url) {
 }
 
 document.addEventListener('click', async ev => {
-  const po = ev.target.closest('[data-popen]'); if (po) { const k = po.dataset.popen; msg[k] = !msg[k]; if (k === 'newsOpen') newsToggle(msg[k]); if (k === 'awOpen') awardsToggle(msg[k]); siteToggle(k, msg[k]); render(); return; }
+  const po = ev.target.closest('[data-popen]'); if (po) { const k = po.dataset.popen; msg[k] = !msg[k]; if (k === 'newsOpen') newsToggle(msg[k]); siteToggle(k, msg[k]); render(); return; }
   const t = ev.target.closest('button, a[data-signout]');
   if (!t) return;
   const d = t.dataset;
   if (await newsClick(t)) return;
-  if (await awardsClick(t)) return;
   if (await siteClick(t)) return;
   if ('arch' in d) { runArch(); return; }
   if (d.atab) { atab = d.atab; try { localStorage.setItem('jdb-admin-tab', atab); } catch (e) { /* 無痕 */ } render(); scrollTo(0, 0); return; }

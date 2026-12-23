@@ -1,15 +1,17 @@
 /* 官網、報名、賽程、線上點單共用的頁首、頁名橫幅、頁尾 */
-body.schrome { min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; background: #f4f6fa; }
+body.schrome { min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; background: #fff; --sh: 64px; --radius: 0px; }
 body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 
 /* 頁首 */
-.stop { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 12px; padding: 8px 24px; background: var(--blue); color: #fff; border-bottom: 3px solid var(--yellow); flex-wrap: wrap; }
+.stop { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 12px; padding: 8px 40px; box-sizing: border-box; min-height: var(--sh, 64px); background: var(--blue); color: #fff; flex-wrap: wrap; transition: background .25s; }
+.onph .stop:not(.open) { background: transparent; }
+.onph .stop:not(.open) .snav .sni > a, .onph .stop:not(.open) .sother { text-shadow: 0 1px 6px rgba(8,24,56,.6); }
 .sbrand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; margin-right: auto; }
 .sbrand img { width: 44px; height: 44px; border-radius: 50%; background: #fff; }
 .sbrand b { display: block; font-size: 22px; letter-spacing: 2px; }
 .sbrand small { display: block; font-size: 12px; opacity: .85; }
 .snav { display: flex; align-items: center; gap: 2px; }
-.snav a, .snav .sother { color: #fff; text-decoration: none; padding: 9px 12px; border-radius: 6px; font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; cursor: pointer; transition: background .15s; }
+.snav a, .snav .sother { color: #fff; text-decoration: none; padding: 9px 12px; border-radius: 6px; font: inherit; font-size: 16px; display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; cursor: pointer; transition: background .15s; }
 .snav .sni > a .icon, .snav .sother .icon { width: 14px; height: 14px; opacity: .8; transition: transform .15s; }
 .snav a:hover, .snav .sother:hover { background: rgba(255,255,255,.14); }
 .snav a.on, .snav .sother.on { box-shadow: inset 0 -3px 0 var(--yellow); border-radius: 6px 6px 0 0; font-weight: 700; }
@@ -32,16 +34,16 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 .smenu .icon { width: 22px; height: 22px; }
 
 /* 頁名橫幅：照片橫向滿版 */
-.sbanner { background-size: cover; background-position: center 45%; color: #fff; height: 140px; display: flex; align-items: center; }
+.sbanner { background-size: cover; background-position: center 45%; color: #fff; box-sizing: border-box; height: 230px; margin-top: calc(-1 * var(--sh)); padding: var(--sh) 0 30px; display: flex; align-items: flex-end; }
 .sbanner[hidden] { display: none; }
-.sbin { width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
-.sbin h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0,0,0,.35); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sbin { width: 100%; max-width: 1240px; box-sizing: border-box; margin: 0 auto; padding: 0 40px; }
+.sbin h1 { margin: 0; font-size: clamp(26px, 4vw, 40px); letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0,0,0,.35); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sbin .sed { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--yellow); letter-spacing: 1px; }
 .sbadge { font-size: 14px; background: var(--yellow); color: #14233b; border-radius: 999px; padding: 2px 10px; text-shadow: none; letter-spacing: 0; }
 
 /* 頁尾：整個視窗寬 */
 #sfoot { background: var(--blue); color: #fff; margin-top: 40px; }
-.sfoot2 { max-width: 1100px; margin: 0 auto; padding: 40px 24px 28px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.3fr; gap: 28px 40px; align-items: start; }
+.sfoot2 { max-width: 1240px; box-sizing: border-box; margin: 0 auto; padding: 40px 40px 28px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.3fr; gap: 28px 40px; align-items: start; }
 .sfcol h4 { margin: 4px 0 14px; font-size: 14px; color: var(--yellow); letter-spacing: 1px; }
 .sfaddr { display: flex; gap: 8px; margin: 18px 0 0; font-size: 13px; line-height: 1.7; opacity: .85; }
 .sfaddr .icon { width: 16px; height: 16px; flex: none; margin-top: 3px; }
@@ -55,12 +57,13 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 .sflist a, .sflist button { color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 15px; background: none; border: 0; padding: 0; cursor: pointer; opacity: .92; }
 .sflist a:hover, .sflist button:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
 .sflist .icon, .sflist .fbi { width: 18px; height: 18px; }
-.sfbot { max-width: 1100px; margin: 0 auto; padding: 14px 24px 20px; border-top: 1px solid rgba(255,255,255,.18); display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; font-size: 12px; opacity: .75; }
+.sfbot { max-width: 1240px; box-sizing: border-box; margin: 0 auto; padding: 14px 40px 20px; border-top: 1px solid rgba(255,255,255,.18); display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; font-size: 12px; opacity: .75; }
 .sfbot .sadm { color: #fff; opacity: .7; text-decoration: none; }
 .sfbot .sadm:hover { opacity: 1; text-decoration: underline; }
 
 @media (max-width: 860px) {
-  .stop { padding: 8px 14px; }
+  body.schrome { --sh: 56px; }
+  .stop { padding: 8px 16px; }
   .smenu { display: inline-flex; order: 3; }
   .suser { order: 2; }
   .snav { display: none; order: 4; width: 100%; flex-direction: column; align-items: stretch; gap: 0; padding-bottom: 6px; }
@@ -73,7 +76,7 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
   .snav .sdd { position: static; box-shadow: none; background: none; padding: 0 0 4px 14px; min-width: 0; animation: none; }
   .snav .sdd a { color: rgba(255,255,255,.82); padding: 7px 8px; }
   .snav .sdd a:hover { background: rgba(255,255,255,.1); color: #fff; }
-  .sbanner { height: 108px; }
+  .sbanner { height: 160px; padding-bottom: 20px; }
   .sbin { padding: 0 16px; }
   .sfoot2 { padding: 28px 16px 20px; gap: 24px 20px; grid-template-columns: 1fr 1fr; }
   .sfoot2 .sfbrand { grid-column: 1 / -1; }
@@ -82,7 +85,7 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sdd { animation: none; }
-  .snav a, .snav .sother, .savatar, .snav .icon { transition: none; }
+  .stop, .snav a, .snav .sother, .savatar, .snav .icon { transition: none; }
 }
 
 /* 共用頁首時：舊的頁首隱藏；彈出視窗蓋在頁首上面 */
@@ -103,3 +106,15 @@ body.schrome > main { flex: 1; width: 100%; box-sizing: border-box; }
 .slogin p { margin: 0 0 18px; font-size: 15px; }
 .slogx { position: absolute; top: 10px; right: 10px; border: 0; background: none; padding: 8px; cursor: pointer; color: var(--muted, #667); display: inline-flex; }
 .slogx .icon { width: 16px; height: 16px; }
+
+/* 公開頁共用的版面：白底、直角、寬度與頁首橫幅對齊（工作人員頁面不用這個檔，不受影響） */
+.schrome > main, .schrome > main.wide, .schrome > main.regmain { max-width: 1240px; padding-left: 40px; padding-right: 40px; }
+.schrome > main.narrow { max-width: 840px; }
+.schrome :is(.panel, .btn, .card, .sbox, .seg, .modal, .modal-bg > *, .treebox, .bcell, .tcell, .rcell, .ebox, .paybox, .grp, .gopt, .evcard, .rvb, .note, .lnote, .lcard, .pt, .ckb, .slog, .sdd, .dall, .edbar, .drow, .dlist, .alertbox, .call, .tgl, .pastebox textarea, .ind, .fnote, .hmenu, .qmp, .noticep, .pillbtn, .prep, .demobar, .mc, .opplist span),
+.schrome :is(.pills, .rtabs) :is(button, a), .schrome :is(input:not([type=radio], [type=checkbox]), select, textarea) { border-radius: 0; }
+.schrome .modal { border-top-color: var(--blue); }
+.schrome .ann .ab h3 { border-bottom-color: var(--blue); }
+.schrome > .tabs.ptabs { padding: 0 max(26px, calc(50% - 594px)); }
+@media (max-width: 860px) { .schrome > main, .schrome > main.wide, .schrome > main.regmain, .schrome > main.narrow { padding-left: 16px; padding-right: 16px; } }
+@media (max-width: 640px) { .schrome > .tabs.ptabs { padding: 0 0 env(safe-area-inset-bottom); } }
+.schrome > main.bookmode { max-width: none; padding-left: 0; padding-right: 0; }
