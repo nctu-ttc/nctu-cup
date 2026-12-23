@@ -29,6 +29,7 @@ function render() {
   const badge = k => (k === 'pay' && unpaid && fin() ? `<span class="badge">${unpaid}</span>` : '');
   $('#tabs').innerHTML = TABS.filter(([k]) => k !== 'pay' || fin()).map(([k, t, sub]) => `${k === 'req' ? '<span class="tsp"></span>' : ''}<button class="${tab === k ? 'on' : ''}${sub ? ' tsub' : ''}" data-tab="${k}">${t}${badge(k)}</button>`).join('');
   if (tab === 'pay' && !fin()) tab = 'sheet';
+  $('#main').dataset.pane = tab;
   $('#main').innerHTML = (DEMO ? demoBar('<button class="btn ghost sm" data-reset>重設示範資料</button>') : '') + ({ sheet: viewSheet, quota: viewQuota, wait: viewWait, pay: viewPay, req: viewReq, set: viewSet }[tab])(st);
   drawDetail();
 }

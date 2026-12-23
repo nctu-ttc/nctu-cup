@@ -39,6 +39,13 @@
   .staff .panel:is(details:not([open]), .sstep:not(.open), :has(> .phead:only-child), :has(> .row:only-child)):last-child { border-bottom: 1px solid #b9c7de; }
   /* 每頁第一段緊接著頁首或分頁列，不再加線 */
   .staff.staff > main > .panel:first-child:first-child, .staff .vgrid > .panel, .staff .vview, .staff .vview + * > .panel:first-child, .staff .vview + .panel, .staff .atabs + .panel, .staff .atabs + * > .panel:first-child, .staff > main > .demobar:first-child + .panel, .staff.staff .desk > div:first-child > .panel:first-child { border-top: 0; padding-top: 0; }
+  /* 管理首頁的系統介紹、大會台右欄：一格一格的框 */
+  .staff.staff .sys > .panel.panel, .staff.staff .desk > .side > .panel.panel { border: 1px solid #b9c7de; border-top: 3px solid #14407f; padding: 16px 18px; margin-bottom: 0; background: #fff; }
+  .staff .sys { gap: 18px; }
+  .staff .desk > .side { display: grid; gap: 14px; align-content: start; grid-template-columns: minmax(0, 1fr); }
+  /* 設定頁是一份清單，不用撐滿整個畫面 */
+  .staff > main:is([data-pane=setup], [data-pane=set]) { max-width: 1120px; box-sizing: border-box; }
+  .staff .sstep:not(.open):has(+ :not(.panel)) { border-bottom: 1px solid #b9c7de; }
   /* 需要單獨看的內容保留外框 */
   .staff .panel.center { border: 1px solid var(--line); border-top: 4px solid #14407f; padding: 28px 24px; background: #fff; }
   .staff .panel.handp { border: 2px solid var(--red); background: var(--red-soft); padding: 14px 16px; }
