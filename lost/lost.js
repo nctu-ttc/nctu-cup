@@ -1,7 +1,7 @@
 // 失物招領管理：只有管理員能用。手機拍照加一行描述上傳；可標示已領取、刪除、修改領取說明。
 // 只在讀寫時連線，開著這頁不佔資料庫同時連線名額。
 import { FIREBASE, ADMINS } from '../live/js/config.js';
-import { esc, icon, toast, sysNav } from '../live/js/ui.js';
+import { esc, icon, toast, sysNav, staffHead } from '../live/js/ui.js';
 import { lostItems, lostCard, LOST_NOTE } from '../live/js/lost.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -34,7 +34,7 @@ async function load() {
 }
 
 function render() {
-  $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">失物招領</div></div><span class="spacer"></span>
+  $('#top').innerHTML = `${staffHead('失物招領', '', base)}<span class="spacer"></span>
     <div class="top-actions">${st.admin ? sysNav('lost', base) : ''}${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
   if (!st.ready) return;
   if (!st.admin) {

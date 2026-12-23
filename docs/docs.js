@@ -2,7 +2,7 @@
 // 只有管理員能用；登入後，繳費證明與裁判簽到表的資料和大會台存在同一個資料庫
 import { getState, subscribe, useHold } from '../live/js/store.js';
 import { derive } from '../live/js/model.js';
-import { sysNav, toast, esc } from '../live/js/ui.js';
+import { sysNav, staffHead, toast, esc } from '../live/js/ui.js';
 import { FIREBASE, ROOT, ADMINS } from '../live/js/config.js';
 import { docsView, docsClick, docsInput, docsAction, unitFees, applyDesk, useRemote, mergeStaff, cfg } from '../live/js/docs.js';
 import { unitFromTeam, looseKey } from '../js/schools.js';
@@ -14,7 +14,7 @@ const unitsOf = s => unitFees(s, unitFromTeam, looseKey);
 const gate = { ready: false, user: null, admin: false };
 function render() {
   const s = getState();
-  $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>${s.title || '交大盃'}</h1><div class="sub">${s.edition || ''}　文件</div></div><span class="spacer"></span><div class="top-actions">${gate.admin ? sysNav('docs', base) : ''}${gate.user ? `<div class="top-group"><a href="#" data-gsignout title="${esc(gate.user)}">登出</a></div>` : ''}</div>`;
+  $('#top').innerHTML = `${staffHead('文件', esc(s.edition || ''), base)}<span class="spacer"></span><div class="top-actions">${gate.admin ? sysNav('docs', base) : ''}${gate.user ? `<div class="top-group"><a href="#" data-gsignout title="${esc(gate.user)}">登出</a></div>` : ''}</div>`;
   if (!gate.admin) {
     $('#main').innerHTML = !gate.ready ? '<div class="panel"><p class="muted">確認登入狀態中。</p></div>' : `<div class="login"><img src="${base}live/img/logo.png" alt="" data-brand><h2>文件</h2>
       ${gate.user ? `<p style="color:var(--red)">${esc(gate.user)} 沒有管理員權限，或權限已到期。</p><button class="btn ghost" data-gsignout>改用其他帳號</button>`

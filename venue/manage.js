@@ -2,7 +2,7 @@
 // 也可以改場佈地圖上的「場佈時間軸」各階段的內容，以及留給下一屆的備註。資料存在資料庫 venue（時間軸大家看得到，其他只有管理員看得到）。
 // 只在讀寫時連線，開著這頁不佔資料庫同時連線名額。
 import { FIREBASE, ADMINS } from '../live/js/config.js';
-import { sysNav } from '../live/js/sysnav.js';
+import { sysNav, staffHead } from '../live/js/sysnav.js';
 import { esc, icon, toast } from '../live/js/ui.js';
 import { FLOW, ITEMS, flowHtml } from './flow.js';
 
@@ -66,7 +66,7 @@ function itemCard(x) {
 }
 
 function render() {
-  $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">場務管理</div></div><span class="spacer"></span>
+  $('#top').innerHTML = `${staffHead('場務管理', '', base)}<span class="spacer"></span>
     <div class="top-actions">${st.admin ? sysNav('manage', base) : ''}${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
   if (!st.ready) return;
   if (!st.admin) {

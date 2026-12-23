@@ -1,7 +1,7 @@
 // 三個頁面共用的畫面元件
 import { sideText, EVENT_FULL, fmtTime, matchStats } from './model.js';
-import { sysNav } from './sysnav.js';
-export { sysNav };
+import { sysNav, staffHead } from './sysnav.js';
+export { sysNav, staffHead };
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (sel, el = document) => el.querySelector(sel);
@@ -260,7 +260,9 @@ const LINK_ICON = { 賽程: 'bracket', 即時賽程: 'bracket', 線上點單: 'c
 export function header(state, role, links = [], opt = {}) {
   const group = list => (list.length ? `<div class="top-group">${list.join('')}</div>` : '');
   const logo = '<img src="img/logo.png" alt="" data-brand>';
-  return `${opt.home ? `<a class="tlogo" href="${opt.home}" aria-label="交大盃官網" title="交大盃官網">${logo}</a>` : logo}<div><h1>${esc(state.title || '交大盃')}</h1><div class="sub">${opt.noEd ? '' : esc(state.edition || '')}${role ? `${opt.noEd ? '' : '　'}${role}` : ''}</div></div>
+  // 舊版大會台維持原本的圓形標誌
+  const left = opt.legacyNav ? '' : staffHead(role, esc(state.edition || ''), '../', opt.nav ? '../admin/' : '');
+  return `${left || `${opt.home ? `<a class="tlogo" href="${opt.home}" aria-label="交大盃官網" title="交大盃官網">${logo}</a>` : logo}<div><h1>${esc(state.title || '交大盃')}</h1><div class="sub">${opt.noEd ? '' : esc(state.edition || '')}${role ? `${opt.noEd ? '' : '　'}${role}` : ''}</div></div>`}
     <span class="spacer"></span><div class="top-actions">${opt.nav ? (opt.legacyNav ? sysNavOld : sysNav)(opt.nav, '../', opt.newTab) : ''}${group([...(opt.extra ? [opt.extra] : []), ...links.map(l => `<a href="${l[1]}${location.search}"${opt.newTab ? ' target="_blank" rel="noopener"' : ''}${opt.keep ? ' data-keep' : ''}>${LINK_ICON[l[0]] ? icon(LINK_ICON[l[0]]) : ''}${l[0]}</a>`)])}${group(opt.account ? [opt.account] : [])}</div>`;
 }
 export { EVENT_FULL };
@@ -379,7 +381,7 @@ if (typeof document !== 'undefined') {
     const top = document.querySelector('header.top.mopen');
     if (b) { const t = b.closest('header.top'); t.classList.toggle('mopen'); b.setAttribute('aria-expanded', t.classList.contains('mopen')); b.innerHTML = icon(t.classList.contains('mopen') ? 'close' : 'menu'); return; }
     // 點選單裡的連結或選單外面就收起來
-    if (top && (ev.target.closest('.top-actions a, .top-actions button') || !ev.target.closest('header.top'))) {
+    if (top && (ev.target.closest('.top-actions a, .top-actions button:not([data-sysm], [data-pm])') || !ev.target.closest('header.top'))) {
       top.classList.remove('mopen'); const tb = top.querySelector('.tburger'); if (tb) { tb.setAttribute('aria-expanded', 'false'); tb.innerHTML = icon('menu'); }
     }
   });

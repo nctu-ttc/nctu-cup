@@ -1,7 +1,7 @@
 // 系統功能總覽與注意事項：只有管理員能看。內容（文字與截圖）存在資料庫 guide，不放進程式庫，
 // 因為裡面有工作人員姓名、裁判連結等內部資訊。管理員上傳整理好的 zip（.md 加 img 資料夾）即可更新。
 import { FIREBASE, ADMINS } from '../live/js/config.js';
-import { esc, icon, toast, sysNav } from '../live/js/ui.js';
+import { esc, icon, toast, sysNav, staffHead } from '../live/js/ui.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = s => document.querySelector(s);
@@ -38,7 +38,7 @@ const fmt = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getD
 const imgKey = n => n.replace(/^.*\//, '').replace(/[.#$/[\]]/g, '_');
 
 function render() {
-  $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">功能總覽</div></div><span class="spacer"></span>
+  $('#top').innerHTML = `${staffHead('功能總覽', '', base)}<span class="spacer"></span>
     <div class="top-actions">${st.admin ? sysNav('guide', base) : ''}${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
   if (!st.ready) return;
   if (!st.admin) {

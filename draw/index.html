@@ -10,20 +10,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../live/css/staff.css">
 <script src="../vendor/exceljs-4.4.0.min.js"></script>
 <script src="../vendor/jszip-3.10.1.min.js"></script>
 <script src="../vendor/html2canvas-1.4.1.min.js"></script>
 <script src="../vendor/jspdf-2.5.1.umd.min.js"></script>
 </head>
-<body>
+<body class="staff">
 <header class="top">
-  <div class="brand">
-    <img class="brand-logo" src="../live/img/logo.png" alt="" data-brand>
-    <div>
-    <h1>交大盃</h1>
-    <span class="sub">抽籤系統</span>
-    </div>
-  </div>
+  <a class="shl" href="../admin/"><img class="shw" src="../site/logo-wide.png" width="136" height="60" alt="交大盃"></a><div class="shn"><h1>抽籤系統</h1></div><span class="spacer"></span>
   <div class="top-actions">
     <span id="sysnav"></span>
     <div class="pm">
@@ -46,7 +41,9 @@
 <div id="gate"><div class="gate-card"><img src="../live/img/logo.png" alt="" data-brand><h2>交大盃抽籤系統</h2><div class="gate-body"><p>確認登入狀態中。</p></div></div></div>
 <script type="module">
 import { sysNav } from '../live/js/sysnav.js';
+import '../live/js/ui.js'; // 手機版的選單鈕
 document.getElementById('sysnav').outerHTML = sysNav('draw', '../');
+window.dispatchEvent(new Event('resize')); // 導覽放好後再判斷要不要收進選單鈕
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-pm]'), m = document.querySelector('.pm'); if (b) m.classList.toggle('open'); else if (!ev.target.closest('.pmdd input')) m.classList.remove('open');
   document.querySelectorAll('details.dlm[open]').forEach(x => { if (!x.contains(ev.target) || ev.target.closest('.dlm > div button')) x.open = false; }); });
 </script>

@@ -1,0 +1,89 @@
+/* 工作人員頁面的共用樣式：和公開頁一致（白底、直角、藍線分隔、不放多餘外框）。
+   放在各頁樣式的最後面載入。body.staff 套整頁；body.staffh 只套頁首（裁判紀錄區，記分畫面維持原樣）。
+   舊版大會台 desk-old.html 不載入這個檔。 */
+
+/* 頁首 */
+:is(.staff, .staffh) > .top { box-sizing: border-box; min-height: 60px; padding: 8px 24px; gap: 14px; background: #14407f; border-bottom: 0; }
+:is(.staff, .staffh) > .top .shl { display: flex; flex: none; border: 0; padding: 0; background: none; }
+:is(.staff, .staffh) > .top .shw { width: auto; height: 42px; border-radius: 0; display: block; }
+:is(.staff, .staffh) > .top .shn { display: flex; align-items: baseline; gap: 10px; padding-left: 14px; border-left: 1px solid rgba(255,255,255,.35); }
+:is(.staff, .staffh) > .top .shn h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: 1px; line-height: 1.3; white-space: nowrap; }
+:is(.staff, .staffh) > .top .shn .sub { font-size: 14px; opacity: .8; white-space: nowrap; }
+:is(.staff, .staffh) > .top .spacer { flex: 1; }
+.staff > .top .top-actions { margin-left: 0; }
+.staff > .top .sysn > a, .staff > .top .sysn .sysbtn, .staff > .top .top-group > a, .staff > .top .top-group .btn, .staff > .top .pm > .btn { border-color: transparent; font-size: 15px; background: none; padding: 7px 10px; color: #fff; }
+.staff > .top .sysn > a:hover, .staff > .top .sysn .sysbtn:hover, .staff > .top .sysm.open .sysbtn, .staff > .top .top-group > a:hover, .staff > .top .top-group .btn:hover, .staff > .top .pm > .btn:hover { background: rgba(255,255,255,.14); }
+.staff > .top .sysn > a.on { background: none; color: #fff; font-weight: 700; box-shadow: inset 0 -3px 0 #f2b90c; }
+@media (max-width: 640px) {
+  :is(.staff, .staffh) > .top { min-height: 56px; padding: 7px 14px; gap: 10px; }
+  :is(.staff, .staffh) > .top .shw { height: 36px; }
+  :is(.staff, .staffh) > .top .shn { padding-left: 10px; gap: 6px; }
+  :is(.staff, .staffh) > .top .shn h1 { font-size: 17px; }
+  :is(.staff, .staffh) > .top .shn .sub { font-size: 12px; }
+}
+
+@media screen {
+  body.staff { --bg: #fff; --radius: 0px; --ink: #14233b; --muted: #5d6b82; --line: #d9e1ee; --accent: #14407f; --accent-soft: #e6eefa; background: #fff; }
+
+  /* 直角：標籤、狀態膠囊、圓點與數字徽章保留圓角 */
+  .staff :is(.panel, .btn, .card, .modal, .login, .gate-card, .hero, .lnk, .res a, .mc, .tcell, .bcell, .wcell, .wdesk, .rcell, .deskbar, .alertbox, .call, .bci, .treebox, .sbox, .seg, .pt, .dlist, .toast, .nedit, .nprev, .nflist span, .ssteps li, .stli, .stnote, .mitem, .mwarn, .vitem, .vres, .vtip, .vphotos button, .vis-edit, .htip, .hprev, .ebox, .paybox, .evcard, .grp, .rvb, .note, .demobar, .gsheet, .hmenu, .tgl, .pill, .drop, .stat, .tbl-wrap, .fold, .sysdd, .sysdd a, .sysbtn, .pmdd, .pmi, .warnmsg, .ckb, .splitbar, .ttrules, .refg, .xsbar, th.gtop, .lgtoggle, .handrow, .stale, .busybtn, .tburger, .himg, .sigpad),
+  .staff :is(#stage, #toast), .staff.staff :is(.sysn > a, .top-group a, .top-group .btn, .gdoc img, details.dlm > div, details.dlm > div button),
+  .staff :is(.pills, .atabs, .seg, .pill, .tabs) :is(button, a), .staff .tab,
+  .staff :is(input:not([type=radio], [type=checkbox], [type=range]), select, textarea) { border-radius: 0; }
+
+  /* 段落不加外框，用上方的藍線和留白分開 */
+  .staff .panel { border: 0; border-top: 2px solid #14407f; padding: 14px 0 6px; margin-bottom: 26px; background: none; }
+  .staff > main { padding-top: 24px; }
+  /* 收合的段落：細線、靠近一點，看起來像一份清單 */
+  .staff .panel:is(details:not([open]), .sstep:not(.open), :has(> .phead:only-child), :has(> .row:only-child)) { border-top: 1px solid #b9c7de; padding: 14px 0; margin-bottom: 0; }
+  .staff .panel:is(details:not([open]), .sstep:not(.open), :has(> .phead:only-child), :has(> .row:only-child)):last-child { border-bottom: 1px solid #b9c7de; }
+  /* 每頁第一段緊接著頁首或分頁列，不再加線 */
+  .staff.staff > main > .panel:first-child:first-child, .staff .vgrid > .panel, .staff .vview, .staff .vview + * > .panel:first-child, .staff .vview + .panel, .staff .atabs + .panel, .staff .atabs + * > .panel:first-child, .staff > main > .demobar:first-child + .panel, .staff.staff .desk > div:first-child > .panel:first-child { border-top: 0; padding-top: 0; }
+  /* 需要單獨看的內容保留外框 */
+  .staff .panel.center { border: 1px solid var(--line); border-top: 4px solid #14407f; padding: 28px 24px; background: #fff; }
+  .staff .panel.handp { border: 2px solid var(--red); background: var(--red-soft); padding: 14px 16px; }
+  .staff .panel.noticep { border: 1px solid #f2b90c; background: #fff6d6; padding: 14px 16px; }
+  .staff .hero { border: 0; padding: 0 !important; }
+  .staff .desk { gap: 24px; }
+  .staff .panel h2 { font-size: 18px; color: #14407f; }
+  .staff .side .panel h2 { font-size: 17px; }
+  .staff .panel .panel { border-top-width: 1px; border-top-color: var(--line); }
+  .staff .alertbox + .panel, .staff .demobar + .panel { margin-top: 0; }
+
+  /* 分頁列與切換 */
+  .staff > .tabs, .staff > .steps { padding: 0 14px; background: #fff; }
+  .staff > .tabs button, .staff .atabs button { font-size: 15px; }
+  .staff .atabs { background: #fff; border-bottom: 1px solid var(--line); padding: 0; }
+  .staff .pills button, .staff .tab { padding: 6px 16px; }
+  .staff .tab.on { background: #14407f; border-color: #14407f; }
+
+  /* 視窗與選單 */
+  .staff .modal, .staff .login, .staff .gate-card { border-top: 4px solid #14407f; }
+  .staff .sysdd, .staff .pmdd, .staff .hmenu, .staff details.dlm > div { border: 1px solid #14407f; box-shadow: 0 8px 20px rgba(20,35,59,.16); }
+  .staff .psub, .staff .nprev .ab h3, .staff .ann .ab h3 { border-bottom: 1px solid #14407f; }
+  .staff .sysdd .sysg a.on { box-shadow: none; }
+  .staff .panel input:not([type]) { border: 1px solid var(--line); padding: 6px 8px; font: inherit; }
+  .staff .legend .icon, .staff .lnk .need { color: #14407f; }
+
+  /* 抽籤系統：原本偏灰的底色換成同一套藍白 */
+  .staff > main th { background: #f3f6fb; }
+  .staff .drop, .staff .nedit, .staff .ebox, .staff .paybox, .staff .prep0 { background: #f8fafd; }
+  .staff .steps button.on { color: #14407f; font-weight: 700; border-bottom-width: 3px; }
+}
+@media (max-width: 700px) {
+  .staff .desk { grid-template-columns: minmax(0, 1fr); }
+}
+/* 抽籤系統沒有載入 live.css，手機選單鈕的樣式放這裡 */
+.staff > .top .tburger { display: none; }
+@media (max-width: 760px) {
+  .staff > .top.hasburger .tburger { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; order: 3; }
+  .staff > .top.hasburger .tburger .icon { width: 22px; height: 22px; }
+  .staff > .top.hasburger .top-actions { display: none; }
+  .staff > .top.hasburger.mopen { flex-wrap: wrap; }
+  .staff > .top.hasburger.mopen .top-actions { display: flex; order: 4; flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 4px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.3); }
+  .staff > .top.hasburger.mopen .top-actions :is(.top-nav, .top-group) { border-right: 0; padding-right: 0; }
+  .staff > .top.hasburger.mopen .top-nav a { border: 0; }
+  .staff > .top.hasburger.mopen .sysm { position: static; }
+  .staff > .top.hasburger.mopen .sysm.open .sysdd { position: absolute; left: 12px; right: 12px; top: calc(100% - 4px); }
+  .staff > .top.hasburger.mopen { position: relative; }
+}

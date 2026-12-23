@@ -1,7 +1,7 @@
 // 交大盃籌辦首頁：只有管理員能看。管理員為兩個交大盃信箱，以及由它們加入、尚未到期的帳號。
 import { FIREBASE, ADMINS, ROOT, CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/config.js';
 import { toCn } from '../js/util.js';
-import { esc, icon, toast, sysNav } from '../live/js/ui.js';
+import { esc, icon, toast, sysNav, staffHead } from '../live/js/ui.js';
 import { refreshBrand } from '../live/js/brand.js';
 import { mergeHistory } from '../live/js/history.js';
 import { newsInit, newsPanel, newsClick, newsToggle, newsInput, newsFile } from './news.js';
@@ -55,7 +55,7 @@ let atab = (() => { try { const v = localStorage.getItem('jdb-admin-tab'); retur
 /** 回饋分頁的黃色數字：還沒回覆的問題與建議回報 */
 const unread = () => (msg.fb || []).filter(x => !x.old && !((msg.meta || {})[x.id] || {}).r).length;
 function render() {
-  $('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">首頁</div></div><span class="spacer"></span>
+  $('#top').innerHTML = `${staffHead('管理首頁', '', base)}<span class="spacer"></span>
     <div class="top-actions">${st.admin ? sysNav('home', base) : ''}${st.user ? `<div class="top-group"><a href="#" data-signout title="${esc(st.user)}">登出</a></div>` : ''}</div>`;
   if (!st.ready) return;
   if (!st.admin) {

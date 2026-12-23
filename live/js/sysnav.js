@@ -35,6 +35,12 @@ function style() {
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') document.querySelectorAll('.sysm.open').forEach(x => x.classList.remove('open')); });
 }
 
+/** 工作人員頁首左邊：字版標誌、系統名稱、屆數。href 空白時標誌不能點（裁判紀錄區） */
+export function staffHead(name, sub, root, href = `${root}admin/`) {
+  const img = `<img class="shw" src="${root}site/logo-wide.png" width="136" height="60" alt="交大盃">`;
+  return `${href ? `<a class="shl" href="${href}">${img}</a>` : `<span class="shl">${img}</span>`}<div class="shn"><h1>${name}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+}
+
 /**
  * cur：目前所在的系統（home 表示管理首頁）；root：本頁到網站根目錄的相對路徑；blank：其他系統另開分頁（大會台用）
  */

@@ -1,3 +1,4 @@
+import { staffHead } from '../../live/js/sysnav.js';
 // 參賽者系統原型的共用畫面工具
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (s, el = document) => el.querySelector(s);
@@ -35,5 +36,5 @@ export function toast(msg) {
   el.textContent = msg; el.className = 'show'; clearTimeout(tt); tt = setTimeout(() => { el.className = ''; }, 2600);
 }
 /** 頁首：左上角標誌與標題連回官網首頁（報名管理連回管理首頁） */
-export const header = (s, role, right = '', home = '../') => `<a class="thome" href="${home}" title="${home === '../' ? '交大盃官網' : '管理首頁'}"><img src="../live/img/logo.png" alt=""><div><h1>${esc(s.title)}</h1><div class="sub">${esc(s.edition)}　${role}</div></div></a><span class="spacer"></span>${right}`;
+export const header = (s, role, right = '', home = '../') => `${staffHead(role, esc(s.edition), '../', home)}<span class="spacer"></span><div class="top-actions">${right}</div>`;
 export const demoBar = text => `<div class="demobar">示範模式：資料只存在這個瀏覽器，不會寫進比賽用的資料庫。${text || ''}</div>`;

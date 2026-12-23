@@ -1,7 +1,7 @@
 // 場佈地圖：立體的場地圖（可拖曳旋轉、縮放、上下移動），依圍布片數估算每桌範圍，附依比例的單桌圖、場佈流程與張貼清單。
 // 方位：北邊是電子看板時鐘，南邊是大會台；面對大會台時，左手邊（東）貼賽程圖，右手邊（西）二樓看台中央掛紅布條。
 import * as THREE from 'three';
-import { sysNav } from '../live/js/sysnav.js';
+import { sysNav, staffHead } from '../live/js/sysnav.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { icon } from '../live/js/ui.js';
 import { FLOW, flowCols, STAGES, stageOfTitle, esc } from './flow.js';
@@ -9,7 +9,7 @@ import { FIREBASE } from '../live/js/config.js';
 
 const base = new URL('../', import.meta.url).href;
 const $ = s => document.querySelector(s);
-$('#top').innerHTML = `<img src="${base}live/img/logo.png" alt="" data-brand><div><h1>交大盃</h1><div class="sub">場佈地圖</div></div><span class="spacer"></span><div class="top-actions">${sysNav('venue', base)}</div>`; // 場佈地圖是公開的，選單裡的系統要管理員登入
+$('#top').innerHTML = `${staffHead('場佈地圖', '', base)}<span class="spacer"></span><div class="top-actions">${sysNav('venue', base)}</div>`; // 場佈地圖是公開的，選單裡的系統要管理員登入
 $('#cams').insertAdjacentHTML('afterend', `<div class="pills"><button data-move="1" title="往北" aria-label="往北">${icon('chevup')}</button><button data-move="-1" title="往南" aria-label="往南">${icon('chevdown')}</button></div>`);
 
 // ---------------- 參數：圍布片數 → 每桌範圍 ----------------
