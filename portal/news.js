@@ -29,6 +29,9 @@ async function dropImgs(ks) {
   const up = {}; for (const k of ks) if (!used.has(k)) { up[`newsimg/${k}`] = null; up[`newsthumb/${k}`] = null; }
   if (Object.keys(up).length) await once(() => db.update(db.ref(database), up)).catch(() => {});
 }
+const IMG_TIP = 5;
+/** 照片張數與雲端連結的提醒；超過建議張數變黃底 */
+const tipHtml = b => { const n = imgKeys(b).length; return `<p id="ntip" class="ntip ${n > IMG_TIP ? 'over' : ''}">照片 ${n}/${IMG_TIP}，${n > IMG_TIP ? '太多了，請改貼雲端連結' : '超過請改貼雲端連結'}，並確認權限是「可檢視」</p>`; };
 const FILE_MAX = 3 * 1024 * 1024, FILE_N = 5;
 const regEd = () => C.edName(Number(String(REG_ROOT).slice(1)) || CUR_ED);
 const lastRes = () => (st.hist.find(h => h.year >= 2026) || {}).edition || C.edName(CUR_ED);
@@ -72,6 +75,7 @@ export function newsPanel() {
       <label class="wide">標題${tl.length ? `<select data-nf="tt"><option value="" ${d.t || d.own ? '' : 'selected'} disabled>選擇標題</option>${tl.map(t => `<option ${!d.own && t === d.t ? 'selected' : ''}>${esc(t)}</option>`).join('')}<option value="+" ${d.own ? 'selected' : ''}>自行輸入標題</option></select>` : ''}${d.own || !tl.length ? `<input data-nf="t" value="${esc(d.t)}" maxlength="80" aria-label="標題">` : ''}</label></div>
     <div class="row" style="gap:6px;margin:8px 0 6px"><button class="btn ghost sm" data-nbold title="粗體 Ctrl+B" aria-label="粗體"><b>B</b></button><button class="btn ghost sm" data-nlink title="連結：先選取要呈現的文字" aria-label="連結">${icon('link')}</button><label class="btn ghost sm" title="插入圖片，也可以直接貼上" aria-label="插入圖片">${icon('camera')}<input type="file" accept="image/*" hidden id="nimg"></label><label class="btn ghost sm" title="附加檔案，每個 3 MB 以內" aria-label="附加檔案">${icon('clip')}<input type="file" multiple hidden id="nfile"></label>
       <span class="spacer"></span><button class="btn ghost sm" data-ncancel>取消</button><button class="btn sm" data-nsave>${icon('check')}發布</button></div>
+    ${tipHtml(d.b)}
     <div class="hgrid2"><textarea id="ntext" rows="16" maxlength="20000" placeholder="粉專貼文的內容可以直接貼上">${esc(d.b)}</textarea><div class="nprev nbody" id="nprev">${mdHtml(d.b, ctx())}</div></div>${d.files.length ? `<div class="nflist">${d.files.map((f, i) => `<span>${icon('clip')}${esc(f.n)}<small>${fileSize(f.z)}</small><button data-nfdel="${i}" title="移除" aria-label="移除 ${esc(f.n)}">${icon('close')}</button></span>`).join('')}</div>` : ''}</div>` : '';
   return `<div class="panel">${head}
     <div class="row" style="margin:10px 0;gap:8px"><a class="small" href="${C.base}news/" target="_blank" rel="noopener">看官網公告</a><span class="spacer"></span>
@@ -82,7 +86,7 @@ export function newsPanel() {
 }
 
 const $ = s => document.querySelector(s);
-const refresh = () => { const p = $('#nprev'); if (p && st.draft) p.innerHTML = mdHtml(st.draft.b, ctx()); };
+const refresh = () => { const p = $('#nprev'); if (p && st.draft) p.innerHTML = mdHtml(st.draft.b, ctx()); const t = $('#ntip'); if (t && st.draft) t.outerHTML = tipHtml(st.draft.b); };
 function setText(v, a, b) { const ta = $('#ntext'); st.draft.b = v; ta.value = v; ta.focus(); if (a !== undefined) ta.setSelectionRange(a, b); refresh(); }
 function bold() {
   const ta = $('#ntext'); if (!ta) return;
@@ -93,7 +97,7 @@ function bold() {
 function link() {
   const ta = $('#ntext'); if (!ta) return;
   const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd, sel = v.slice(a, b).trim() || '連結';
-  let u = (prompt(`「${sel}」要連到哪個網址？`, 'https://') || '').trim(); if (!u || u === 'https://') return;
+  let u = (prompt(`「${sel}」要連到哪個網址？\n雲端連結請先確認權限是「可檢視」`, 'https://') || '').trim(); if (!u || u === 'https://') return;
   if (!/^https?:\/\//.test(u)) u = `https://${u}`;
   const out = `[${sel}](${u})`; setText(v.slice(0, a) + out + v.slice(b), a + out.length, a + out.length);
 }
@@ -176,7 +180,7 @@ export async function newsFile(t) {
   if (t.id === 'nfile') {
     for (const f of t.files) {
       if (st.draft.files.length >= FILE_N) { C.toast(`附件最多 ${FILE_N} 個`); break; }
-      if (f.size > FILE_MAX) { C.toast(`${f.name} 超過 3 MB，請放雲端後用連結`); continue; }
+      if (f.size > FILE_MAX) { C.toast(`${f.name} 超過 3 MB，請改貼雲端連結，權限設為「可檢視」`); continue; }
       const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
       st.draft.files.push({ k: `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, n: f.name.replace(/[{}|\n]/g, '_').slice(-80), z: f.size, data });
     }

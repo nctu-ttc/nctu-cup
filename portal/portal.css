@@ -83,6 +83,8 @@
 .nprev .sbtn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: var(--blue); color: #fff; text-decoration: none; font-weight: 700; }
 .nprev .sbtn .icon { width: 16px; height: 16px; }
 .ned { display: inline-block; border: 1px solid var(--blue); color: var(--blue); border-radius: 4px; padding: 0 7px; margin-right: 8px; font-size: 12px; line-height: 20px; white-space: nowrap; }
+.ntip { margin: 0 0 8px; font-size: 13px; color: var(--muted, #667); }
+.ntip.over { padding: 6px 10px; background: var(--yellow-soft); color: var(--yellow-ink); font-weight: 700; }
 .nflist { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .nflist span { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 4px 4px 4px 10px; font-size: 14px; overflow-wrap: anywhere; }
 .nflist small { color: var(--muted, #667); white-space: nowrap; }
