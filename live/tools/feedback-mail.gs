@@ -1,5 +1,5 @@
 // 交大盃網頁「問題與建議回報」寄信通知（Google Apps Script）
-// 每 5 分鐘檢查資料庫 t13/feedback 有沒有新的回饋，有的話寄一封信給執行這份程式的 Google 帳號。
+// 每 5 分鐘檢查資料庫 feedback 有沒有新的回饋，有的話寄一封信給執行這份程式的 Google 帳號。
 // 用執行者自己的 Google 帳號權限讀資料庫，所以執行者必須是 Firebase 專案的擁有者或編輯者。
 // 設定步驟：
 // 1. 到 script.google.com 新增專案，把這份程式貼進 Code.gs。
@@ -7,7 +7,7 @@
 // 3. 選擇函式 setup 按「執行」，依畫面授權。之後就會自動每 5 分鐘檢查一次。
 
 const DB = 'https://nctu-ttc-default-rtdb.asia-southeast1.firebasedatabase.app';
-const PATH = 't13/feedback';
+const PATH = 'feedback'; // 第十三屆以前的在 t13/feedback
 
 function check() {
   const props = PropertiesService.getScriptProperties();
@@ -17,7 +17,7 @@ function check() {
   if (res.getResponseCode() !== 200) throw new Error(res.getContentText());
   const list = Object.values(JSON.parse(res.getContentText()) || {}).sort((a, b) => a.ts - b.ts);
   if (!list.length) return;
-  const body = list.map(x => `${Utilities.formatDate(new Date(x.ts), 'Asia/Taipei', 'yyyy/MM/dd HH:mm')}　${x.p || ''}\n${x.t}`).join('\n\n');
+  const body = `${list.map(x => `${Utilities.formatDate(new Date(x.ts), 'Asia/Taipei', 'yyyy/MM/dd HH:mm')}　${x.p || ''}\n${x.t}`).join('\n\n')}\n\n管理首頁「回饋」分頁可以看到所有回饋：https://nctu-ttc.tw/admin/`;
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `交大盃網頁收到 ${list.length} 則回饋`, body);
   props.setProperty('last', String(list[list.length - 1].ts));
 }
