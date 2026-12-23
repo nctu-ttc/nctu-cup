@@ -12,10 +12,23 @@ export const newsInit = ctx => { C = ctx; };
 /** 各類別常用的標題；選單最下面可以自行輸入 */
 const TITLES = {
   報名: ['報名時程公告', '報名開始', '社會團體組 額滿', '男子單打 額滿', '男子雙打 額滿', '男子團體 額滿', '寄發候補信件', '參賽名單核對'],
-  賽程: ['賽程公布', '秩序冊與停車證說明', '決賽籤表公告'],
+  賽程: ['賽程公布', '秩序冊與停車證說明', '大專組決賽籤表公告'],
   成績: ['成績公告'],
   其他: ['交大盃日期公告', '失物招領', '賽前提醒與線上點單教學'],
 };
+const imgKeys = b => [...String(b || '').matchAll(/\{\{img:([^}]+)\}\}/g)].map(m => m[1]);
+/** 只讀正在編輯的那一則用到的照片，不整批下載 */
+async function loadImgs(b) {
+  const { db, database, once } = C, ks = imgKeys(b).filter(k => !st.img[k]); if (!ks.length) return;
+  await once(() => Promise.all(ks.map(k => db.get(db.ref(database, `newsimg/${k}`)).then(x => { st.img[k] = x.val() || ''; }).catch(() => {}))));
+  refresh();
+}
+/** 刪掉沒有任何公告使用的照片（原圖和縮圖），不佔資料庫空間 */
+async function dropImgs(ks) {
+  const { db, database, once } = C, used = new Set(Object.values(st.list || {}).flatMap(x => imgKeys(x.b)));
+  const up = {}; for (const k of ks) if (!used.has(k)) { up[`newsimg/${k}`] = null; up[`newsthumb/${k}`] = null; }
+  if (Object.keys(up).length) await once(() => db.update(db.ref(database), up)).catch(() => {});
+}
 const FILE_MAX = 3 * 1024 * 1024, FILE_N = 5;
 const regEd = () => C.edName(Number(String(REG_ROOT).slice(1)) || CUR_ED);
 const lastRes = () => (st.hist.find(h => h.year >= 2026) || {}).edition || C.edName(CUR_ED);
@@ -26,7 +39,7 @@ const edOf = d => (d.c === '報名' || d.t === '交大盃日期公告' ? regEd()
 function autoBody(d) {
   if (d.own || !d.e) return '';
   if (d.t === '成績公告') return `恭喜所有得獎的選手與隊伍，也謝謝所有參賽者、裁判與工作人員！\n\n{{results:${d.e}}}`;
-  if (d.t === '賽程公布' || d.t === '決賽籤表公告') return `\n\n[${d.e}賽程](https://nctu-ttc.tw/live/?ed=${edNum(d.e)})`;
+  if (d.t === '賽程公布' || d.t === '大專組決賽籤表公告') return `\n\n[${d.e}賽程](https://nctu-ttc.tw/live/?ed=${edNum(d.e)})`;
   return '';
 }
 /** 換類別、標題或屆數之後：帶入預設屆數；內文還沒動過就換成該標題的內文 */
@@ -37,8 +50,8 @@ function autoFill(d, wasAuto) {
 
 export async function newsLoad() {
   const { db, database, once } = C;
-  const [n, im, h] = await once(() => Promise.all(['news', 'newsimg', 'history'].map(p => db.get(db.ref(database, p)).then(x => x.val()).catch(() => null))));
-  st.list = n || {}; st.img = im || {}; st.hist = C.mergeHistory(h);
+  const [n, h] = await once(() => Promise.all(['news', 'history'].map(p => db.get(db.ref(database, p)).then(x => x.val()).catch(() => null))));
+  st.list = n || {}; st.hist = C.mergeHistory(h);
   C.render();
 }
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -99,7 +112,7 @@ async function addImg(file) {
   tc.getContext('2d').drawImage(bmp, 0, 0, tc.width, tc.height);
   const k = `n${Date.now().toString(36)}`;
   await once(() => db.update(db.ref(database), { [`newsimg/${k}`]: url, [`newsthumb/${k}`]: tc.toDataURL('image/jpeg', 0.7) }));
-  st.img[k] = url;
+  st.img[k] = url; st.draft.imgs.push(k);
   const ta = $('#ntext'), v = ta.value, i = ta.selectionStart ?? v.length;
   const line = `${i > 0 && v[i - 1] !== '\n' ? '\n' : ''}{{img:${k}}}\n`;
   setText(v.slice(0, i) + line + v.slice(i), i + line.length, i + line.length);
@@ -109,9 +122,9 @@ const fail = e => C.toast(`${/permission/i.test(e.message || '') ? '資料庫規
 /** 管理首頁的事件；處理了回傳 true */
 export async function newsClick(t) {
   const d = t.dataset;
-  if ('nnew' in d) { st.edit = 'new'; st.draft = { d: today(), c: '報名', t: '', b: '', e: regEd(), files: [], gone: [] }; C.render(); return true; }
-  if (d.nedit) { const x = st.list[d.nedit]; st.edit = d.nedit; const y = splitBody(x.b), c = catOf(x.c); st.draft = { d: x.d || today(), c, t: x.t || '', b: y.text, e: y.ed, eSet: true, files: y.files, gone: [], own: !(TITLES[c] || []).includes(x.t) }; C.render(); return true; }
-  if ('ncancel' in d) { st.edit = null; st.draft = null; C.render(); return true; }
+  if ('nnew' in d) { st.edit = 'new'; st.draft = { d: today(), c: '報名', t: '', b: '', e: regEd(), files: [], gone: [], imgs: [] }; C.render(); return true; }
+  if (d.nedit) { const x = st.list[d.nedit]; st.edit = d.nedit; const y = splitBody(x.b), c = catOf(x.c); st.draft = { d: x.d || today(), c, t: x.t || '', b: y.text, e: y.ed, eSet: true, files: y.files, gone: [], own: !(TITLES[c] || []).includes(x.t), imgs: imgKeys(x.b) }; loadImgs(x.b); C.render(); return true; }
+  if ('ncancel' in d) { const ks = st.draft.imgs; st.edit = null; st.draft = null; C.render(); dropImgs(ks); return true; }
   if (d.nfdel) { const f = st.draft.files.splice(Number(d.nfdel), 1)[0]; if (f && !f.data) st.draft.gone.push(f.k); C.render(); return true; }
   if ('nbold' in d) { bold(); return true; }
   if ('nlink' in d) { link(); return true; }
@@ -125,14 +138,14 @@ export async function newsClick(t) {
       let id = st.edit;
       if (id === 'new') { const r = await once(() => db.push(db.ref(database, 'news'), v)); id = r.key; } else await once(() => db.set(db.ref(database, `news/${id}`), v));
       for (const k of x.gone) await once(() => db.set(db.ref(database, `newsfile/${k}`), null)).catch(() => {});
-      st.list[id] = v; st.edit = null; st.draft = null; C.toast('已發布到官網'); C.render();
+      st.list[id] = v; dropImgs(x.imgs); st.edit = null; st.draft = null; C.toast('已發布到官網'); C.render();
     } catch (e) { fail(e); }
     return true;
   }
   if (d.ndel) {
     const x = st.list[d.ndel]; if (!x || !(await C.askDel('刪除這則公告？', x.t))) return true;
     const { db, database, once } = C;
-    try { await once(() => db.set(db.ref(database, `news/${d.ndel}`), null)); for (const f of splitBody(x.b).files) await once(() => db.set(db.ref(database, `newsfile/${f.k}`), null)).catch(() => {}); delete st.list[d.ndel]; C.render(); C.toast('已刪除'); } catch (e) { fail(e); }
+    try { await once(() => db.set(db.ref(database, `news/${d.ndel}`), null)); for (const f of splitBody(x.b).files) await once(() => db.set(db.ref(database, `newsfile/${f.k}`), null)).catch(() => {}); delete st.list[d.ndel]; dropImgs(imgKeys(x.b)); C.render(); C.toast('已刪除'); } catch (e) { fail(e); }
     return true;
   }
   return false;

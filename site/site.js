@@ -52,7 +52,7 @@ function rowCard(x) {
   // 縮圖一張一張讀（資料庫不開放整批下載），讀到再畫一次
   const k = firstImg(x.b), src = k && data.thumb[k];
   if (k && !(k in data.thumb)) { data.thumb[k] = ''; get(`newsthumb/${k}`).then(v => { if (v) { data.thumb[k] = v; draw(); } }); }
-  return `<a class="lrow ${src ? 'pic' : ''}" href="${base}news/?id=${encodeURIComponent(x.id)}"><span><span class="lrm"><time>${fmtD(x.d)}</time>${esc(catOf(x.c))}</span><h3>${ttl(x)}</h3><p>${esc(plain(x.b, 60))}</p></span>${src ? `<img src="${src}" alt="" loading="lazy">` : ''}${icon('arrowright')}</a>`;
+  return `<a class="lrow ${src ? 'pic' : ''}" href="${base}news/?id=${encodeURIComponent(x.id)}"><span><span class="lrm"><time>${fmtD(x.d)}</time>${esc(catOf(x.c))}</span><h3>${ttl(x)}</h3>${(t => (t ? `<p>${esc(t)}</p>` : ''))(plain(x.b, 60))}</span>${src ? `<img src="${src}" alt="" loading="lazy">` : ''}${icon('arrowright')}</a>`;
 }
 // 線條動畫：捲到看得見才開始，離開畫面再回來會重播；資料讀到重畫時接著原本的進度
 let artT0 = 0, artIO = null;
@@ -67,7 +67,7 @@ function playArt() {
 function homeHtml(ed, dates, hb, tl, list) {
   const btn = x => { const inner = `<span><b>${esc(x.t)}${x.badge ? `<em>${esc(x.badge)}</em>` : ''}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>`; return x.h ? `<a class="lbtn" href="${x.h}">${inner}${icon('arrowright')}</a>` : `<span class="lbtn off" aria-disabled="true">${inner}</span>`; };
   shell(`<section class="lhero" style="background-image:url('${base}site/hero.jpg')"><div class="lhin"><p class="led">${esc(ed)}${dates.length ? `<span>${dates.join(' - ')}</span>` : ''}</p>
-      <h1>TIBHAR 交大盃<br>全國大專校院桌球錦標賽</h1><div class="lbtns">${hb ? btn(hb.reg) + btn(hb.sched) : ''}</div></div></section>
+      <h1>${esc([(data.reg || defaultSettings()).sponsor, '交大盃'].filter(Boolean).join(' '))}<small>全國大專校院桌球錦標賽</small></h1><div class="lbtns">${hb ? btn(hb.reg) + btn(hb.sched) : ''}</div></div></section>
     ${tl ? `<section class="ltl"><div class="lwrap"><h2>重要時程</h2>${tl}</div></section>` : ''}
     <section class="lnews"><div class="lwrap"><div class="lcol"><h2>最新公告</h2>
       ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="lrows">${list.slice(0, 5).map(rowCard).join('')}</div><a class="lall" href="${base}news/">查看所有公告${icon('arrowright')}</a>` : '<p class="muted">目前沒有公告</p>'}</div></div>
@@ -83,6 +83,7 @@ function home() {
 
 // ---------------- 公告 ----------------
 const resCtx = () => ({ img: data.img, results: ed => resultsHtml(data.hist, ed, base) });
+let newsN = 10; // 公告頁一次列 10 則，縮圖也只讀列出來的
 function news() {
   const id = new URLSearchParams(location.search).get('id');
   const qc = new URLSearchParams(location.search).get('c'), cat = qc ? catOf(qc) : '';
@@ -103,7 +104,7 @@ function news() {
   const list = newsList().filter(x => !cat || catOf(x.c) === cat);
   shell(`<section class="ssec">
     <div class="pills scats"><a class="${cat ? '' : 'on'}" href="${base}news/">全部</a>${catList(newsList()).map(c => `<a class="${c === cat ? 'on' : ''}" href="${base}news/?c=${encodeURIComponent(c)}">${esc(c)}</a>`).join('')}</div>
-    ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="lrows">${list.map(rowCard).join('')}</div>` : '<div class="sempty">目前沒有公告</div>'}</section>`);
+    ${data.news === null ? '<p class="muted">讀取中。</p>' : list.length ? `<div class="lrows">${list.slice(0, newsN).map(rowCard).join('')}</div>${list.length > newsN ? '<button class="lmore" data-nmore>顯示更多</button>' : ''}` : '<div class="sempty">目前沒有公告</div>'}</section>`);
 }
 /** 單篇公告：只載入用到的圖片，載完再畫一次 */
 let loadedFor = null;
@@ -178,6 +179,8 @@ function info() {
         <a class="sbtn2" href="${esc(x.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.map || x.addr || '')}`)}" target="_blank" rel="noopener">${icon('map')}Google 地圖</a>
         <div class="nbody">${mdHtml(x.b || '', {})}</div></div></div>${stayHtml()}</section>`);
 }
+
+document.addEventListener('click', ev => { if (ev.target.closest('[data-nmore]')) { newsN += 10; draw(); } });
 
 // ---------------- 公告附件：點了才讀檔案，存成原本的檔名 ----------------
 document.addEventListener('click', async ev => {

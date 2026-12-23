@@ -45,7 +45,7 @@ export function splitBody(b) {
 }
 export const joinBody = ({ ed, files, text }) => `${ed ? `{{ed:${ed}}}\n` : ''}${text}${files.map(f => `\n{{file:${f.k}|${f.n}|${f.z}}}`).join('')}`;
 export const fileSize = z => (z >= 1048576 ? `${(z / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(z / 1024))} KB`);
-/** 摘要：拿掉格式記號，留前 n 個字 */
-export const plain = (text, n = 80) => String(text || '').replace(/\{\{[^}]+\}\}/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|^#+\s|^\s*-\s/gm, '').replace(/\s+/g, ' ').trim().slice(0, n);
+/** 摘要：拿掉格式記號和整行的連結按鈕，留前 n 個字 */
+export const plain = (text, n = 80) => String(text || '').replace(/\{\{[^}]+\}\}/g, '').replace(/^\s*\[[^\]]+\]\([^)\s]+\)\s*$/gm, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|^#+\s|^\s*-\s/gm, '').replace(/\s+/g, ' ').trim().slice(0, n);
 /** 第一張圖的代號（當作封面） */
 export const firstImg = text => { const m = String(text || '').match(/\{\{img:([^}]+)\}\}/); return m ? m[1] : ''; };

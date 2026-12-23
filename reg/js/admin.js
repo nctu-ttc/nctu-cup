@@ -248,7 +248,7 @@ function viewSet(st) {
   const f = (k, v, ty = 'text', w = 180) => `<input data-s="${k}" type="${ty}" value="${esc(v)}" style="width:${w}px">`;
   const tl = k => `<label>${TL_LABEL[k]}<input data-tl="${k}" type="${/T/.test(t[k] || 'T') ? 'datetime-local' : 'date'}" value="${esc(t[k] || '')}" style="width:210px"></label>`;
   return `<div class="row setbar"><span class="small muted" id="setstat">修改後自動儲存</span><span class="spacer"></span><button class="btn ghost sm" data-hist>${icon('list')}往年紀錄</button></div>
-    ${fold('base', '賽事與期程', `<div class="grid4"><label>名稱${f('title', s.title)}</label><label>屆數${f('edition', s.edition)}</label><label>比賽第一天${f('d0', s.dates[0], 'date')}</label><label>比賽第二天${f('d1', s.dates[1], 'date')}</label></div>
+    ${fold('base', '賽事與期程', `<div class="grid4"><label>名稱${f('title', s.title)}</label><label>屆數${f('edition', s.edition)}</label><label>冠名${f('sponsor', s.sponsor || '')}</label><label>比賽第一天${f('d0', s.dates[0], 'date')}</label><label>比賽第二天${f('d1', s.dates[1], 'date')}</label></div>
     <h3>期程</h3><div class="row small"><button class="btn ghost sm" data-autotl>${icon('swap')}依比賽第一天自動計算</button><span class="muted">照第十三屆的間隔推算，算完可以再個別修改</span></div>
     <div class="grid4">${Object.keys(TL_LABEL).map(tl).join('')}</div>`)}
     ${fold('fee', '繳費', `<div class="grid4"><label>停車證每張（元）${f('parkingPrice', s.parkingPrice, 'number', 100)}</label><label>遞補繳費期限（天）${f('payDays', s.payDays, 'number', 100)}</label>

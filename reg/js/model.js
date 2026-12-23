@@ -46,7 +46,7 @@ export const TL_LABEL = { open: '開始報名', close: '報名與匯款確認截
 /** 預設設定（每年在管理頁修改，不必改程式） */
 export function defaultSettings() {
   return {
-    title: '交大盃', edition: '第十四屆',
+    title: '交大盃', edition: '第十四屆', sponsor: 'TIBHAR', // sponsor：冠名，顯示在官網首頁大標題前，沒有就空白
     dates: ['2027-12-04', '2027-12-05'],
     timeline: timelineFrom('2027-12-04'),
     bank: { name: '（示範）○○銀行 ○○分行', code: '000', account: '0000-000-000000' },
