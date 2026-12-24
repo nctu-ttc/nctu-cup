@@ -1,5 +1,5 @@
 // 大會台
-import { derive, isTeam, matchTitle, POINTS, callText, recallText, absences, fmtTime, parseTables, sideText, gameInvalid, gameWinner, EVENT_ORDER, EVENT_FULL, emptyState, podium, ANN_ORDER, ANN_NAME, dayLabel, callQueue, queueRuns } from './model.js';
+import { derive, isTeam, matchTitle, POINTS, callText, recallText, absences, fmtTime, parseTables, sideText, gameInvalid, gameWinner, EVENT_ORDER, EVENT_FULL, emptyState, podium, ANN_ORDER, ANN_NAME, dayLabel, callQueue, queueRuns, refCounts } from './model.js';
 import { getState, subscribe, update, updateMatch, replaceState, auth, onAuth, onOnline, LOCAL, saveHistory, loadHistory, writePaths, readPath, teamKey, mailKey, parseMails, ownerUpdates, setRefCode, matchUpdatedAt } from './store.js';
 import { histKey, entryFromState, mergeHistory, HISTORY } from './history.js';
 import { esc, $, $$, icon, toast, chip, deskBoard, header, names, shortEv, lineName, groupTables, callList, refLogHtml, whenFree, defaultEv, tieRulesHtml } from './ui.js';
@@ -15,7 +15,7 @@ import { parseFinalBracket } from '../../js/finalparse.js';
 import { readRosterDocx } from './roster.js';
 import { bracketSvg } from './tree.js';
 import { normalizeTeamName, unitFromTeam, looseKey } from '../../js/schools.js';
-import { trackGameEdits, glogAdd, glogHtml } from './glog.js';
+import { trackGameEdits, glogAdd, glogHtml, setGameBy } from './glog.js';
 import { initPad, sigImage, bigPad } from './sigpad.js';
 
 let tab = 'ctrl';
@@ -1100,21 +1100,6 @@ function viewDraw(s) {
 }
 
 // ---------------- 裁判 ----------------
-/** 每位裁判擔任次數：個人賽一場算一次，團體賽一點算一次 */
-function refCounts() {
-  const cnt = new Map();
-  const add = (n, k) => { if (!n) return; if (!cnt.has(n)) cnt.set(n, new Set()); cnt.get(n).add(k); };
-  D.byId.forEach(m => {
-    const r = m.rec;
-    const per = new Map(); // 姓名 -> 這一場記了幾個單位
-    const bump = (n, k) => { if (!n) return; per.set(n, (per.get(n) || new Set()).add(k)); };
-    if (m.team) (r.pts || []).forEach((p, i) => { if (p && p.ref) bump(p.ref, 'p' + i); });
-    else if (r.ref) bump(r.ref, 'x');
-    Object.entries(r.refs || {}).forEach(([t, n]) => { if (!per.has(n)) bump(n, 't' + t); });
-    per.forEach((set, n) => set.forEach(k => add(n, m.id + k)));
-  });
-  return new Map([...cnt.entries()].map(([n, set]) => [n, set.size]));
-}
 /** 正在比賽與即將出賽的人 */
 /**
  * 誰現在不能當裁判：
@@ -1296,7 +1281,7 @@ function staffEditor(s, where) {
     + sec('參考連結', `${where === 'set' ? '' : '<p class="small muted">網址在「資料設定 &gt; 裁判資料設定」輸入。</p>'}${linkRow('self', '自己人賽程')}${linkRow('log', '球隊裁判紀錄表')}`);
 }
 function viewRefs(s) {
-  const cnt = refCounts();
+  const cnt = refCounts(D);
   const staff = s.staff || [];
   // 舊版名單整份貼上時沒有拆開，這裡自動重新整理一次
   if (!staffFixed && staff.some(n => /[【】：:\/／+＋]/.test(n))) {
@@ -1316,7 +1301,7 @@ function viewRefs(s) {
   const wrap = body => `${sub}<div>${body}</div>${setting}${refDefPanel()}`;
   if (refTab === 'count') {
     const names = [...new Set([...staff, ...cnt.keys()])].sort((a, b) => (cnt.get(b) || 0) - (cnt.get(a) || 0) || a.localeCompare(b, 'zh-Hant'));
-    return wrap(`<div class="panel"><h2>擔任次數</h2><p class="small muted">個人賽一場計一次，團體賽一點計一次。</p>
+    return wrap(`<div class="panel"><h2>擔任次數</h2><p class="small muted">個人賽一場計一次，團體賽一點計一次。中途換人時，記完一局以上的都計一次。</p>
       ${names.length ? `<table class="list" style="max-width:480px"><thead><tr><th>姓名</th><th>次數</th></tr></thead><tbody>${names.map(n => `<tr><td>${orgTag(s, n)}${esc(n)}</td><td>${cnt.get(n) || 0}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">尚無紀錄。</p>'}</div>`);
   }
   const k = nm;
@@ -2215,8 +2200,9 @@ document.addEventListener('input', ev => {
     if (m.team) { r.pts = r.pts || []; o = r.pts[pi] = r.pts[pi] || {}; games = o.g = o.g || []; }
     else { o = r; games = r.g = r.g || []; }
     games[gi] = games[gi] || ['', ''];
+    const prev = [...games[gi]];
     games[gi][side] = v === '' ? '' : Number(v);
-    o.gb = o.gb || []; o.gb[gi] = deskName(); for (let i = 0; i < o.gb.length; i++) if (o.gb[i] == null) o.gb[i] = '';
+    setGameBy(o, gi, prev, `${m.id}|${m.team ? pi : ''}|${gi}`, deskName());
     for (let i = 0; i < games.length; i++) if (!games[i]) games[i] = ['', ''];
   });
 });

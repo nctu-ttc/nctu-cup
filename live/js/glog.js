@@ -1,6 +1,6 @@
 // 比分修改紀錄：一局已有完整比分，之後被改掉時記下改前、改後與修改者（大會台成績視窗可查）。
 // 逐字輸入不會每一下都記：游標離開這一局的兩格時才比對一次。
-import { fmtTime } from './model.js';
+import { fmtTime, gameWinner } from './model.js';
 import { esc, icon } from './ui.js';
 
 const GN = '一二三四五';
@@ -27,8 +27,21 @@ export function trackGameEdits(opt) {
     const to = val(document, k).join(':');
     // 改前要是完整比分（兩邊都有數字）才算修改
     if (!from || !/^\d+:\d+$/.test(from) || from === to) return;
-    opt.save(t, from, to);
+    // 等游標落到下一格再存：存檔會重畫，太早重畫下一格會失去游標、漏掉輸入
+    setTimeout(() => opt.save(t, from, to));
   });
+}
+
+const kept = new Set(); // 這次開著頁面時改過的「已打完的局」：改的途中比分會暫時不完整，紀錄者一樣不換
+/**
+ * 記下這局是誰記的。prev 是這次輸入前的比分：已打完的局之後被改，紀錄者維持原本那位
+ * （修改者另外記在比分修改紀錄），接手的人改舊比分不會變成是他記的。
+ */
+export function setGameBy(o, gi, prev, key, who) {
+  o.gb = o.gb || [];
+  if (o.gb[gi] && gameWinner(prev)) kept.add(key);
+  if (!o.gb[gi] || !kept.has(key)) o.gb[gi] = who;
+  for (let i = 0; i < o.gb.length; i++) if (o.gb[i] == null) o.gb[i] = '';
 }
 
 /** 加一筆到紀錄（保留最近 25 筆） */

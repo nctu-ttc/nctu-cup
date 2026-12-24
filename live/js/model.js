@@ -403,3 +403,30 @@ export function queueRuns(list) {
 }
 export const fmtTime = ts => { if (!ts) return ''; const d = new Date(ts); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 export const parseTables = text => [...new Set(String(text || '').split(/[^0-9]+/).filter(Boolean).map(Number))];
+
+// ---------------- 裁判擔任次數 ----------------
+/**
+ * 個人賽一場算一次，團體賽一點算一次。
+ * 中途換人時，記完一局以上的裁判各算一次；只按了接手、沒有記完任何一局的不算。
+ * 沒有逐局紀錄（大會代填比分、棄權）時，打完後算給當時登記的裁判。
+ */
+export function refCounts(D) {
+  const cnt = new Map();
+  const add = l => new Set(l.filter(Boolean)).forEach(n => cnt.set(n, (cnt.get(n) || 0) + 1));
+  D.byId.forEach(m => {
+    const r = m.rec, refs = r.refs || {}, pts = (m.team && r.pts) || [];
+    // 大會台補登的比分也會記名字，只算有登記過這一場的裁判
+    const known = new Set([...Object.values(refs), ...(Array.isArray(r.reflog) ? r.reflog : []).map(x => x && x.n), r.ref, ...pts.map(p => p && p.ref)].filter(Boolean));
+    const by = o => (o.g || []).map((g, i) => (gameWinner(g) ? (o.gb || [])[i] : '')).filter(n => known.has(n));
+    let any = false;
+    const unit = (o, over, holder) => {
+      let l = by(o);
+      if (!l.length && over && (o.g || []).some(gameWinner)) l = [holder];
+      if (l.some(Boolean)) { any = true; add(l); }
+    };
+    if (m.team) pts.forEach((p, i) => { if (p) unit(p, !!((m.result.pts || [])[i] || {}).winner, p.ref || refs[p.table]); });
+    else unit(r, !!m.result.winner, r.ref || Object.values(refs)[0]);
+    if (!any && m.result.winner) add(Object.values(refs));
+  });
+  return cnt;
+}

@@ -2,7 +2,7 @@
 import { derive, sideText, EVENT_FULL, POINTS, gameInvalid, gameWinner, fmtTime } from './model.js';
 import { getState, subscribe, updateMatch, onAuth, refUnlock, writePaths, LOCAL, auth, refConnect, setPresence } from './store.js';
 import { esc, $, $$, icon, toast, tableMap, header, lineName, whenFree } from './ui.js';
-import { trackGameEdits, glogAdd } from './glog.js';
+import { trackGameEdits, glogAdd, setGameBy } from './glog.js';
 import { bigPad } from './sigpad.js';
 
 const NAME_KEY = 'jdb-ref-name';
@@ -371,9 +371,10 @@ document.addEventListener('input', ev => {
     if (m.team) { r.pts = r.pts || []; o = r.pts[pi] = r.pts[pi] || {}; games = o.g = o.g || []; o.ref = name; if (!o.table) o.table = table; }
     else { o = r; games = r.g = r.g || []; r.ref = name; }
     games[gi] = games[gi] || ['', ''];
+    const prev = [...games[gi]];
     games[gi][side] = v === '' ? '' : Number(v);
     // 記下這局是誰記的（大會台可以查）
-    o.gb = o.gb || []; o.gb[gi] = name; for (let i = 0; i < o.gb.length; i++) if (o.gb[i] == null) o.gb[i] = '';
+    setGameBy(o, gi, prev, `${m.id}|${m.team ? pi : ''}|${gi}`, name);
     for (let i = 0; i < games.length; i++) if (!games[i]) games[i] = ['', ''];
   });
 });
