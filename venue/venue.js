@@ -74,7 +74,7 @@ function itemHtml(x) {
   const tags = [x.done ? `<span class="vtag ok">${icon('check')}完成 ${md(x.done)}</span>` : '',
     x.coach && !x.done ? (x.rem2 ? `<span class="vtag ok">已跟教練確認 ${md(x.rem2)}</span>` : x.rem1 ? `<span class="vtag">已提醒教練 ${md(x.rem1)}</span>` : '<span class="vtag warn">待提醒教練</span>') : ''].join('');
   return `<div class="vitem ${x.done ? 'done' : ''}"><div class="vit"><b>${esc(x.t)}</b>${tags}</div>
-    <div class="vimeta">${x.who ? `<span>${icon('user')}${esc(x.who)}</span>` : ''}${x.when ? `<span>${icon('clock')}${esc(x.when)}</span>` : ''}</div>
+    <div class="vimeta">${x.when ? `<span>${icon('clock')}${esc(x.when)}</span>` : ''}</div>
     ${x.note ? `<div class="vinote">${esc(x.note).replace(/\n/g, '<br>')}</div>` : ''}</div>`;
 }
 function drawFlow() {

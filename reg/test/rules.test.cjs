@@ -92,4 +92,10 @@ check('一般人改設定', later.as(who(A)).update('reg/r14', { settings: '{}' 
 check('未驗證信箱建立報名', DB(base, T0).as({ uid: 'u_x', token: { email: 'x@gmail.com', email_verified: false } }).update('reg/r14', create('rx', 'x@gmail.com', 'x@gmail,com')), false);
 check('冒用別人信箱建立報名', DB(base, T0).as(who(B)).update('reg/r14', create('ry', A, ka)), false);
 check('換到沒有設定期程的屆別就不能報名', db.as(who(A)).update('reg/r15', create('z1', A, ka)), false);
+{ const at = DB(db.root.val(), T0 + 200000), evil = '"><b x=1>';
+check('報名編號夾帶程式碼', at.as(who(A)).update('reg/r14', create(evil, A, ka)), false);
+check('項目編號夾帶程式碼', at.as(who(A)).update('reg/r14', { [`pub/r1/e/${evil}`]: { ev: '男雙', ts: SV } }), false);
+check('只標已匯款、沒有匯款資料', DB({ ...base, reg: { r14: { ...base.reg.r14, acl: { r7: { [ka]: { r: 'o', m: A } } }, pub: { r7: { g: 'M', u: '清大', by: 'r7', c: T0 } } } } }, T0).as(who(A)).update('reg/r14', { 'pub/r7/pay': SV }), false);
+check('刪掉報名的計時', at.as(who(A)).update('reg/r14', { [`rl/${who(A).uid}`]: null }), false); }
 console.log(`\n${n - fail}/${n} 通過`);
+if (fail) process.exit(1);

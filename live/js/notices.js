@@ -175,6 +175,6 @@ tr.lineup td:nth-child(3), tr.draw td:nth-child(3), tr.award td:nth-child(3) { f
 @media screen { .pg > thead, .pg > tfoot { display: none; } }
 @media screen { body { max-width: 820px; margin: 24px auto; padding: 0 16px; } }
 .rules h3 { margin: 0 0 4px; font-size: 13px; color: #143d7a; } .rules ol { margin: 0; padding-left: 20px; } .rules li { margin: 2px 0; }
-</style></head><body><button class="pbtn" onclick="print()">列印</button><table class="pg"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><h1>${escH(title)}</h1><p class="sub">依賽程時間表推算，實際進度若有落差，以現場狀況調整。</p>${body}
+</style></head><body><script src="${new URL('print.js', import.meta.url).href}"></script><button class="pbtn">列印</button><table class="pg"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><h1>${escH(title)}</h1><p class="sub">依賽程時間表推算，實際進度若有落差，以現場狀況調整。</p>${body}
 <div class="rules"><h3>叫場原則</h3><ol>${RULES.map(r => `<li>${escH(r)}</li>`).join('')}</ol></div></td></tr></tbody></table></body></html>`;
 }

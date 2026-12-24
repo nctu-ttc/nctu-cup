@@ -37,6 +37,8 @@ export const signOut = () => au.signOut(auth);
 const arr = v => (Array.isArray(v) ? v : Object.keys(v || {}).sort((a, b) => a - b).map(k => v[k])).map(x => x ?? '');
 const byTs = (a, b) => (a.ts || 0) - (b.ts || 0);
 
+/** 報名與項目的編號只會有英數、底線、減號；其他的是有人想夾帶程式碼，整筆不顯示 */
+const okId = id => /^[\w-]{1,20}$/.test(String(id || ''));
 /** 資料庫的四塊組回頁面用的格式（和示範模式相同） */
 function assemble() {
   let settings = defaultSettings();
@@ -46,9 +48,9 @@ function assemble() {
   try { if (raw.staff) settings.finance = JSON.parse(raw.staff); } catch (e) { /* 略過 */ }
   const regs = {};
   Object.entries(raw.pub || {}).forEach(([rid, p]) => {
-    if (!p || !p.g) return;
+    if (!okId(rid) || !p || !p.g) return;
     const pv = raw.priv[rid] || null, acl = raw.acl[rid] || null;
-    const entries = Object.entries(p.e || {}).map(([id, x]) => {
+    const entries = Object.entries(p.e || {}).filter(([id, x]) => okId(id) && x).map(([id, x]) => {
       const pe = (pv && pv.ent && pv.ent[id]) || {};
       const e = { id, ev: x.ev, ts: x.ts, status: x.out ? 'out' : 'in', lineup: pe.lineup || 'online' };
       if (x.out) e.outAt = x.out;
@@ -58,7 +60,7 @@ function assemble() {
       return e;
     }).sort(byTs);
     regs[rid] = {
-      id: rid, bid: p.by || rid, group: p.g, unit: p.u || '', createdAt: p.c || 0, payTs: p.pay || null,
+      id: rid, bid: okId(p.by) ? p.by : rid, group: p.g, unit: p.u || '', createdAt: p.c || 0, payTs: p.pay || null,
       contact: (pv && pv.contact) || { name: '', email: '', phone: '' },
       editors: acl ? Object.values(acl).filter(a => a && a.r === 'e').map(a => a.m) : [],
       acl: acl ? Object.values(acl).filter(Boolean).map(a => norm(a.m)) : null,

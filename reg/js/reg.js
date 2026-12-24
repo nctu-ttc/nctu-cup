@@ -106,7 +106,7 @@ function infoHtml(st) {
       <ul class="small rules"><li>單、雙打每人限報一項</li><li>停車證每張 ${s.parkingPrice} 元，可停一天</li><li>提交報名表並完成匯款回報，才算報名成功</li></ul></div></div>`;
 }
 const qaList = s => { const k = qaQ.trim(); return (s.qa || []).filter(x => !k || x.q.includes(k) || x.a.includes(k)); };
-const qaItems = s => qaList(s).map(x => `<div class="qai ${qaShow.has(x.id) ? 'on' : ''}"><button class="qaq" data-qaq="${x.id}">${icon(qaShow.has(x.id) ? 'minus' : 'plus')}<span>${esc(x.q)}</span></button>${qaShow.has(x.id) ? `<div class="qaa">${esc(x.a).replace(/\n/g, '<br>')}${/繳費證明|收據/.test(x.q) ? '<div style="margin-top:6px"><a href="img/receipt-sample.png" target="_blank" rel="noopener">繳費證明範例</a></div>' : ''}</div>` : ''}</div>`).join('') || '<p class="muted small">找不到相關問題</p>';
+const qaItems = s => qaList(s).map(x => `<div class="qai ${qaShow.has(x.id) ? 'on' : ''}"><button class="qaq" data-qaq="${esc(x.id)}">${icon(qaShow.has(x.id) ? 'minus' : 'plus')}<span>${esc(x.q)}</span></button>${qaShow.has(x.id) ? `<div class="qaa">${esc(x.a).replace(/\n/g, '<br>')}${/繳費證明|收據/.test(x.q) ? '<div style="margin-top:6px"><a href="img/receipt-sample.png" target="_blank" rel="noopener">繳費證明範例</a></div>' : ''}</div>` : ''}</div>`).join('') || '<p class="muted small">找不到相關問題</p>';
 function qaView(st) {
   const s = st.settings;
   return `<div class="panel"><h2>報名 Q&amp;A</h2><label class="sbox">${icon('search')}<input id="qaq" type="search" placeholder="搜尋問題" value="${esc(qaQ)}"></label><div class="qal">${qaItems(s)}</div>
@@ -162,10 +162,10 @@ function payBox(st, l) {
   const wRow = waits && ['候補項目', `${waits}<span class="small muted">　不用先繳費</span>`];
   const acct = `${esc(s.bank.name)}（${esc(s.bank.code)}）<b>${esc(s.bank.account)}</b>`;
   // 金額不預填：讓報名者照實際匯出的填
-  const form = `<div class="payform" data-pform="${l.id}"><label><span>匯款金額${REQ}</span><input type="number" min="1" data-pa="${l.id}" value="${esc(payDraft[`pa${l.id}`] || '')}"></label><label><span>匯款時間${REQ}</span><input type="datetime-local" data-pt="${l.id}" value="${esc(payDraft[`pt${l.id}`] || '')}"></label><label><span>帳號末五碼${REQ}</span><input inputmode="numeric" maxlength="5" data-pl="${l.id}" value="${esc(payDraft[`pl${l.id}`] || '')}"></label><button class="btn" data-pay="${l.id}">送出匯款回報</button></div>`;
+  const form = `<div class="payform" data-pform="${esc(l.id)}"><label><span>匯款金額${REQ}</span><input type="number" min="1" data-pa="${esc(l.id)}" value="${esc(payDraft[`pa${l.id}`] || '')}"></label><label><span>匯款時間${REQ}</span><input type="datetime-local" data-pt="${esc(l.id)}" value="${esc(payDraft[`pt${l.id}`] || '')}"></label><label><span>帳號末五碼${REQ}</span><input inputmode="numeric" maxlength="5" data-pl="${esc(l.id)}" value="${esc(payDraft[`pl${l.id}`] || '')}"></label><button class="btn" data-pay="${esc(l.id)}">送出匯款回報</button></div>`;
   let body;
   if (ps === 'received') body = `<p class="okmsg">${icon('check')}款項已收到，報名成功</p>${kv([['已匯款', fmtMoney(paid)], ['成功報名項目', items], wRow])}${payOpen.has(l.id) ? form : ''}`;
-  else if (ps === 'reported' && !payOpen.has(l.id)) body = `${kv([['已回報匯款', fmtMoney(paid)], ['繳費項目', items], wRow])}<p class="small" style="margin:8px 0 0">等待大會確認款項。</p><button class="btn ghost sm" style="margin-top:10px" data-payagain="${l.id}">${icon('plus')}再回報一筆</button>`;
+  else if (ps === 'reported' && !payOpen.has(l.id)) body = `${kv([['已回報匯款', fmtMoney(paid)], ['繳費項目', items], wRow])}<p class="small" style="margin:8px 0 0">等待大會確認款項。</p><button class="btn ghost sm" style="margin-top:10px" data-payagain="${esc(l.id)}">${icon('plus')}再回報一筆</button>`;
   else body = `${ps === 'mismatch' ? `<p class="warnmsg">大會備註：${esc((l.fin && l.fin.note) || '金額不符')}</p>` : ''}
     ${kv([['應匯款金額', `<b class="big">${fmtMoney(ps === 'none' ? f.total : f.total - paid)}</b>${ps !== 'none' ? `<span class="small muted">　應繳 ${fmtMoney(f.total)}，已回報 ${fmtMoney(paid)}</span>` : ''}`], ['繳費項目', items], wRow, ['收款帳號', acct]])}${form}${ps === 'none' ? TIPS : ''}`;
   // 報名成功後不再顯示進度
@@ -176,7 +176,7 @@ function payBox(st, l) {
 function recView(st) {
   const s = st.settings, ph = phase(st), leads = leadsOf(st);
   const pn = s.payNotices || []; // 有報名過的帳號都看得到，不論繳費狀態
-  const again = leads.map(l => `<button class="btn ghost sm" data-payagain="${l.id}">${leads.length > 1 ? `${esc([...new Set(batchRegs(st, l).map(r => r.unit))].join('、'))} ` : ''}匯款回報</button>`).join('');
+  const again = leads.map(l => `<button class="btn ghost sm" data-payagain="${esc(l.id)}">${leads.length > 1 ? `${esc([...new Set(batchRegs(st, l).map(r => r.unit))].join('、'))} ` : ''}匯款回報</button>`).join('');
   const notice = pn.length ? `<div class="panel noticep"><div class="row"><h3>${icon('bell')}不明款項公告</h3><span class="small">請匯款人回報末五碼與單位</span><span class="spacer"></span>${again}</div>${pn.map(x => { const n = noticeParts(x); return `<div class="nrow">${n.at ? `<b>${esc(n.amt)} 元</b><span>收到款項時間：${esc(n.at)}</span>` : `<span>${esc(x.text)}</span>`}<span class="muted">公告時間：${fmtTime(x.ts)}</span></div>`; }).join('')}</div>` : '';
   if (!leads.length) return `<div class="panel"><p class="muted" style="margin:0">這個帳號還沒有報名資料。</p></div>`;
   return notice + leads.map(l => recCard(st, l, ph)).join('');
@@ -185,14 +185,14 @@ function recCard(st, l, ph) {
   const s = st.settings, regs = batchRegs(st, l);
   const can = ph === 'open' || ph === 'edit';
   const tg = (on, k, id, t) => `<button class="tgl" data-${k}="${id}">${icon(on ? 'chevup' : 'chevdown')}${t}</button>`;
-  const ent = showEnt.has(l.id) ? `<div class="sub">${regs.map(r => `<div class="grp"><div class="row"><span class="gtag">${GROUPS[r.group].name}</span>${r.group === 'S' ? '' : `<b>${esc(r.unit)}</b>`}<span class="spacer"></span>${can ? `<button class="btn ghost sm px" data-edit="${r.id}" aria-label="修改名單" title="修改名單">${icon('edit')}</button>` : ''}</div>
+  const ent = showEnt.has(l.id) ? `<div class="sub">${regs.map(r => `<div class="grp"><div class="row"><span class="gtag">${GROUPS[r.group].name}</span>${r.group === 'S' ? '' : `<b>${esc(r.unit)}</b>`}<span class="spacer"></span>${can ? `<button class="btn ghost sm px" data-edit="${esc(r.id)}" aria-label="修改名單" title="修改名單">${icon('edit')}</button>` : ''}</div>
       ${roster(r.entries.filter(e => e.status !== 'out'), e => stTag(st, e))}</div>`).join('')}
-    <div class="row small foot"><span class="nw">停車證${parkQm(s)}</span><button class="btn ghost sm" data-park="${l.id}|-1" ${l.parking ? '' : 'disabled'}>－</button><b>${l.parking || 0}</b> 張<button class="btn ghost sm" data-park="${l.id}|1">＋</button><span class="muted">${parkNote(s)}</span></div>
+    <div class="row small foot"><span class="nw">停車證${parkQm(s)}</span><button class="btn ghost sm" data-park="${esc(l.id)}|-1" ${l.parking ? '' : 'disabled'}>－</button><b>${l.parking || 0}</b> 張<button class="btn ghost sm" data-park="${esc(l.id)}|1">＋</button><span class="muted">${parkNote(s)}</span></div>
     ${l.note ? `<p class="small" style="margin:6px 0 0"><span class="muted">備註</span>　${esc(l.note)}</p>` : ''}</div>` : '';
   const owner = norm(l.owner || l.contact.email) === norm(me), eds = l.editors || [], logs = regs.flatMap(r => r.log).sort((a, b) => b.ts - a.ts);
   const more = open.has(l.id) ? `<div class="sub cols"><div><h3>${icon('user')}共同管理</h3><p class="small muted" style="margin:0 0 6px">可以一起修改名單、回報匯款、填線上點單。</p>
-      <div class="chips">${eds.map(m => `<span class="chip">${esc(m)}${owner ? `<button class="x" data-ed-del="${l.id}|${esc(m)}" aria-label="移除">${icon('close')}</button>` : ''}</span>`).join('') || '<span class="small muted">尚未加入</span>'}</div>
-      ${owner ? `<div class="row" style="margin-top:6px"><input type="email" placeholder="對方的 Google 帳號信箱" data-ed-new="${l.id}" style="flex:1;min-width:180px"><button class="btn ghost sm px" data-ed-add="${l.id}" aria-label="加入" title="加入">${icon('plus')}</button></div>` : ''}</div>
+      <div class="chips">${eds.map(m => `<span class="chip">${esc(m)}${owner ? `<button class="x" data-ed-del="${esc(l.id)}|${esc(m)}" aria-label="移除">${icon('close')}</button>` : ''}</span>`).join('') || '<span class="small muted">尚未加入</span>'}</div>
+      ${owner ? `<div class="row" style="margin-top:6px"><input type="email" placeholder="對方的 Google 帳號信箱" data-ed-new="${esc(l.id)}" style="flex:1;min-width:180px"><button class="btn ghost sm px" data-ed-add="${esc(l.id)}" aria-label="加入" title="加入">${icon('plus')}</button></div>` : ''}</div>
       <div><h3>${icon('list')}修改紀錄</h3><div class="small log">${logs.map(x => `<div>${fmtTime(x.ts)}　${esc(x.by)}　${esc(x.text)}</div>`).join('')}</div></div></div>` : '';
   return `<div class="panel bill"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">${[...new Set(regs.map(r => r.unit).filter(Boolean))].map(esc).join('、') || '報名'}</h2>${regs.map(r => `<span class="gtag">${GROUPS[r.group].name}</span>`).join('')}<span class="spacer"></span><span class="small muted">${fmtTime(l.createdAt)} 送出</span></div>
     ${payBox(st, l)}
@@ -236,7 +236,7 @@ function parsePaste(g, k) {
   toast(`加入 ${rows.length} ${UNIT_WORD[KIND[ev]]}${bad ? `，其中 ${bad} 組不是兩人，請修改` : ''}${dup ? `，${dup} ${UNIT_WORD[KIND[ev]]}重複略過` : ''}`);
 }
 
-const memsHtml = e => { const mem = e.members.length ? e.members : [''], max = getState().settings.events[e.ev].max; return `${mem.map((m, i) => `<input data-f="m${i}" value="${esc(m)}" placeholder="隊員 ${i + 1}">`).join('')}${!max || mem.length < max ? `<button class="btn ghost sm addone" data-add-mem="${e.id}" aria-label="再加一位" title="再加一位">${icon('plus')}</button>` : ''}`; };
+const memsHtml = e => { const mem = e.members.length ? e.members : [''], max = getState().settings.events[e.ev].max; return `${mem.map((m, i) => `<input data-f="m${i}" value="${esc(m)}" placeholder="隊員 ${i + 1}">`).join('')}${!max || mem.length < max ? `<button class="btn ghost sm addone" data-add-mem="${esc(e.id)}" aria-label="再加一位" title="再加一位">${icon('plus')}</button>` : ''}`; };
 /** 各項目目前填了幾隊、幾人、幾組（隨輸入更新） */
 const cntOf = (d, ev) => d.entries.filter(e => e.ev === ev && (e.members ? e.name || e.members.some(Boolean) : e.players.some(Boolean))).length;
 const cntPill = (d, ev) => { const n = cntOf(d, ev); return `<span class="cnt ${n ? 'on' : ''}" data-cnt="${ev}">${n} ${UNIT_WORD[KIND[ev]]}</span>`; };
@@ -247,12 +247,12 @@ function groupForm(st, d, r) {
   const tag = e => { const o = r && r.entries.find(x => x.id === e.id); if (!o) return ''; const k = stOf(st, o); return k === 'wait' ? `<span class="st wait">${isCapped(st, o) ? '備取' : '候補'}第 ${waitRank(st, o)} 位</span>` : k === 'unpaid' ? '<span class="st unpaid">待匯款</span>' : '<span class="st ok">正取</span>'; };
   const teamBox = (e, k) => {
     const c = s.events[e.ev];
-    return `<div class="ebox team" data-eid="${e.id}"><button class="btn ghost sm danger px edel" data-del-entry="${e.id}" aria-label="移除" title="移除">${icon('trash')}</button>${tag(e) ? `<div style="margin-bottom:6px">${tag(e)}</div>` : ''}
+    return `<div class="ebox team" data-eid="${esc(e.id)}"><button class="btn ghost sm danger px edel" data-del-entry="${esc(e.id)}" aria-label="移除" title="移除">${icon('trash')}</button>${tag(e) ? `<div style="margin-bottom:6px">${tag(e)}</div>` : ''}
       <div class="grid4"><label><span>隊名${REQ}</span><input data-f="name" value="${esc(e.name)}" placeholder="${d.group === 'S' ? `${c.nameMax || 6} 字以內` : `${esc(d.unit || '陽明交大')}A`}"></label><label>教練<input data-f="coach" value="${esc(e.coach)}"></label><label>領隊<input data-f="leader" value="${esc(e.leader)}"></label><label>隊長<input data-f="captain" value="${esc(e.captain)}"></label></div>
       <div class="small muted row" style="margin-top:4px;gap:6px">隊員${REQ}${pasteBtn(e.id)}</div>${pasteBox(e.id, 'team')}
       <div class="mems">${memsHtml(e)}</div></div>`;
   };
-  const indRow = e => `<div class="ind" data-eid="${e.id}">${e.players.map((p, i) => `<input data-f="p${i}" value="${esc(p)}" placeholder="${e.players.length > 1 ? `選手 ${i + 1}` : '選手姓名'}">`).join('<span class="muted">/</span>')}${tag(e)}<button class="indx" data-del-entry="${e.id}" aria-label="移除" title="移除">${icon('close')}</button></div>`;
+  const indRow = e => `<div class="ind" data-eid="${esc(e.id)}">${e.players.map((p, i) => `<input data-f="p${i}" value="${esc(p)}" placeholder="${e.players.length > 1 ? `選手 ${i + 1}` : '選手姓名'}">`).join('<span class="muted">/</span>')}${tag(e)}<button class="indx" data-del-entry="${esc(e.id)}" aria-label="移除" title="移除">${icon('close')}</button></div>`;
   const addBtn = (ev, t) => `<button class="btn ghost sm px" data-add-entry="${ev}" aria-label="${t}" title="${t}">${icon('plus')}</button>`;
   if (d.group === 'S') {
     const list = d.entries.filter(e => e.ev === '社團'), q = quotaOf(st, '社團');

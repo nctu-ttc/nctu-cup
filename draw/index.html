@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.asia-southeast1.firebasedatabase.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' data: blob: https://*.asia-southeast1.firebasedatabase.app wss://*.asia-southeast1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://script.google.com https://docs.google.com https://*.googleusercontent.com https://www.gstatic.com; frame-src 'self' https://nctu-ttc.firebaseapp.com https://www.google.com https://*.asia-southeast1.firebasedatabase.app; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>抽籤系統 | 交大盃</title>
@@ -39,14 +40,7 @@
 <footer class="foot">任何產出公開前請經<b>人工檢查</b>及<b>與往年資料對比確認</b>，系統不背鍋唷</footer>
 <div id="toast" class="toast" hidden></div>
 <div id="gate"><div class="gate-card"><img src="../live/img/logo.png" alt="" data-brand><h2>交大盃抽籤系統</h2><div class="gate-body"><p>確認登入狀態中。</p></div></div></div>
-<script type="module">
-import { sysNav } from '../live/js/sysnav.js';
-import '../live/js/ui.js'; // 手機版的選單鈕
-document.getElementById('sysnav').outerHTML = sysNav('draw', '../');
-window.dispatchEvent(new Event('resize')); // 導覽放好後再判斷要不要收進選單鈕
-document.addEventListener('click', ev => { const b = ev.target.closest('[data-pm]'), m = document.querySelector('.pm'); if (b) m.classList.toggle('open'); else if (!ev.target.closest('.pmdd input')) m.classList.remove('open');
-  document.querySelectorAll('details.dlm[open]').forEach(x => { if (!x.contains(ev.target) || ev.target.closest('.dlm > div button')) x.open = false; }); });
-</script>
+<script type="module" src="nav.js"></script>
 <script type="module" src="gate.js"></script>
 <script type="module" src="../js/app.js"></script>
 <script type="module" src="../live/js/brand.js"></script>

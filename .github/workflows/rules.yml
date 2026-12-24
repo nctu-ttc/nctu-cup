@@ -1,0 +1,18 @@
+# 每次改程式就自動檢查資料庫規則，改壞了 GitHub 會寄信通知
+name: 資料庫規則檢查
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --prefix reg/test targaryen@3
+      - run: node reg/test/rules.test.cjs
+      - run: node reg/test/live-rules.test.cjs

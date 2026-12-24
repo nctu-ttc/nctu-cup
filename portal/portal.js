@@ -1,4 +1,5 @@
 // 交大盃籌辦首頁：只有管理員能看。管理員為兩個交大盃信箱，以及由它們加入、尚未到期的帳號。
+import { moveOld } from '../live/js/privkeys.js';
 import { FIREBASE, ADMINS, ROOT, CUR_ED, REG_ROOT, ARCHIVED } from '../live/js/config.js';
 import { toCn } from '../js/util.js';
 import { esc, icon, toast, sysNav, staffHead } from '../live/js/ui.js';
@@ -39,6 +40,7 @@ au.onAuthStateChanged(auth, async user => {
   }
   if (st.base) db.goOnline(database);
   if (st.admin) loadMsgs();
+  if (st.base) moveNames().catch(err => toast(`裁判姓名移轉失敗：${/permission/i.test(err.message) ? '資料庫規則尚未更新' : err.message}`));
   if (st.base) off = db.onValue(db.ref(database, 'admins'), s => { st.list = s.val() || {}; render(); }, err => { st.error = /permission/i.test(err.message) ? '無法讀取管理員名單：資料庫規則尚未更新。請把 live/database.rules.json 的內容貼到 Firebase 的 Realtime Database 規則並發布。' : err.message; render(); });
   render();
 });
@@ -194,6 +196,32 @@ function contactPanel() {
   if (!msg.ctOpen) return `<div class="panel">${head}</div>`;
   return `<div class="panel">${head}${msg.ct.length ? `<table class="list" style="margin-top:10px"><tbody>${msg.ct.map(x => `<tr><td class="small nowrap">${fmtDT(x.ts)}</td><td class="nowrap">${x.n ? `${esc(x.n)}<br>` : ''}<a class="small" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=${encodeURIComponent(x.m)}" target="_blank" rel="noopener">${esc(x.m)}</a></td><td style="white-space:pre-wrap">${esc(x.d)}</td><td><button class="btn ghost sm" data-ctdel="${esc(x.id)}" title="刪除" aria-label="刪除">${icon('trash')}</button></td></tr>`).join('')}</tbody></table>` : '<p class="small muted">還沒有人留言。</p>'}</div>`;
 }
+/** 早期裁判姓名、場務負責人和公開資料放在一起，搬到只有管理員讀得到的位置；每屆只要搬一次 */
+async function moveNames() {
+  const KEY = 'jdb-moved-names'; let done = [];
+  try { done = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { /* 當成還沒搬 */ }
+  const get = q => db.get(db.ref(database, q)).then(x => x.val()), put = up => db.update(db.ref(database), up);
+  let n = 0;
+  for (const root of [...new Set([ROOT, ...ARCHIVED.map(e => `t${e}`)])].filter(x => !done.includes(x))) {
+    const [m, rf, lock] = await Promise.all([get(`${root}/pub/m`), get(`${root}/rf`), get(`${root}/lock`)]);
+    const up = moveOld(root, m, rf);
+    if (up) {
+      // 成績鎖定時不能寫入：暫時解除，搬完馬上鎖回去
+      if (lock) await put({ [`${root}/lock`]: false });
+      try { await put(up); } finally { if (lock) await put({ [`${root}/lock`]: true }); }
+      n++;
+    }
+    done.push(root);
+  }
+  if (!done.includes('venue')) {
+    const up = {};
+    Object.entries((await get('venue/items')) || {}).forEach(([id, x]) => { if (x && x.who) { up[`venue/items/${id}/who`] = null; up[`venue/who/${id}`] = x.who; } });
+    if (Object.keys(up).length) { await put(up); n++; }
+    done.push('venue');
+  }
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) { /* 下次再檢查一次 */ }
+  if (n) toast('裁判姓名與場務負責人已改為只有管理員看得到');
+}
 /** 存回覆與公開：fbmeta 給管理員，fbpub 給大家看 */
 async function saveFb(id) {
   const x = msg.fb.find(f => f.id === id); if (!x) return;
@@ -286,7 +314,8 @@ async function runArch() {
     if (all.desk && all.desk.docs) up[`${to}/desk/docs`] = all.desk.docs;
     // 場務管理：負責人與打勾清掉，項目、時間、備註留給下一屆
     const vit = await once(() => db.get(db.ref(database, 'venue/items')).then(x => x.val() || {}).catch(() => ({})));
-    Object.keys(vit).forEach(id => ['who', 'rem1', 'rem2', 'done', 'due'].forEach(f => { up[`venue/items/${id}/${f}`] = null; }));
+    Object.keys(vit).forEach(id => ['rem1', 'rem2', 'done', 'due'].forEach(f => { up[`venue/items/${id}/${f}`] = null; }));
+    up['venue/who'] = null;
     await once(() => db.update(db.ref(database), up));
     const curNow = await once(() => db.get(db.ref(database, 'cur')).then(x => x.val() || {}));
     const next = { live: to, reg: `r${n + 1}`, arch: { ...(curNow.arch || {}), [n]: Date.now() } };

@@ -980,7 +980,7 @@ function printFinal(s) {
     <style>@page { size: A4 portrait; margin: 10mm; } body { background: #fff; padding: 12px; } h1 { font-size: 20px; margin: 0 0 8px; color: var(--blue); } h2 { font-size: 16px; margin: 14px 0 6px; }
     .treebox { overflow: visible; } .treebox svg { width: 100%; height: auto; max-height: 255mm; }</style></head>
     <body><h1>${esc(title)}</h1><div class="treebox">${tree.innerHTML}</div>
-    <script>addEventListener('load', () => setTimeout(() => print(), 400));<\/script></body></html>`;
+    <script src="${new URL('print.js', import.meta.url).href}" data-auto="400"><\/script></body></html>`;
   window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank');
 }
 function noticeChange(t) {

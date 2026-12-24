@@ -38,7 +38,7 @@ async function load() {
   st.loaded = true; render();
 }
 
-const items = () => Object.entries((st.data || {}).items || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => (a.o || 0) - (b.o || 0));
+const items = () => Object.entries((st.data || {}).items || {}).map(([id, x]) => ({ id, ...x, who: ((st.data || {}).who || {})[id] || '' })).sort((a, b) => (a.o || 0) - (b.o || 0));
 const md = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()}`; };
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 /** 距離日期還有幾天（沒填日期回傳 null） */
@@ -98,8 +98,9 @@ async function saveField(id, f, v) {
   const x = ((st.data || {}).items || {})[id]; if (!x) return;
   const val = String(v || '').trim();
   if (f === 't' && !val) { render(); return; } // 項目名稱不能空白
-  x[f] = val || undefined;
-  try { await once(() => db.set(R(`items/${id}/${f}`), val || null)); } catch (e) { fail(e); }
+  // 負責人不公開，和場佈地圖看得到的項目分開放
+  if (f === 'who') { const w = st.data.who = st.data.who || {}; if (val) w[id] = val; else delete w[id]; } else x[f] = val || undefined;
+  try { await once(() => db.set(R(f === 'who' ? `who/${id}` : `items/${id}/${f}`), val || null)); } catch (e) { fail(e); }
 }
 
 /** 圍布片數、時間軸、給下一屆的備註：離開欄位就自動儲存 */
@@ -137,12 +138,12 @@ document.addEventListener('click', async ev => {
     const o = Math.max(0, ...items().map(x => x.o || 0)) + 1;
     try { const r = await once(() => db.push(R('items'), { t: '新項目', o })); (data.items = data.items || {})[r.key] = { t: '新項目', o }; st.data = data; render(); } catch (e) { fail(e); }
   } else if ('mseed' in d) {
-    const up = {}; ITEMS.forEach((x, i) => { up[`i${String(i + 1).padStart(2, '0')}`] = { ...x, o: i + 1 }; });
-    try { await once(() => db.update(R('items'), up)); toast('已載入'); } catch (e) { fail(e); }
+    const up = {}; ITEMS.forEach((x, i) => { const id = `i${String(i + 1).padStart(2, '0')}`, { who, ...r } = x; up[`items/${id}`] = { ...r, o: i + 1 }; if (who) up[`who/${id}`] = who; });
+    try { await once(() => db.update(R(), up)); toast('已載入'); } catch (e) { fail(e); }
     load();
   } else if (d.mdel) {
     const x = (data.items || {})[d.mdel]; if (!x || !confirm(`刪除「${x.t}」？刪除後無法復原。`)) return;
-    try { await once(() => db.remove(R(`items/${d.mdel}`))); delete data.items[d.mdel]; render(); toast('已刪除'); } catch (e) { fail(e); }
+    try { await once(() => db.update(R(), { [`items/${d.mdel}`]: null, [`who/${d.mdel}`]: null })); delete data.items[d.mdel]; render(); toast('已刪除'); } catch (e) { fail(e); }
   } else if ('mflow' in d) { st.flowOpen = !st.flowOpen; render(); }
   else if (d.mopen) { st[d.mopen] = !st[d.mopen]; render(); }
   else if (d.mprev !== undefined) {

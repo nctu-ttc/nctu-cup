@@ -14,18 +14,20 @@ EDIT = f"({TL('open')} <= now && now <= {TL('edit')})"
 S = lambda n: f"newData.isString() && newData.val().length <= {n}"
 imm = lambda: f"({A}) || !data.exists() || newData.val() == data.val()"
 names = {"$i": {".validate": S(30)}}
+# 編號只能是英數、底線、減號：不能夾帶網頁程式碼
+ID = lambda k: f"{k}.matches(/^[0-9A-Za-z_-]+$/) && {k}.length <= 20"
 r14 = {
   "settings": {".read": True, ".write": A, ".validate": S(300000)},
   "staff": {".read": A, ".write": A, ".validate": S(5000)},
   "tl": {".read": True, ".write": A, "$k": {".validate": "newData.isNumber()"}},
-  "rl": {".write": A, "$uid": {".write": f"{V} && $uid == auth.uid", ".validate": "newData.val() == now && (!data.exists() || now - data.val() >= 30000)"}},
+  "rl": {".write": A, "$uid": {".write": f"{V} && $uid == auth.uid && newData.exists() && root.child('reg').child($ed).child('tl').exists()", ".validate": "newData.val() == now && (!data.exists() || now - data.val() >= 30000)"}},
   "mine": {".read": A, ".write": A, "$key": {
     ".read": f"{V} && $key == {ME}",
     "$rid": {
       ".write": f"{V} && (({A}) || ($key == {ME} && newData.parent().parent().parent().child('acl').child($rid).child($key).exists()) || root.child('reg').child($ed).child('acl').child($rid).child({ME}).child('r').val() == 'o' || ($key == {ME} && !newData.exists()))",
       ".validate": "newData.val() == true"}}},
   "acl": {".read": A, ".write": A, "$rid": {
-    ".read": f"{V} && data.child({ME}).exists()",
+    ".read": f"{V} && data.child({ME}).exists()", ".validate": ID('$rid'),
     ".write": f"({A}) || ({V} && !data.exists() && newData.child({ME}).child('r').val() == 'o' && newData.parent().parent().child('rl').child(auth.uid).val() == now && {OPEN})",
     "$key": {
       ".write": f"{V} && ((data.parent().child({ME}).child('r').val() == 'o' && $key != {ME}) || ($key == {ME} && data.child('r').val() == 'e' && !newData.exists()))",
@@ -33,19 +35,19 @@ r14 = {
       "$o": {".validate": "$o == 'r' || $o == 'm'"}}}},
   "pub": {".read": True, ".write": A, "$rid": {
     ".write": f"({A}) || ({V} && !data.exists() && {OWNER_NEW} && {OPEN})",
-    ".validate": "newData.hasChildren(['g', 'u', 'by', 'c'])",
+    ".validate": ID('$rid') + " && newData.hasChildren(['g', 'u', 'by', 'c'])",
     "g": {".validate": f"newData.isString() && newData.val().matches(/^(M|W|S)$/) && ({imm()})"},
     "u": {".validate": f"{S(30)} && newData.val().length >= 1 && ({imm()})"},
     "by": {".validate": f"{S(20)} && ({imm()}) && (newData.val() == $rid || root.child('reg').child($ed).child('acl').child(newData.val()).child({ME}).child('r').val() == 'o' || newData.parent().parent().parent().child('acl').child(newData.val()).child({ME}).child('r').val() == 'o' || ({A}))"},
     "c": {".validate": f"newData.isNumber() && (data.exists() ? (newData.val() == data.val() || ({A})) : (newData.val() == now || ({A})))"},
-    "pay": {".write": f"{V} && {MEMBER} && !data.exists()", ".validate": f"newData.isNumber() && (newData.val() == now || ({A}))"},
+    "pay": {".write": f"{V} && {MEMBER} && !data.exists()", ".validate": f"newData.isNumber() && (({A}) || (newData.val() == now && newData.parent().parent().parent().child('priv').child($rid).child('pays').exists()))"},
     "fin": {".validate": "newData.hasChildren(['s'])",
       "s": {".validate": "newData.isString() && (newData.val() == '' || newData.val().matches(/^(received|mismatch)$/))"},
       "at": {".validate": "newData.isNumber()"},
       "$o": {".validate": False}},
     "e": {"$eid": {
       ".write": f"{V} && {MEMBER} && newData.exists() && {EDIT}",
-      ".validate": f"newData.hasChildren(['ev', 'ts']) && (!data.child('out').exists() || newData.child('out').val() == data.child('out').val() || ({A})) && (!data.child('p').exists() || newData.child('p').val() == data.child('p').val() || ({A}))",
+      ".validate": ID('$eid') + f" && newData.hasChildren(['ev', 'ts']) && (!data.child('out').exists() || newData.child('out').val() == data.child('out').val() || ({A})) && (!data.child('p').exists() || newData.child('p').val() == data.child('p').val() || ({A}))",
       "ev": {".validate": f"newData.isString() && (newData.val() == '男團' || newData.val() == '女團' || newData.val() == '社團' || newData.val() == '男單' || newData.val() == '女單' || newData.val() == '男雙' || newData.val() == '女雙') && ({imm()}) && ((newData.parent().parent().parent().child('g').val() == 'M' && newData.val().beginsWith('男')) || (newData.parent().parent().parent().child('g').val() == 'W' && newData.val().beginsWith('女')) || (newData.parent().parent().parent().child('g').val() == 'S' && newData.val() == '社團'))"},
       "ts": {".validate": f"newData.isNumber() && (({A}) || (data.exists() ? newData.val() == data.val() : (newData.val() == now && now <= {TL('close')})))"},
       "out": {".validate": f"newData.isNumber() && (({A}) || (data.exists() ? newData.val() == data.val() : newData.val() == now))"},
@@ -54,7 +56,7 @@ r14 = {
       "$o": {".validate": False}}},
     "$o": {".validate": False}}},
   "priv": {".read": A, ".write": A, "$rid": {
-    ".read": f"{V} && {MEMBER}",
+    ".read": f"{V} && {MEMBER}", ".validate": ID('$rid'),
     ".write": f"({A}) || ({V} && !data.exists() && {OWNER_NEW} && newData.parent().parent().child('pub').child($rid).exists() && {OPEN})",
     "contact": {".write": f"{V} && {MEMBER} && {EDIT}", ".validate": "newData.hasChildren(['name', 'email'])",
       "name": {".validate": S(30)}, "email": {".validate": S(100)}, "phone": {".validate": S(20)}, "$o": {".validate": False}},
@@ -69,10 +71,10 @@ r14 = {
       "lineup": {".validate": "newData.isString() && newData.val().matches(/^(online|paper)$/)"},
       "members": {"$i": {".validate": "$i.matches(/^([0-9]|1[01])$/) && " + S(30)}}, "players": {"$i": {".validate": "$i.matches(/^[01]$/) && " + S(30)}},
       "$o": {".validate": False}}},
-    "log": {"$lid": {".write": f"{V} && {MEMBER} && !data.exists()", ".validate": "newData.hasChildren(['ts', 'by', 'text'])",
+    "log": {"$lid": {".write": f"{V} && {MEMBER} && !data.exists()", ".validate": ID('$lid') + " && newData.hasChildren(['ts', 'by', 'text'])",
       "ts": {".validate": f"newData.val() == now || ({A})"}, "by": {".validate": f"newData.val() == auth.token.email || ({A})"},
       "text": {".validate": S(1000)}, "$o": {".validate": False}}},
-    "pays": {"$pid": {".write": f"{V} && {MEMBER} && !data.exists()", ".validate": "newData.hasChildren(['amount', 'time', 'last5', 'ts'])",
+    "pays": {"$pid": {".write": f"{V} && {MEMBER} && !data.exists()", ".validate": ID('$pid') + " && newData.hasChildren(['amount', 'time', 'last5', 'ts'])",
       "amount": {".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 1000000"}, "time": {".validate": S(20)},
       "last5": {".validate": "newData.isString() && newData.val().matches(/^[0-9]{5}$/)"}, "ts": {".validate": f"newData.val() == now || ({A})"}, "$o": {".validate": False}}},
     "finNote": {".validate": S(300)}, "finBy": {".validate": S(100)},

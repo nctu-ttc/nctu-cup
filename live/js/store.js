@@ -4,14 +4,16 @@
 //   本機（網址加 ?local）：存在這台電腦的瀏覽器，示範與測試用
 //
 // 雲端的資料分成：pub/meta（賽事設定）、pub/events（籤表與名單）、pub/m/場次/欄位（每場的紀錄，
-// 一個欄位一格，裁判與大會台同時改不同欄位不會互相蓋掉）、desk/…（只有大會台看得到）。
+// 一個欄位一格，裁判與大會台同時改不同欄位不會互相蓋掉）、rf/場次/欄位（裁判姓名、換人與修改紀錄，
+// 只有管理員和已輸入密碼的裁判讀得到）、desk/…（只有大會台看得到）。
 import { emptyState } from './model.js';
+import { isPriv, mergeNode, splitNode } from './privkeys.js';
 import { FIREBASE, ROOT, ADMINS, POLL_SECONDS } from './config.js';
 
 const ROLE = document.documentElement.dataset.role || 'public';
 export const LOCAL = new URLSearchParams(location.search).has('local') || !FIREBASE;
 const listeners = new Set(), authListeners = new Set();
-const raw = { meta: null, events: null, m: {}, pcalls: null, calls: null, staff: null, staffOrg: null, refOpt: null, receipt: null, dlu: null, olu: null, teamacl: null, nudge: null, refcode: null, refgen: null, notices: null, checkin: {}, parking: null, feedback: null };
+const raw = { meta: null, events: null, m: {}, rf: null, pcalls: null, calls: null, staff: null, staffOrg: null, refOpt: null, receipt: null, dlu: null, olu: null, teamacl: null, nudge: null, refcode: null, refgen: null, notices: null, checkin: {}, parking: null, feedback: null };
 let state = emptyState();
 let remote = null;
 export const auth = { cloud: !LOCAL, ready: LOCAL, user: null, isAdmin: LOCAL, error: '', loaded: false };
@@ -26,6 +28,9 @@ const games = g => (Array.isArray(g) ? g.slice(0, 5).map(x => (Array.isArray(x) 
 
 /** 每場最後一次寫入資料庫的時間（裁判或大會台） */
 const lastU = new Map();
+// 裁判頁、大會台：裁判登記（rf）還沒讀到以前先不顯示場次，不然會把別人登記的桌當成沒人
+let rfReady = LOCAL || !['ref', 'desk'].includes(ROLE);
+const fieldPath = (id, k) => `${isPriv(k) ? 'rf' : 'pub/m'}/${id}/${k}`;
 export const matchUpdatedAt = id => lastU.get(id) || 0;
 function nodeToRec(node) {
   const rec = {};
@@ -67,7 +72,7 @@ function assemble() {
   const meta = parse(raw.meta, {});
   if (meta.sched == null && raw.hsched != null) meta.sched = parse(raw.hsched, null);
   const m = {};
-  for (const id of Object.keys(raw.m || {})) { m[id] = nodeToRec(raw.m[id]); if (raw.m[id] && raw.m[id].u) lastU.set(id, Number(raw.m[id].u)); }
+  for (const id of rfReady ? Object.keys(raw.m || {}) : []) { m[id] = nodeToRec(mergeNode(raw.m[id], (raw.rf || {})[id])); if (raw.m[id] && raw.m[id].u) lastU.set(id, Number(raw.m[id].u)); }
   state = { ...emptyState(), ...Object.fromEntries(META_KEYS.filter(k => meta[k] !== undefined).map(k => [k, meta[k]])),
     events: parse(raw.events != null ? raw.events : raw.hev, []), m, calls: parse(raw.calls, []), pcalls: parse(raw.pcalls, []), staff: parse(raw.staff, []), staffOrg: parse(raw.staffOrg, {}), refOpt: parse(raw.refOpt, {}), receipt: parse(raw.receipt, {}), dlu: parse(raw.dlu, {}),
     olu: Object.fromEntries(Object.entries(raw.olu || {}).map(([mid, t]) => [mid, Object.fromEntries(Object.entries(t || {}).map(([k, v]) => [k, parse(v, null)]).filter(([, v]) => v))])), teamacl: raw.teamacl || {}, nudge: raw.nudge || {}, feedback: raw.feedback || {}, refcode: raw.refcode ?? null, refgen: raw.refgen ?? null,
@@ -115,7 +120,7 @@ export function update(fn) {
   ids.forEach(id => {
     const a = flatten((before.m || {})[id]), b = flatten((next.m || {})[id]);
     let changed = false;
-    new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { if (a[k] !== b[k]) { up[`pub/m/${id}/${k}`] = b[k] === undefined ? null : b[k]; changed = true; } });
+    new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { if (a[k] !== b[k]) { up[fieldPath(id, k)] = b[k] === undefined ? null : b[k]; changed = true; } });
     if (changed) up[`pub/m/${id}/u`] = remote.stamp();
   });
   state = next;
@@ -130,11 +135,11 @@ export function updateMatch(id, fn) {
 /** 整份換掉（還原備份、載入示範資料、清除） */
 export function replaceState(s) {
   const next = { ...emptyState(), ...clone(s), rev: Date.now() };
-  const tree = {};
-  for (const id of Object.keys(next.m || {})) tree[id] = recToNode(next.m[id], remote.stamp());
+  const tree = {}, rf = {};
+  for (const id of Object.keys(next.m || {})) { const f = splitNode(recToNode(next.m[id], remote.stamp())); tree[id] = f[0]; if (Object.keys(f[1]).length) rf[id] = f[1]; }
   state = next;
   emit(true);
-  remote.write({ 'pub/meta': metaOf(next), ...evPaths(next), 'pub/m': Object.keys(tree).length ? tree : null,
+  remote.write({ 'pub/meta': metaOf(next), ...evPaths(next), 'pub/m': Object.keys(tree).length ? tree : null, rf: Object.keys(rf).length ? rf : null,
     'desk/calls': JSON.stringify(next.calls || []), 'pub/calls': pubCalls(next.calls), 'desk/staff': JSON.stringify(next.staff || []), 'desk/staffOrg': JSON.stringify(next.staffOrg || {}), 'desk/refOpt': JSON.stringify(next.refOpt || {}), 'desk/lu': JSON.stringify(next.dlu || {}), 'desk/receipt': JSON.stringify(next.receipt || {}),
     'desk/notices': JSON.stringify(next.notices || {}), checkin: null, parking: JSON.stringify(next.parking || {}) })
     .then(() => bumpVer({ 'pub/meta': 1, 'pub/calls': 1 })).then(bumpV).catch(err => { auth.error = `寫入失敗：${err && err.message ? err.message : err}`; emitAuth(); });
@@ -207,7 +212,7 @@ function localRemote() {
   const KEY = 'jdb-live-tree';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
   const push = () => { const t = load(); const pub = t.pub || {}, desk = t.desk || {};
-    raw.meta = pub.meta ?? null; raw.events = pub.events ?? null; raw.hev = desk.events ?? null; raw.hsched = desk.sched ?? null; raw.m = pub.m || {}; raw.pcalls = pub.calls ?? null; raw.calls = desk.calls ?? null; raw.staff = desk.staff ?? null; raw.staffOrg = desk.staffOrg ?? null; raw.refOpt = desk.refOpt ?? null; raw.dlu = desk.lu ?? null; raw.receipt = desk.receipt ?? null; raw.olu = t.olu || null; raw.teamacl = t.teamacl || null; raw.nudge = t.nudge || null; raw.refcode = desk.refcode ?? null; raw.refgen = pub.refgen ?? null; raw.notices = desk.notices ?? null; raw.checkin = t.checkin || {}; raw.parking = t.parking ?? null;
+    raw.meta = pub.meta ?? null; raw.events = pub.events ?? null; raw.hev = desk.events ?? null; raw.hsched = desk.sched ?? null; raw.m = pub.m || {}; raw.rf = t.rf || null; raw.pcalls = pub.calls ?? null; raw.calls = desk.calls ?? null; raw.staff = desk.staff ?? null; raw.staffOrg = desk.staffOrg ?? null; raw.refOpt = desk.refOpt ?? null; raw.dlu = desk.lu ?? null; raw.receipt = desk.receipt ?? null; raw.olu = t.olu || null; raw.teamacl = t.teamacl || null; raw.nudge = t.nudge || null; raw.refcode = desk.refcode ?? null; raw.refgen = pub.refgen ?? null; raw.notices = desk.notices ?? null; raw.checkin = t.checkin || {}; raw.parking = t.parking ?? null;
     auth.loaded = true; assemble(); };
   window.addEventListener('storage', e => { if (e.key === KEY) { push(); emit(false); } });
   push();
@@ -269,12 +274,21 @@ async function sdkRemote() {
   db.onValue(at('pub/events'), s => receive('events', s.val()), fail);
   db.onValue(at('pub/m'), s => receive('m', s.val()), fail);
   if (ROLE === 'desk' || ROLE === 'ref') db.onValue(at('pub/refgen'), s => receive('refgen', s.val()), fail);
+  // 裁判登記等不公開的欄位：大會台登入後、裁判輸入密碼後才讀得到。換密碼時會被切斷，重新輸入後再接上
+  let rfOff = null;
+  const rfSub = () => {
+    if (rfOff) rfOff();
+    rfOff = db.onValue(at('rf'), s => { rfReady = true; receive('rf', s.val()); }, err => {
+      rfOff = null;
+      if (ROLE === 'ref') { rfReady = false; raw.rf = null; assemble(); emit(false); } else { rfReady = true; fail(err); receive('rf', null); }
+    });
+  };
   // 裁判紀錄區：用匿名身分登入，輸入密碼後才能記分（大會台換密碼，舊的立刻失效）
   if (au && ROLE === 'ref') {
     const a = au.getAuth(app);
     let ready, uid = null; const waitUid = new Promise(r => { ready = r; });
     au.onAuthStateChanged(a, user => { if (user) { uid = user.uid; myUid = uid; ready(uid); presPut(); } else au.signInAnonymously(a).catch(err => { auth.error = `無法取得裁判身分：${err.message}`; emitAuth(); ready(null); }); });
-    refConnectImpl = on => { if (allow === !!on) return; allow = !!on; sync(); presPut(); };
+    refConnectImpl = on => { if (allow === !!on) return; allow = !!on; sync(); presPut(); if (allow) rfSub(); };
     // 輸入密碼：同一個身分每 3 秒只能試一次（資料庫規則擋）。密碼對錯都會存下，再用只有正確密碼才能寫的版本標記確認
     refUnlockImpl = async code => {
       const u = uid || await waitUid; if (!u) throw new Error('無法取得裁判身分');
@@ -285,10 +299,10 @@ async function sdkRemote() {
         try { same = (await db.get(at(`refauth/${u}`))).val() === code; } catch (e) { /* 讀不到就重新送出 */ }
         if (!same) {
           try { await db.update(db.ref(database, ROOT), { [`refauth/${u}`]: code, [`reftry/${u}`]: db.serverTimestamp() }); }
-          catch (e) { await db.set(at(`refauth/${u}`), code); } // 規則還沒更新時的舊做法
+          catch (e) { throw new Error('密碼錯誤，請稍候再試'); }
         }
         await db.set(at('pub/v'), db.serverTimestamp());
-        allow = true;
+        allow = true; rfSub();
       } finally { sync(); presPut(); }
     };
   } else if (au) {
@@ -306,8 +320,9 @@ async function sdkRemote() {
       allow = auth.isAdmin; myUid = user ? user.uid : null; sync();
       pres.n = auth.nick || (user ? user.email : '');
       offs.forEach(f => f()); offs = [];
-      if (auth.isAdmin) offs = [db.onValue(at('desk/calls'), s => receive('calls', s.val()), fail), db.onValue(at('desk/staff'), s => receive('staff', s.val()), fail), db.onValue(at('desk/staffOrg'), s => receive('staffOrg', s.val()), fail), db.onValue(at('desk/refOpt'), s => receive('refOpt', s.val()), fail), db.onValue(at('desk/lu'), s => receive('dlu', s.val()), fail), db.onValue(at('desk/receipt'), s => receive('receipt', s.val()), fail), db.onValue(at('olu'), s => receive('olu', s.val()), fail), db.onValue(at('checkin'), s => receive('checkin', s.val() || {}), fail), db.onValue(at('teamacl'), s => receive('teamacl', s.val()), fail), db.onValue(at('nudge'), s => receive('nudge', s.val()), fail), db.onValue(at('desk/refcode'), s => receive('refcode', s.val()), fail), db.onValue(at('desk/notices'), s => receive('notices', s.val()), fail), db.onValue(at('desk/events'), s => receive('hev', s.val()), fail), db.onValue(at('desk/sched'), s => receive('hsched', s.val()), fail),
-        db.onValue(at('pub/calls'), s => receive('pcalls', s.val() ?? ''), fail)];
+      if (auth.isAdmin && ROLE === 'desk') { rfSub(); offs.push(() => { if (rfOff) rfOff(); rfOff = null; }); }
+      if (auth.isAdmin) offs.push(db.onValue(at('desk/calls'), s => receive('calls', s.val()), fail), db.onValue(at('desk/staff'), s => receive('staff', s.val()), fail), db.onValue(at('desk/staffOrg'), s => receive('staffOrg', s.val()), fail), db.onValue(at('desk/refOpt'), s => receive('refOpt', s.val()), fail), db.onValue(at('desk/lu'), s => receive('dlu', s.val()), fail), db.onValue(at('desk/receipt'), s => receive('receipt', s.val()), fail), db.onValue(at('olu'), s => receive('olu', s.val()), fail), db.onValue(at('checkin'), s => receive('checkin', s.val() || {}), fail), db.onValue(at('teamacl'), s => receive('teamacl', s.val()), fail), db.onValue(at('nudge'), s => receive('nudge', s.val()), fail), db.onValue(at('desk/refcode'), s => receive('refcode', s.val()), fail), db.onValue(at('desk/notices'), s => receive('notices', s.val()), fail), db.onValue(at('desk/events'), s => receive('hev', s.val()), fail), db.onValue(at('desk/sched'), s => receive('hsched', s.val()), fail),
+        db.onValue(at('pub/calls'), s => receive('pcalls', s.val() ?? ''), fail));
       // 停車證只有大會台與簽到處（管理員）讀得到
       if (auth.isAdmin && (ROLE === 'desk' || ROLE === 'checkin')) offs.push(db.onValue(at('parking'), s => receive('parking', s.val()), fail));
       if (auth.isAdmin && ROLE === 'desk') offs.push(db.onValue(at('online'), x => { const v = x.val() || {}; onlineFns.forEach(f => f(v)); }, () => {}));

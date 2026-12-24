@@ -13,7 +13,7 @@ const BASE_STYLE = `* { box-sizing: border-box; } body { margin: 0; font-family:
 /** 開新分頁並叫出列印（可另存 PDF） */
 function openPrint(title, style, body) {
   const html = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${esc(title)}</title>${CSS}<style>${BASE_STYLE}${style}</style></head><body>${body}
-    <script>addEventListener('load', () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => print(), 300)));<\/script></body></html>`;
+    <script src="${base}js/print.js" data-auto="300"><\/script></body></html>`;
   window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank');
 }
 
