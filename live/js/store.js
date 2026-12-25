@@ -132,6 +132,21 @@ export function update(fn) {
 export function updateMatch(id, fn) {
   update(s => { s.m[id] = s.m[id] || {}; fn(s.m[id], s); });
 }
+/** 整屆的資料庫內容放進 raw */
+function fromTree(t) {
+  const pub = t.pub || {}, desk = t.desk || {};
+  raw.meta = pub.meta ?? null; raw.events = pub.events ?? null; raw.hev = desk.events ?? null; raw.hsched = desk.sched ?? null; raw.m = pub.m || {}; raw.rf = t.rf || null; raw.pcalls = pub.calls ?? null; raw.calls = desk.calls ?? null; raw.staff = desk.staff ?? null; raw.staffOrg = desk.staffOrg ?? null; raw.refOpt = desk.refOpt ?? null; raw.dlu = desk.lu ?? null; raw.receipt = desk.receipt ?? null; raw.olu = t.olu || null; raw.teamacl = t.teamacl || null; raw.nudge = t.nudge || null; raw.refcode = desk.refcode ?? null; raw.refgen = pub.refgen ?? null; raw.notices = desk.notices ?? null; raw.checkin = t.checkin || {}; raw.parking = t.parking ?? null;
+}
+/** 還原自動備份（live/tools/backup.gs 存的檔：{ root, at, data }，data 是整屆的資料庫內容） */
+export async function restoreTree(file) {
+  if (file.root !== ROOT) throw new Error('這是其他屆的備份');
+  const t = file.data || {}, keep = { ...raw };
+  fromTree(t); assemble();
+  const s = state;
+  Object.assign(raw, keep);
+  replaceState(s);
+  await remote.write({ checkin: t.checkin || null, sign: t.sign || null, olu: t.olu || null, teamacl: t.teamacl || null });
+}
 /** 整份換掉（還原備份、載入示範資料、清除） */
 export function replaceState(s) {
   const next = { ...emptyState(), ...clone(s), rev: Date.now() };
@@ -211,8 +226,8 @@ function receive(part, value) {
 function localRemote() {
   const KEY = 'jdb-live-tree';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
-  const push = () => { const t = load(); const pub = t.pub || {}, desk = t.desk || {};
-    raw.meta = pub.meta ?? null; raw.events = pub.events ?? null; raw.hev = desk.events ?? null; raw.hsched = desk.sched ?? null; raw.m = pub.m || {}; raw.rf = t.rf || null; raw.pcalls = pub.calls ?? null; raw.calls = desk.calls ?? null; raw.staff = desk.staff ?? null; raw.staffOrg = desk.staffOrg ?? null; raw.refOpt = desk.refOpt ?? null; raw.dlu = desk.lu ?? null; raw.receipt = desk.receipt ?? null; raw.olu = t.olu || null; raw.teamacl = t.teamacl || null; raw.nudge = t.nudge || null; raw.refcode = desk.refcode ?? null; raw.refgen = pub.refgen ?? null; raw.notices = desk.notices ?? null; raw.checkin = t.checkin || {}; raw.parking = t.parking ?? null;
+  const push = () => { const t = load();
+    fromTree(t);
     auth.loaded = true; assemble(); };
   window.addEventListener('storage', e => { if (e.key === KEY) { push(); emit(false); } });
   push();

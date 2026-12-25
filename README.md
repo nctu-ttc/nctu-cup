@@ -56,7 +56,7 @@ python3 -m http.server
 - 這個 repo 的管理權限
 - Firebase 專案 `nctu-ttc` 的權限
 - 網域 `nctu-ttc.tw` 的管理帳號
-- 交大盃的 Google 帳號（寄信通知的 Apps Script 也在裡面）
+- 交大盃的 Google 帳號（寄信通知與自動備份的 Apps Script 也在裡面）
 
 ## 授權
 

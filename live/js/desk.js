@@ -1,6 +1,6 @@
 // 大會台
 import { derive, isTeam, matchTitle, POINTS, callText, recallText, absences, fmtTime, parseTables, sideText, gameInvalid, gameWinner, EVENT_ORDER, EVENT_FULL, emptyState, podium, ANN_ORDER, ANN_NAME, dayLabel, callQueue, queueRuns, refCounts } from './model.js';
-import { getState, subscribe, update, updateMatch, replaceState, auth, onAuth, onOnline, LOCAL, saveHistory, loadHistory, writePaths, readPath, teamKey, mailKey, parseMails, ownerUpdates, setRefCode, matchUpdatedAt } from './store.js';
+import { getState, subscribe, update, updateMatch, replaceState, restoreTree, auth, onAuth, onOnline, LOCAL, saveHistory, loadHistory, writePaths, readPath, teamKey, mailKey, parseMails, ownerUpdates, setRefCode, matchUpdatedAt } from './store.js';
 import { histKey, entryFromState, mergeHistory, HISTORY } from './history.js';
 import { esc, $, $$, icon, toast, chip, deskBoard, header, names, shortEv, lineName, groupTables, callList, refLogHtml, whenFree, defaultEv, tieRulesHtml } from './ui.js';
 import { parseTimetable, slotOf } from './timetable.js';
@@ -1518,7 +1518,7 @@ function viewSetup(s) {
       <button class="btn ghost danger" data-wipe>清除全部資料</button></div>
       <ul class="small muted" style="margin:10px 0 0;padding-left:20px;line-height:1.8">
         <li>下載備份檔：存下目前全部資料，每天賽程結束各下載一份</li>
-        <li>還原備份檔：用備份檔覆蓋目前全部資料</li>
+        <li>還原備份檔：用備份檔覆蓋目前全部資料；雲端硬碟自動備份的「賽程」檔也可以用</li>
         <li>清除比賽紀錄：<b>會清除</b>桌次、比分、勝方簽名、點單、廣播、簽到、決賽抽籤與成績；<b>不會清除</b>籤表、名單、時間表、點單權限、裁判資料設定、停車證與繳費證明</li>
         <li>清除全部資料：可勾選保留裁判資料設定、停車證與繳費證明；歷屆名次、管理員、首頁主視覺不會刪除</li></ul></div>
     <div class="panel"><div class="row"><h2 style="margin:0">成績鎖定</h2><span class="spacer"></span>${lockOn == null ? (loadLock(), '') : `<span class="chip ${lockOn ? 'reported' : ''}">${icon(lockOn ? 'lock' : 'edit')}${lockOn ? '唯讀' : '可修改'}</span><button class="btn ghost sm" data-lockset="${lockOn ? 0 : 1}">${lockOn ? '解除' : '鎖定'}</button>`}</div></div>`;
@@ -2176,7 +2176,7 @@ document.addEventListener('change', async ev => {
   }
   else if ('roster' in d) { if (t.files[0]) await importRoster(t.files[0]); }
   else if ('restore' in d) {
-    try { const s = JSON.parse(await t.files[0].text()); if (s.v !== 1) throw new Error('格式不符'); replaceState(s); toast('已還原備份'); } catch (e) { toast(`還原失敗：${e.message}`); }
+    try { const s = JSON.parse(await t.files[0].text()); if (s.root && s.data) await restoreTree(s); else if (s.v === 1) replaceState(s); else throw new Error('格式不符'); toast('已還原備份'); } catch (e) { toast(`還原失敗：${e.message}`); }
   }
 });
 
