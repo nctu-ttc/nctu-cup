@@ -802,7 +802,10 @@ mark.tbhl { background: var(--yellow); color: var(--ink); font-weight: 700; padd
 .lcard { margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
 .lcard img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; cursor: zoom-in; background: #f1f4f9; }
 .lcard figcaption { padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
-.lcard.got { opacity: .55; }
+.lcard.got img { opacity: .45; }
+.lcard .lst { align-self: flex-start; padding: 1px 8px; font-size: 13px; font-weight: 700; background: var(--blue, #14407f); color: #fff; }
+.lcard.got .lst { background: #e3e8f0; color: #5d6b82; }
+.lcard .lby { display: flex; gap: 4px; } .lcard .lby:empty { display: none; } .lcard .lby .icon { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 .lact { padding: 0 8px 8px; gap: 6px; flex-wrap: nowrap; }
 #lzoom { position: fixed; inset: 0; z-index: 10000; background: rgba(10, 20, 40, .85); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
 #lzoom img { max-width: 100%; max-height: 100%; border-radius: 6px; }

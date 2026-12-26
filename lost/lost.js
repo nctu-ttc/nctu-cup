@@ -19,9 +19,9 @@ db.goOffline(database);
 const R = p => db.ref(database, `lost${p ? `/${p}` : ''}`);
 
 au.onAuthStateChanged(auth, async user => {
-  st.ready = true; st.user = user ? user.email : null; st.admin = !!user && ADMINS.includes(user.email); st.loaded = false;
+  st.ready = true; st.user = user ? user.email : null; st.name = user ? user.displayName || '' : ''; st.admin = !!user && ADMINS.includes(user.email); st.loaded = false;
   if (user && !st.admin) {
-    try { const v = (await once(() => db.get(db.ref(database, `admins/${key(user.email)}`)))).val(); st.admin = !!v && v.until > Date.now(); } catch (e) { /* 沒有權限 */ }
+    try { const v = (await once(() => db.get(db.ref(database, `admins/${key(user.email)}`)))).val(); st.admin = !!v && v.until > Date.now(); if (v && v.name) st.name = v.name; } catch (e) { /* 沒有權限 */ }
   }
   render();
   if (st.admin) load();
@@ -30,6 +30,8 @@ au.onAuthStateChanged(auth, async user => {
 async function load() {
   try { st.data = (await once(() => db.get(R()))).val(); st.error = ''; }
   catch (e) { st.error = /permission/i.test(e.message) ? '無法讀取：資料庫規則尚未更新。' : `讀取失敗：${e.message}`; }
+  // 上傳者：資料庫規則還沒更新時讀不到，不影響其他功能
+  try { st.by = (await once(() => db.get(db.ref(database, 'lostby')))).val() || {}; } catch (e) { st.by = {}; }
   st.loaded = true; render();
 }
 
@@ -43,7 +45,7 @@ function render() {
         : '<p>僅限管理員登入</p><button class="btn" data-signin>以 Google 帳號登入</button>'}</div>`;
     return;
   }
-  const d = st.data || {}, all = lostItems(d, true);
+  const d = st.data || {}, all = lostItems(d);
   const add = `<div class="panel ladd"><h2 style="margin-top:0">新增</h2>
     ${st.pic ? `<img class="lprev" src="${st.pic}" alt="">` : ''}
     <input id="ld" class="lin" maxlength="100" placeholder="描述，例如：黑色水壺，第 5 桌撿到" value="${esc(st.desc)}">
@@ -53,7 +55,7 @@ function render() {
     <textarea id="ln" rows="4" maxlength="300" class="lin" style="width:100%;margin-top:8px">${esc(d.note || LOST_NOTE)}</textarea>
     <div class="row"><span class="spacer"></span><button class="btn sm" data-lnote>儲存</button></div></details>`;
   const list = !st.loaded ? '<p class="muted">讀取中。</p>' : st.error ? `<p style="color:var(--red)">${esc(st.error)}</p>`
-    : all.length ? `<div class="lgrid">${all.map(x => lostCard(x, true)).join('')}</div>` : '<p class="muted">目前沒有失物。</p>';
+    : all.length ? `<div class="lgrid">${all.map(x => lostCard(x, true, (st.by || {})[x.id])).join('')}</div>` : '<p class="muted">目前沒有失物。</p>';
   $('#main').innerHTML = `${add}${note}<div class="panel"><h2 style="margin-top:0">已上傳 ${all.length ? `<span class="muted small">${all.filter(x => !x.got).length} 件待領</span>` : ''}</h2>${list}</div>`;
 }
 
@@ -75,8 +77,12 @@ async function upload() {
   st.desc = ($('#ld') || {}).value || st.desc;
   st.busy = '上傳中'; render();
   try {
-    await once(() => db.push(R('items'), { img: st.pic, t: st.desc.trim().slice(0, 100), ts: db.serverTimestamp() }));
-    st.pic = null; st.desc = ''; toast('已上傳');
+    const noBy = await once(async () => {
+      const id = (await db.push(R('items'), { img: st.pic, t: st.desc.trim().slice(0, 100), ts: db.serverTimestamp() })).key;
+      // 上傳者不公開，另外存；用暱稱，沒有就用 Google 帳號的名稱
+      try { await db.set(db.ref(database, `lostby/${id}`), { e: st.user, ...(st.name ? { n: st.name.slice(0, 40) } : {}) }); } catch (e) { return true; }
+    });
+    st.pic = null; st.desc = ''; toast(noBy ? '已上傳，但沒有記到上傳者：資料庫規則尚未更新' : '已上傳');
   } catch (e) { toast(`上傳失敗：${/permission/i.test(e.message) ? '資料庫規則尚未更新' : e.message}`); }
   st.busy = ''; await load();
 }
@@ -102,7 +108,7 @@ document.addEventListener('click', async ev => {
     load();
   } else if (d.ldel) {
     if (!confirm('刪除這件失物？刪除後無法復原。')) return;
-    try { await once(() => db.remove(R(`items/${d.ldel}`))); toast('已刪除'); } catch (e) { toast(`失敗：${e.message}`); }
+    try { await once(async () => { await db.remove(R(`items/${d.ldel}`)); await db.remove(db.ref(database, `lostby/${d.ldel}`)).catch(() => {}); }); toast('已刪除'); } catch (e) { toast(`失敗：${e.message}`); }
     load();
   } else if ('lnote' in d) {
     const v = $('#ln').value.trim();

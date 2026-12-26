@@ -1,4 +1,5 @@
-// 失物招領：大會拍照上傳（lost/ 頁面），參賽者在即時賽程查看。資料放在資料庫 lost，所有人可讀、管理員可寫。
+// 失物招領：大會拍照上傳（lost/ 頁面），參賽者在即時賽程查看。資料放在資料庫 lost，所有人可讀、管理員可寫；
+// 上傳者另外放在 lostby，只有管理員讀得到。
 import { FIREBASE } from './config.js';
 import { esc, icon } from './ui.js';
 
@@ -6,12 +7,13 @@ export const LOST_NOTE = '賽事期間：請至大會台領取。\n賽事結束�
 
 const fmt = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
-/** 由新到舊；all 為 false 時不含已領取 */
-export const lostItems = (v, all) => Object.entries((v && v.items) || {}).map(([id, x]) => ({ id, ...x })).filter(x => all || !x.got).sort((a, b) => b.ts - a.ts);
+/** 待領取的在前、已領取的在後，各自由新到舊 */
+export const lostItems = v => Object.entries((v && v.items) || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => !!a.got - !!b.got || b.ts - a.ts);
 
-/** 一張照片配一行描述 */
-export const lostCard = (x, admin) => `<figure class="lcard${x.got ? ' got' : ''}"><img src="${esc(x.img)}" alt="${esc(x.t || '失物')}" loading="lazy" data-limg>
-  <figcaption><span>${esc(x.t || '')}</span><span class="muted small">${fmt(x.ts)}${x.got ? '　已領取' : ''}</span></figcaption>
+/** 一張照片配描述、上傳時間與領取狀態。by：管理頁才給，{ n 姓名, e 帳號 } */
+export const lostCard = (x, admin, by) => `<figure class="lcard${x.got ? ' got' : ''}"><img src="${esc(x.img)}" alt="${esc(x.t || '失物')}" loading="lazy" data-limg>
+  <figcaption><span class="lst">${x.got ? '已領取' : '待領取'}</span><span>${esc(x.t || '')}</span><span class="muted small">${fmt(x.ts)} 上傳</span>
+    ${admin ? `<span class="muted small lby">${by ? `${icon('user')}<span>${by.n ? `${esc(by.n)}<br>` : ''}${esc(by.e)}</span>` : ''}</span>` : ''}</figcaption>
   ${admin ? `<div class="row lact"><button class="btn ghost sm" data-lgot="${esc(x.id)}" aria-pressed="${!!x.got}">${icon('check')}${x.got ? '取消' : '已領取'}</button><span class="spacer"></span><button class="btn ghost sm px" data-ldel="${esc(x.id)}" aria-label="刪除" title="刪除">${icon('trash')}</button></div>` : ''}</figure>`;
 
 const noteHtml = v => `<div class="lnote">${esc((v && v.note) || LOST_NOTE).split('\n').map(l => `<div>${l}</div>`).join('')}</div>`;

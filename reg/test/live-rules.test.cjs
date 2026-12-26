@@ -58,6 +58,13 @@ const D3 = { ...D, fbts: {}, cts: {} };
 ok('送出回饋', up(D3, anon, { 'feedback/fab12': { t: '好', ts: T, u: 'n1', p: '/' }, 'fbts/n1': T }), true);
 ok('回饋編號夾帶程式碼', up(D3, anon, { 'feedback/"><b>': { t: '好', ts: T, u: 'n1' }, 'fbts/n1': T }), false);
 ok('送出聯繫我們', up(D3, anon, { 'contact/cab12': { n: '甲', m: 'a@b.co', d: '你好', ts: T, u: 'n1' }, 'cts/n1': T }), true);
+// 失物招領：照片公開，上傳者只有管理員看得到
+ok('外人讀失物', rd(D, null, 'lost'), true);
+for (const [w, a, want] of [['外人', null, false], ['裁判', ref, false], ['有期限的管理員', TMP, true]]) ok(`${w}讀失物上傳者`, rd(D, a, 'lostby'), want);
+ok('管理員上傳失物', up(D, TMP, { 'lost/items/k1': { img: 'data:image/jpeg;base64,AA', t: '水壺', ts: T } }), true);
+ok('記錄上傳者', up(D, TMP, { 'lostby/k1': { e: 'tmp@gmail.com', n: '甲' } }), true);
+ok('冒用別人的名義', up(D, TMP, { 'lostby/k1': { e: 'nctuttc@gmail.com', n: '甲' } }), false);
+ok('外人寫上傳者', up(D, CAP, { 'lostby/k1': { e: 'cap@gmail.com' } }), false);
 // 管理員
 ok('大會台寫入', up(D, TMP, { 't14/pub/m/x/tables': '[2]', 't14/rf/x/swap': '{}', 't14/desk/calls': '[]', 't14/pub/v': T }), true);
 ok('有期限的管理員不能加管理員', up(D, TMP, { 'admins/x@y,z': { email: 'x@y.z', until: T + 1 } }), false);
