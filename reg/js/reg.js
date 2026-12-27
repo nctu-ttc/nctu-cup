@@ -157,7 +157,7 @@ function payBox(st, l) {
   // 只有現在這一步有顏色，其他灰色；做完的多一個勾。金額不符時退回匯款回報，用紅色；
   // 等對帳時不能寫「報名成功」，會被當成已經成功
   const at = ps === 'mismatch' ? 1 : stage;
-  const prog = `<ol class="prog">${[['send', '送出報名'], ['bill', '匯款回報'], at === 2 ? ['clock', '等待大會確認款項'] : ['okcircle', '大會收到款項＆報名成功']].map(([ic, x], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}${i === 1 && ps === 'mismatch' ? ' warn' : ''}"${i === at ? ' aria-current="step"' : ''}><span>${icon(ic)}${i < at ? `<i>${icon('check')}</i>` : ''}</span><b>${x}</b></li>`).join('')}</ol>`;
+  const prog = `<ol class="prog">${[['send', '送出報名'], ['bill', '匯款回報'], at === 2 ? ['clock', '等待大會<wbr>確認款項'] : ['okcircle', '大會收到款項＆<wbr>報名成功']].map(([ic, x], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}${i === 1 && ps === 'mismatch' ? ' warn' : ''}"${i === at ? ' aria-current="step"' : ''}><span>${icon(ic)}${i < at ? `<i>${icon('check')}</i>` : ''}</span><b>${x}</b></li>`).join('')}</ol>`;
   const promoted = batchRegs(st, l).flatMap(r => r.entries.filter(e => e.promotedAt && e.status !== 'out'));
   const items = f.items.map(x => `${x.label} ${x.n} ${x.unit}`).join('、') || '無'; // 含停車證
   // 候補、備取不用先繳費，另外列一行，才不會以為漏報
