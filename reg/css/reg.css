@@ -125,17 +125,20 @@ tr.late td { background: var(--red-soft); }
 .top .btn.ghost .icon { margin-right: 3px; }
 @media (max-width: 640px) { .top .who { display: none; } .top { gap: 8px; } }
 /* 送出後：進度軸與繳費 */
-.prog { list-style: none; display: flex; gap: 0; margin: 0 0 14px; padding: 0; counter-reset: s; }
-.prog li { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); position: relative; padding-right: 10px; }
-.prog li:not(:last-child)::after { content: ''; flex: 1; height: 2px; background: var(--line); margin-left: 4px; min-width: 12px; }
-.prog li span { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #eef0f3; font-weight: 700; flex: none; }
-.prog li.done { color: var(--blue); }
-.prog li.done span { background: var(--blue); color: #fff; }
-.prog li.done:not(:last-child)::after { background: var(--blue); }
-.prog li.now { color: var(--ink); font-weight: 700; }
-.prog li.now span { background: var(--yellow); color: var(--ink); }
-.prog li.warn span { background: var(--red); color: #fff; }
-@media (max-width: 640px) { .prog li { flex-direction: column; text-align: center; font-size: 12px; gap: 4px; padding: 0 2px; } .prog li:not(:last-child)::after { display: none; } }
+/* 報名進度：現在這一步是藍色，其他灰色，中間用虛線連接 */
+.prog { list-style: none; display: flex; margin: 0 0 16px; padding: 18px 10px 14px; border: 1px solid var(--line); }
+.prog li { flex: 1 1 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 15px; line-height: 1.35; color: #6f7b8e; }
+.prog li:not(:last-child)::after { content: ''; position: absolute; top: 18px; left: calc(50% + 36px); right: calc(-50% + 36px); border-top: 2px dashed #c3ccd9; }
+.prog li > span { position: relative; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; color: #aab4c3; }
+.prog li > span > .icon { width: 34px; height: 34px; stroke-width: 1.1; }
+.prog li > b { font-weight: 400; padding: 0 6px; text-wrap: balance; }
+.prog li i { position: absolute; right: -7px; bottom: -3px; width: 18px; height: 18px; border-radius: 50%; background: #8e99aa; color: #fff; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-sizing: content-box; }
+.prog li i .icon { width: 12px; height: 12px; stroke-width: 2.4; }
+.prog li.now { color: var(--blue); }
+.prog li.now > span { color: var(--blue); }
+.prog li.now > b { font-weight: 700; }
+.prog li.now.warn, .prog li.now.warn > span { color: var(--red); }
+@media (max-width: 640px) { .prog { padding: 14px 4px 12px; } .prog li { font-size: 13px; } .prog li > b { padding: 0 3px; } .prog li:not(:last-child)::after { left: calc(50% + 28px); right: calc(-50% + 28px); } .prog li > span > .icon { width: 30px; height: 30px; } }
 .paybox { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fbfcfe; }
 .paybox > p { margin: 0; }
 .due { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }

@@ -4,6 +4,10 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const P = {
+  send: '<path d="M14 2L1.8 6.8l4.7 2.7L9.2 14z" fill="none"/><path d="M14 2L6.5 9.5" fill="none"/>',
+  bill: '<rect x="1.8" y="4" width="12.4" height="8" fill="none"/><circle cx="8" cy="8" r="1.9" fill="none"/><path d="M4 8h.01M12 8h.01" fill="none"/>',
+  clock: '<circle cx="8" cy="8" r="6" fill="none"/><path d="M8 4.5V8l2.5 1.5" fill="none"/>',
+  okcircle: '<circle cx="8" cy="8" r="6" fill="none"/><path d="M5.2 8.3l2 2 3.7-4.2" fill="none"/>',
   plus: '<path d="M8 3v10M3 8h10" fill="none"/>',
   paste: '<rect x="3" y="3" width="10" height="11" rx="1.2" fill="none"/><path d="M6 3V2h4v1M5.5 7h5M5.5 9.5h5M5.5 12h3" fill="none"/>',
   bell: '<path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3z" fill="none"/><path d="M6.8 13.8a1.3 1.3 0 0 0 2.4 0" fill="none"/>',
