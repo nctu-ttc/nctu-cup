@@ -138,7 +138,7 @@ tr.late td { background: var(--red-soft); }
 .prog li.now > span { color: var(--blue); }
 .prog li.now > b { font-weight: 700; }
 .prog li.now.warn, .prog li.now.warn > span { color: var(--red); }
-@media (max-width: 640px) { .prog { padding: 14px 4px 12px; } .prog li { font-size: 13px; } .prog li > b { padding: 0 3px; } .prog li:not(:last-child)::after { left: calc(50% + 28px); right: calc(-50% + 28px); } .prog li > span > .icon { width: 30px; height: 30px; } }
+@media (max-width: 640px) { .prog { padding: 14px 4px 12px; } .prog li { font-size: 13px; } .prog li > b { padding: 0 1px; } .prog li:not(:last-child)::after { left: calc(50% + 25px); right: calc(-50% + 21px); } .prog li > span > .icon { width: 30px; height: 30px; } }
 .paybox { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fbfcfe; }
 .paybox > p { margin: 0; }
 .due { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }

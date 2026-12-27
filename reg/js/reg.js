@@ -154,10 +154,10 @@ const kv = rows => `<table class="kv pay"><tbody>${rows.filter(Boolean).map(([k,
 function payBox(st, l) {
   const s = st.settings, f = feeOf(st, l), ps = payState(st, l), paid = paidSum(st, l);
   const stage = ps === 'received' ? 3 : ps === 'none' ? 1 : 2;
-  // 只有現在這一步有顏色，其他灰色；做完的多一個勾。金額不符時退回匯款回報，用紅色；
-  // 等對帳時不能寫「報名成功」，會被當成已經成功
+  // 只有現在這一步有顏色，其他灰色；做完的多一個勾。金額不符時退回匯款回報，用紅色
   const at = ps === 'mismatch' ? 1 : stage;
-  const prog = `<ol class="prog">${[['send', '送出報名'], ['bill', '匯款回報'], at === 2 ? ['clock', '等待大會<wbr>確認款項'] : ['okcircle', '大會收到款項＆<wbr>報名成功']].map(([ic, x], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}${i === 1 && ps === 'mismatch' ? ' warn' : ''}"${i === at ? ' aria-current="step"' : ''}><span>${icon(ic)}${i < at ? `<i>${icon('check')}</i>` : ''}</span><b>${x}</b></li>`).join('')}</ol>`;
+  const steps = [['send', '送出報名'], ['bill', '匯款回報'], ['clock', at === 2 ? '等待大會<wbr>確認款項' : '大會<wbr>確認款項'], ['okcircle', '收到款項＆<wbr>報名成功']];
+  const prog = `<ol class="prog">${steps.map(([ic, x], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}${i === 1 && ps === 'mismatch' ? ' warn' : ''}"${i === at ? ' aria-current="step"' : ''}><span>${icon(ic)}${i < at ? `<i>${icon('check')}</i>` : ''}</span><b>${x}</b></li>`).join('')}</ol>`;
   const promoted = batchRegs(st, l).flatMap(r => r.entries.filter(e => e.promotedAt && e.status !== 'out'));
   const items = f.items.map(x => `${x.label} ${x.n} ${x.unit}`).join('、') || '無'; // 含停車證
   // 候補、備取不用先繳費，另外列一行，才不會以為漏報
@@ -167,12 +167,11 @@ function payBox(st, l) {
   // 金額不預填：讓報名者照實際匯出的填
   const form = `<div class="payform" data-pform="${esc(l.id)}"><label><span>匯款金額${REQ}</span><input type="number" min="1" data-pa="${esc(l.id)}" value="${esc(payDraft[`pa${l.id}`] || '')}"></label><label><span>匯款時間${REQ}</span><input type="datetime-local" data-pt="${esc(l.id)}" value="${esc(payDraft[`pt${l.id}`] || '')}"></label><label><span>帳號末五碼${REQ}</span><input inputmode="numeric" maxlength="5" data-pl="${esc(l.id)}" value="${esc(payDraft[`pl${l.id}`] || '')}"></label><button class="btn" data-pay="${esc(l.id)}">送出匯款回報</button></div>`;
   let body;
-  if (ps === 'received') body = `<p class="okmsg">${icon('check')}款項已收到，報名成功</p>${kv([['已匯款', fmtMoney(paid)], ['成功報名項目', items], wRow])}${payOpen.has(l.id) ? form : ''}`;
+  if (ps === 'received') body = `${kv([['已匯款', fmtMoney(paid)], ['成功報名項目', items], wRow])}${payOpen.has(l.id) ? form : ''}`;
   else if (ps === 'reported' && !payOpen.has(l.id)) body = `${kv([['已回報匯款', fmtMoney(paid)], ['繳費項目', items], wRow])}<button class="btn ghost sm" style="margin-top:10px" data-payagain="${esc(l.id)}">${icon('plus')}再回報一筆</button>`;
   else body = `${ps === 'mismatch' ? `<p class="warnmsg">大會備註：${esc((l.fin && l.fin.note) || '金額不符')}</p>` : ''}
     ${kv([['應匯款金額', `<b class="big">${fmtMoney(ps === 'none' ? f.total : f.total - paid)}</b>${ps !== 'none' ? `<span class="small muted">　應繳 ${fmtMoney(f.total)}，已回報 ${fmtMoney(paid)}</span>` : ''}`], ['繳費項目', items], wRow, ['收款帳號', acct]])}${form}${ps === 'none' ? TIPS : ''}`;
-  // 報名成功後不再顯示進度
-  return `${ps === 'received' ? '' : prog}${promoted.length && ps !== 'received' ? `<p class="warnmsg">${promoted.map(e => `${e.ev} ${esc(entryName(e))} 已遞補成功，請於 ${esc(fmtDT(e.payDue))} 前匯款`).join('<br>')}</p>` : ''}${body}`;
+  return `${prog}${promoted.length && ps !== 'received' ? `<p class="warnmsg">${promoted.map(e => `${e.ev} ${esc(entryName(e))} 已遞補成功，請於 ${esc(fmtDT(e.payDue))} 前匯款`).join('<br>')}</p>` : ''}${body}`;
 }
 
 // ---------------- 紀錄分頁：每次送出一張卡（同一筆繳費） ----------------
