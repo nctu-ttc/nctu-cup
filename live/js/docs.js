@@ -62,7 +62,11 @@ export function docsView(s, D, extra = {}) {
     <h3>名單</h3><div class="pastebox"><textarea data-rfpaste rows="2" placeholder="王小明 李大華 陳一"></textarea><button class="btn sm" data-rfparse>解析</button></div>
     ${c.refs.length ? `<table class="list small"><thead><tr><th>系名</th><th>姓名</th>${c.shifts.map(x => `<th>${esc(dateShort(s, x.day))}<br><span class="muted">${esc(x.t)}</span></th>`).join('')}<th>電話</th><th></th></tr></thead><tbody>
       ${c.refs.map((r, i) => `<tr><td><input data-rfdept="${i}" value="${esc(r.dept || '')}" style="width:60px"></td><td><input data-rfname="${i}" value="${esc(r.name)}" style="width:90px"></td>${c.shifts.map((_, j) => `<td style="text-align:center"><input type="checkbox" data-rfon="${i}|${j}" ${(r.on || []).includes(j) ? 'checked' : ''}></td>`).join('')}<td><input data-rfphone="${i}" value="${esc(r.phone || '')}" inputmode="tel" style="width:110px"></td><td><button class="btn ghost sm px" data-rfdel="${i}" aria-label="刪除" title="刪除">${icon('close')}</button></td></tr>`).join('')}</tbody></table>` : ''}` : ''}</div>`;
-  return list + rc + ref;
+  // 依時間分類：籌備期、賽前一週、比賽當天
+  const grp = (t, html) => `<h2 class="docgrp">${t}</h2>${html}`;
+  const p = extra.paper;
+  if (!p) return list + rc + ref;
+  return grp('籌備期', p.prep) + grp('賽前一週', p.week + ref + rc) + grp('比賽當天', list);
 }
 
 /** 文件頁的輸入框：改了就存到這台電腦；回傳 true 表示要重畫 */
@@ -242,11 +246,14 @@ function finalLots(s, D) {
 }
 
 // ---------------- 領獎簽收表 ----------------
+/** 文件資料裡填的獎金：領獎簽收表跟著用 */
+let prizeOf = null;
+export const usePrize = fn => { prizeOf = fn; };
 const AWARD_ROWS = [['男單', '男子單打'], ['女單', '女子單打'], ['男雙', '男子雙打'], ['女雙', '女子雙打'], ['男團', '男子團體'], ['女團', '女子團體'], ['社團', '社會團體']];
 function awardSheet(s) {
-  const c = cfg();
+  const c = cfg(), pz = prizeOf ? prizeOf() : null;
   const money = n => `獎金新台幣${n}元`;
-  const rows = AWARD_ROWS.map(([ev, label]) => { const p = /團$/.test(ev) ? c.prize.team : c.prize.ind; return `<tr><th>${label}</th>${p.map(n => `<td><span>${money(n)}</span></td>`).join('')}</tr>`; }).join('');
+  const rows = AWARD_ROWS.map(([ev, label]) => { const t = /團$/.test(ev), q = pz && (t ? pz.team : pz.ind), p = q ? [q[0], q[1], q[2], q[2]] : t ? c.prize.team : c.prize.ind; return `<tr><th>${label}</th>${p.map(n => `<td><span>${money(n)}</span></td>`).join('')}</tr>`; }).join('');
   openPrint(fname(s, '黑白', 'A4', 1, '獲獎隊伍簽收表', true), `@page { size: A4 landscape; margin: 10mm; } body { color: #000; } table { width: 100%; height: 172mm; border-collapse: collapse; table-layout: fixed; }
     th, td { border: 0.35mm solid #000; } caption { font-size: 18pt; padding: 2mm 0; border: 0.35mm solid #000; border-bottom: 0; } thead th { font-weight: 400; font-size: 13pt; height: 10mm; }
     tbody th { width: 24mm; font-weight: 400; font-size: 13pt; } td { position: relative; } td span { position: absolute; right: 2mm; bottom: 1.5mm; font-size: 7.5pt; }`,

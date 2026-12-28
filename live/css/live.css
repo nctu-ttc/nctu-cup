@@ -944,3 +944,25 @@ details.annmore2 > div { position: absolute; left: 0; bottom: calc(100% + 4px); 
 @media (max-width: 760px) { .docs.dlist.dgrid { grid-template-columns: 1fr; } .docs.dlist.dgrid .docrow:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--line); } }
 .btn.pbtn { padding-left: 10px; padding-right: 10px; }
 .btn.pbtn .icon { margin: 0; }
+
+/* 文件頁：依時間分類與文件資料表單 */
+.docgrp { margin: 34px 0 12px; font-size: 21px; color: #14407f; }
+.docgrp:first-child { margin-top: 0; }
+.docs .needn { border: 0; background: #fff3cc; color: #6b4e00; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.pform { max-width: 980px; padding: 12px 0 6px; }
+.pform h3 { font-size: 15px; color: #14407f; margin: 22px 0 8px; }
+.pform .pfg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; }
+.pform .pfg.p3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pform .pf { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pform .pf.w { grid-column: 1 / -1; }
+.pform .pf > span { font-size: 13px; color: var(--muted); }
+.pform .pf :is(input, textarea) { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; border: 1px solid var(--line); }
+.pform .pf .need { border-color: #f2b90c; background: #fffbea; }
+.pform .pfs { margin: 0; border-top: 1px solid var(--line); }
+.pform .pfs > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.pform .pfs dt { color: var(--muted); } .pform .pfs dd { margin: 0; overflow-wrap: anywhere; } .pform .pfs .bad { color: var(--red); }
+.pform .tscroll { overflow-x: auto; }
+.pform .pfm input { box-sizing: border-box; padding: 5px 7px; border: 1px solid var(--line); font: inherit; }
+.pform .pfm .nm { width: 130px; } .pform .pfm .nu { width: 78px; text-align: right; } .pform .pfm .un { width: 78px; }
+.pform .pfm .r { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) { .pform .pfg { grid-template-columns: minmax(0, 1fr); } .pform .pfg.p3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
