@@ -40,6 +40,8 @@ function render() {
   const s = hide ? { ...s0, events: [], sched: null } : s0;
   // 決賽籤號要等大會台按「確定並公開」才顯示
   D = derive({ ...s, events: (s.events || []).map(e => (e.finalPub ? e : { ...e, finalPos: {} })) });
+  // 只有一方有點單時不顯示，避免對手先看到
+  D.byId.forEach(m => { if (m.team && m.lineupOk.a !== m.lineupOk.b && m.status !== 'done') { m.rec = { ...m.rec }; delete m.rec.lineup; } });
   // 標題帶屆數，搜尋「交大盃第十三屆賽程」比較容易找到
   document.title = `${s.edition || ''}交大盃賽程與成績 | 交大盃全國大專校院桌球錦標賽`;
   // 共用頁首（官網選單）＋頁名橫幅；原本的頁首不用

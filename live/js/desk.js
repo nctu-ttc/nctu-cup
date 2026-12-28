@@ -508,7 +508,24 @@ function busyOf(m) {
   return out;
 }
 
-function setTables(mid, text, force = false, busyOk = false) {
+/** 這場某一邊的點單：正式紀錄、大會台輸入、線上送出（後兩者都有時以最後改的為主） */
+function sideLu(st, m, k) {
+  const rec = (st.m || {})[m.id] || {}, dl = (st.dlu || {})[m.id] || {};
+  if (rec.lineup && rec.lineup[k]) return { v: rec.lineup[k] };
+  const ol = onlineLu(st, m, k);
+  if (ol && (!dl[k] || (ol.ts || 0) > deskLuTs(st, m.id, k))) return { v: ol.lu, ol };
+  return dl[k] ? { v: dl[k] } : null;
+}
+/** 雙方點單都到齊才寫進正式紀錄（公開資料）；只有一方時留在大會台，對手在即時賽程看不到 */
+function publishLu(st, m) {
+  const a = sideLu(st, m, 'a'), b = sideLu(st, m, 'b'); if (!a || !b) return;
+  const rec = st.m[m.id] = st.m[m.id] || {};
+  rec.lineup = { a: a.v, b: b.v };
+  // 記下來自隊伍線上送出的那一邊：之後大會台不能直接改
+  [['a', a], ['b', b]].forEach(([k, x]) => { if (x.ol) rec.luSrc = { ...(rec.luSrc || {}), [k]: x.ol.ts || Date.now() }; });
+  if (st.dlu && st.dlu[m.id]) delete st.dlu[m.id];
+}
+function setTables(mid, text, force = false, busyOk = false, luOk = false) {
   const s = getState();
   const m = D.byId.get(mid);
   const tables = parseTables(text);
@@ -522,6 +539,11 @@ function setTables(mid, text, force = false, busyOk = false) {
   const ask = taken.filter(t => !D.tables.get(t).idle);
   if (ask.length && !force) { modal = { kind: 'reclaim', mid, text, tables: ask }; drawModal(); render(); return; }
   const added = tables.filter(t => !m.tables.includes(t));
+  // 團體賽第一次派桌會鎖定點單：有一方還沒填時先提醒
+  if (added.length && m.team && !m.tables.length && !m.rec.start && !luOk) {
+    const no = ['a', 'b'].filter(k => !m.lineupOk[k]);
+    if (no.length) { modal = { kind: 'nolu', mid, text, force, no }; drawModal(); render(); return; }
+  }
   // 隊伍或選手還在別桌比賽：先提醒，確認後才派桌
   if (added.length && !busyOk) { const busy = busyOf(m); if (busy.length) { modal = { kind: 'busy', mid, text, force, busy }; drawModal(); render(); return; } }
   update(st => {
@@ -529,20 +551,8 @@ function setTables(mid, text, force = false, busyOk = false) {
     taken.forEach(t => { const o = D.tables.get(t).m, r = st.m[o.id]; if (r && r.tables) r.tables = r.tables.filter(x => Number(x) !== t); });
     const rec = st.m[mid] = st.m[mid] || {};
     rec.tables = tables;
-    // 派桌＝點單鎖定：線上送出、大會台還沒登錄的點單在這時寫進正式排點
-    if (added.length && m.team) {
-      const dl = (st.dlu || {})[mid] || {};
-      ['a', 'b'].forEach(k => {
-        if (rec.lineup && rec.lineup[k]) return;
-        // 大會台代填與線上送出都有時，以最後改的為主
-        const ol = onlineLu(st, m, k), useOl = !!ol && (!dl[k] || (ol.ts || 0) > deskLuTs(st, mid, k));
-        const v = useOl ? ol.lu : dl[k];
-        if (v) { rec.lineup = rec.lineup || {}; rec.lineup[k] = v; }
-        // 記下這邊的點單來自隊伍線上送出：之後大會台不能直接改
-        if (useOl) { rec.luSrc = { ...(rec.luSrc || {}), [k]: ol.ts || Date.now() }; }
-      });
-      if (st.dlu && st.dlu[mid]) delete st.dlu[mid];
-    }
+    // 派桌＝點單鎖定：雙方點單到齊就在這時寫進正式排點
+    if (added.length && m.team) publishLu(st, m);
     if (tables.length && !rec.start) rec.start = Date.now();
     if (!tables.length && !(rec.g || rec.pts)) {
       delete rec.start;
@@ -801,6 +811,14 @@ function drawModal() {
       ${tieRulesHtml()}
       <p class="small muted" style="margin-top:10px">棄權：整場棄權算 3:0、每點 3:0、每局 11:0。</p>
       <p><a href="https://docs.google.com/presentation/d/1aShjDmIyPohnXjChnB2U_LsyDY85MJUb/edit?usp=sharing&amp;ouid=101657985704309911789&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener">開啟互咬計算簡報</a></p></div></div>`;
+    return;
+  }
+  if (modal.kind === 'nolu') {
+    const x = D.byId.get(modal.mid), who = modal.no.map(k => sideText(k === 'a' ? x.A : x.B, true) || '待定').join('、');
+    host.innerHTML = `<div class="modal-bg"><div class="modal" style="width:min(480px,100%)"><h2>尚未填寫點單</h2>
+      <p style="margin:8px 0;font-weight:700"><span class="evtag ev-${esc(x.ev)}">${esc(x.ev)}</span> ${esc(x.no)}　${esc(who)}</p>
+      <p>現在分配桌次會鎖定點單填寫，尚未填寫點單的隊伍將無法線上填寫點單，建議不要分配桌次。</p>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-close>取消</button><button class="btn ghost" data-noluok>仍要分配</button></div></div></div>`;
     return;
   }
   if (modal.kind === 'busy') {
@@ -1860,7 +1878,8 @@ document.addEventListener('click', async ev => {
     toast(on ? `${curEv}決賽籤表已公開` : `${curEv}決賽籤表已取消公開`); return;
   }
   if ('tierules' in d) { modal = { kind: 'tierules' }; drawModal(); return; }
-  if ('busyok' in d && modal && modal.kind === 'busy') { const x = modal; modal = null; drawModal(); setTables(x.mid, x.text, x.force, true); return; }
+  if ('busyok' in d && modal && modal.kind === 'busy') { const x = modal; modal = null; drawModal(); setTables(x.mid, x.text, x.force, true, true); return; }
+  if ('noluok' in d && modal && modal.kind === 'nolu') { const x = modal; modal = null; drawModal(); setTables(x.mid, x.text, x.force, false, true); return; }
   if ('reclaim' in d && modal && modal.kind === 'reclaim') { const x = modal; modal = null; drawModal(); setTables(x.mid, x.text, true); return; }
   if (d.busyopen) { busyOpen.has(d.busyopen) ? busyOpen.delete(d.busyopen) : busyOpen.add(d.busyopen); render(); return; }
   if (d.lureturn) {
@@ -1882,7 +1901,7 @@ document.addEventListener('click', async ev => {
   if (d.splitto && modal) {
     const mid = modal.mid, m = D.byId.get(mid), t = Number(d.splitto), pi = Number(($('[data-splitpt]') || {}).value);
     if (!m || Number.isNaN(pi)) return;
-    setTables(mid, [...m.tables, t].join('、'), true, true);
+    setTables(mid, [...m.tables, t].join('、'), true, true, true);
     updateMatch(mid, r => { r.pts = r.pts || []; r.pts[pi] = r.pts[pi] || {}; r.pts[pi].table = t; });
     toast(`第${'一二三四五'[pi]}點改到第 ${t} 桌`); drawModal(); return;
   }
@@ -2038,10 +2057,15 @@ document.addEventListener('click', async ev => {
     const l = readLineup(d.luSave);
     const w = lineupWarn(l);
     if (w) { markLineup(d.luSave); toast('有選手重複排點，無法儲存'); return; }
-    // 還沒派桌：先存在大會台專用的地方，派桌時才寫進正式紀錄（公開資料）；已派桌就直接寫
+    // 還沒派桌，或另一方還沒交：先存在大會台專用的地方；已派桌且雙方到齊才寫進正式紀錄（公開資料）
     const started = !!(getState().m[modal.mid] || {}).start;
-    if (started) updateMatch(modal.mid, r => { r.lineup = r.lineup || {}; r.lineup[d.luSave] = l; });
-    else update(st => { st.dlu = st.dlu || {}; st.dlu[modal.mid] = { ...(st.dlu[modal.mid] || {}), [d.luSave]: l }; });
+    const other = d.luSave === 'a' ? 'b' : 'a', lm = D.byId.get(modal.mid);
+    if (started && ((getState().m[modal.mid] || {}).lineup || {})[other]) updateMatch(modal.mid, r => { r.lineup[d.luSave] = l; });
+    else update(st => {
+      const r = (st.m || {})[modal.mid]; if (r && r.lineup) delete r.lineup[d.luSave];
+      st.dlu = st.dlu || {}; st.dlu[modal.mid] = { ...(st.dlu[modal.mid] || {}), [d.luSave]: l };
+      if (started) publishLu(st, lm);
+    });
     luLog(modal.mid, d.luSave, '代填');
     // 隊伍那邊也看得到大會代填的內容：可以直接採用，或修改後送出一次（送出的以最後改的為主）
     if (!started) {
