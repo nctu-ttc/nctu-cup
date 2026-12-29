@@ -1,0 +1,33 @@
+/* 籌備時程 */
+.edtag { display: inline-block; padding: 4px 12px; background: #f2b90c; color: #14233b; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.phd { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.phd .pd { display: flex; align-items: baseline; gap: 12px; } .phd .pd b { font-size: 21px; color: #14407f; }
+.pnext { background: #eef3fa; padding: 16px 18px 18px; margin-bottom: 26px; } .pnext h2 { margin: 0 0 10px; font-size: 16px; color: #14407f; }
+.pnext > div:last-child { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.pnext :is(button, div > a) { box-sizing: border-box; text-decoration: none; display: grid; gap: 4px; align-content: start; text-align: left; background: #fff; border: 0; border-top: 3px solid #14407f; padding: 12px 14px; font: inherit; color: var(--ink); cursor: pointer; }
+.pnext :is(button, div > a):hover { background: #fffbea; } .pnext span { font-size: 13px; color: var(--muted); } .pnext i { font-style: normal; font-size: 13px; color: var(--muted); }
+.staff .late { color: var(--red); font-weight: 700; } .staff .soon { color: #8a5a00; font-weight: 700; }
+.pbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; } .pbar select { padding: 6px 8px; font: inherit; border: 1px solid var(--line); background: #fff; } .ptg { display: flex; align-items: center; gap: 6px; }
+.ptl .ptr { display: grid; grid-template-columns: 24px 104px minmax(0, 1fr) 130px 84px; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.ptl .tst { padding-bottom: 30px; } .ptl header { margin-bottom: 8px; }
+.ptl .tk { width: 19px; height: 19px; margin: 0; accent-color: #14407f; }
+.ptl .pdt { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; } .ptl .pdt i { display: block; font-style: normal; font-size: 12px; }
+.ptl .pnm { display: flex; align-items: center; gap: 8px; text-align: left; border: 0; background: none; padding: 4px 0; font: inherit; color: var(--ink); cursor: pointer; } .ptl .pnm .icon { flex: none; color: var(--muted); } .ptl .ok .pnm b { font-weight: 500; color: var(--muted); }
+.ptl .ptr select, .pmore :is(input, select, textarea) { box-sizing: border-box; width: 100%; font: inherit; font-size: 14px; padding: 5px 7px; border: 1px solid transparent; background: #f3f6fb; }
+.pmore :is(input, select, textarea) { border-color: var(--line); background: #fff; }
+.ptl .plk { text-align: right; font-size: 14px; } .ptl .plk a { color: #14407f; }
+.pnote { margin: -4px 0 10px 152px; font-size: 14px; line-height: 1.7; color: var(--muted); max-width: 620px; }
+.pmore { display: grid; grid-template-columns: 170px 170px; gap: 12px 16px; margin: 6px 0 14px 152px; padding: 14px 16px; background: #f7f9fc; max-width: 640px; } .pmore .w, .pmore p { grid-column: 1 / -1; margin: 0; } .pmore p + label { grid-column: 1; } .pmore label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.pcal { margin-bottom: 34px; } .pcal h2 { font-size: 18px; color: #14407f; margin: 0 0 8px; } .pcal .cg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.pcal .cg > * { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); } .pcal .cg > b { padding: 5px; text-align: center; font-size: 13px; background: #eef3fa; color: #14407f; }
+.pcal .cg > div { min-height: 66px; padding: 4px 5px 6px; } .pcal .x { background: #fafbfd; } .pcal i { font-style: normal; font-size: 12px; color: var(--muted); } .pcal .today { box-shadow: inset 0 0 0 2px #f2b90c; } .pcal .game { background: #fff6d6; }
+.pcal button { display: block; width: 100%; margin-top: 3px; padding: 3px 5px; text-align: left; border: 0; border-left: 3px solid #14407f; background: #e6eefa; font: inherit; font-size: 12px; line-height: 1.4; color: var(--ink); cursor: pointer; } .pcal button.ok { border-color: #b9c7de; background: #f3f6fb; color: var(--muted); } .pcal button.late { border-color: var(--red); color: var(--red); }
+.modal .pf { display: grid; gap: 4px; margin-top: 12px; } .modal .pf input { font: inherit; padding: 7px 9px; }
+@media (max-width: 760px) {
+  .pnext > div:last-child { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ptl .ptr { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 2px 10px; padding-top: 10px; } .ptl .pdt { grid-column: 2; grid-row: 1; } .ptl .pdt i { display: inline; margin-left: 6px; } .ptl .plk { grid-column: 3; grid-row: 1; } .ptl .pnm { grid-column: 2 / -1; } .ptl .ptr select { grid-column: 2; width: 150px; margin-bottom: 4px; }
+  .pnote { display: none; } .pmore { margin-left: 0; grid-template-columns: 1fr 1fr; }
+  .pcal .cg { display: block; border: 0; } .pcal .cg > b, .pcal .cg > div:not(.has) { display: none; } .pcal .cg > div { display: grid; grid-template-columns: 30px 1fr; min-height: 0; border: 0; border-bottom: 1px solid var(--line); } .pcal .cg button { grid-column: 2; } .pcal .cg i { grid-row: 1; font-size: 15px; }
+}
+.pnh { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .pnh h2 { margin: 0; } .pnext .pnh a { display: inline-flex; border: 1px solid #b9c7de; padding: 5px 12px; background: #fff; }
+.pnext .pnh .edtag { font-size: 13px; color: #14233b; padding: 2px 10px; }

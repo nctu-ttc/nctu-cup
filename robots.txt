@@ -7,6 +7,7 @@ Disallow: /live/checkin.html
 Disallow: /draw/
 Disallow: /guide/
 Disallow: /docs/
+Disallow: /prep/
 Disallow: /handover/
 Disallow: /lost/
 Disallow: /venue/manage.html

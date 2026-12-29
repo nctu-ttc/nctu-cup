@@ -10,8 +10,17 @@ const site = new URL('../../', import.meta.url).href;
 const CSS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">`;
 const BASE_STYLE = `* { box-sizing: border-box; } body { margin: 0; font-family: 'Noto Sans TC', sans-serif; color: #14233b; background: #fff; } :root { --blue: #1e4b8f; --yellow: #f2c230; --line: #c9d3e3; }`;
 
+/** 文件頁設定的印刷與大小：和原本版面不同時，紙張換掉、內容等比縮放；native 是自己會處理大小的 */
+let spec = null;
+export const setSpec = v => { spec = v; };
+const MM = { A3: 420, B4: 364, A4: 297, B5: 257 };
 /** 開新分頁並叫出列印（可另存 PDF） */
 export function openPrint(title, style, body) {
+  const m = title.match(/^(黑白|彩色)(A3|A4)/);
+  if (spec && m) {
+    title = title.replace(m[0], `${spec.color}${spec.size}`);
+    if (!spec.native && spec.size !== m[2]) { style = `${style.replace(/size: A[34]/g, `size: ${/^B/.test(spec.size) ? 'JIS-' : ''}${spec.size}`)} body { zoom: ${(MM[spec.size] / MM[m[2]]).toFixed(4)}; }`; }
+  }
   const html = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${esc(title)}</title>${CSS}<style>${BASE_STYLE}${style}</style></head><body>${body}
     <script src="${base}js/print.js" data-auto="300"><\/script></body></html>`;
   window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank');

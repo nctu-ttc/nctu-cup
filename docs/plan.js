@@ -39,14 +39,15 @@ const EXP = [['球桌', '張'], ['裁判費用', '人*天'], ['獎盃費用', '�
 export const emptyPlan = () => ({ v: {}, exp: EXP.map(([n, u]) => ({ n, u, p: '', q: '', d: '' })), inc: [{ n: '團體報名費', k: 'team', q: '' }, { n: '個人單打報名費', k: 'single', q: '' }, { n: '個人雙打報名費', k: 'double', q: '' }], prize: { team: [3000, 2000, 1000], ind: [1000, 800, 300] } });
 
 /** 把報名設定與填好的資料合成一份，沒填的用自動值，都沒有就標成空白 */
-export function resolve(plan, settings) {
+export function resolve(plan, settings, link = {}) {
   const s = { ...defaultSettings(), ...(settings || {}) }, t = s.timeline || {}, days = s.dates || [];
   const y = (D(days[0]) || new Date()).getFullYear() - 1911;
   const demoBank = !s.bank || /示範/.test(s.bank.name || '') || !s.bank.account;
   const auto = {
     ...AUTO, mail: s.contactMail || '',
-    s_book: '9 月初', s_ann: '9 月初', s_apply: '9 月中', s_rule: '9 月底', s_reg: t.open ? `${mdOnly(t.open)} 至 ${mdOnly(t.close)}` : '',
-    s_draw: md(t.drawAt), s_pub: md(t.publish), s_play: days.filter(Boolean).map(mdOnly).join('、'), s_result: md(plus(days[days.length - 1], 1)), s_report: md(plus(days[days.length - 1], 5)),
+...(link.crew ? Object.fromEntries([['chief', '總召'], ['sec', '執秘'], ['comp', '競賽'], ['pr', '文宣'], ['fin', '總務'], ['site', '場務']].map(([k, r]) => [k, link.crew(r)])) : {}),
+    s_reg: t.open ? `${mdOnly(t.open)} 至 ${mdOnly(t.close)}` : '', s_draw: md(t.drawAt), s_pub: md(t.publish), s_play: days.filter(Boolean).map(mdOnly).join('、'),
+    ...(link.time || {}),
   };
   const raw = k => String(plan.v[k] ?? '').trim() || auto[k] || '';
   const ev = s.events || {}, fee = k => Number((ev[k] || {}).fee) || 0;
@@ -78,6 +79,8 @@ export function dateIssues(c) {
   const t = c.t, out = [], v = k => +(D(t[k]) || NaN), end = c.days.length ? +D(c.days[0]) : NaN;
   if (c.demoBank) out.push('報名設定還沒填匯款帳號');
   const seq = [['open', '開始報名'], ['close', '報名截止'], ['waitMailStart', '開始寄候補信'], ['waitMailEnd', '候補信寄完'], ['waitPayEnd', '候補匯款截止'], ['editClose', '名單修改截止'], ['drawAt', '抽籤'], ['publish', '公布籤表']];
+  // 報名通常三週左右：差太多多半是年份填錯
+  if (v('close') - v('open') > 60 * 864e5) out.push(`報名期間有 ${Math.round((v('close') - v('open')) / 864e5)} 天，請確認開始報名的日期`);
   for (let i = 1; i < seq.length; i++) if (v(seq[i][0]) < v(seq[i - 1][0])) out.push(`${seq[i][1]}早於${seq[i - 1][1]}`);
   if (v('publish') > end) out.push('公布籤表晚於比賽日期');
   return out;
@@ -94,7 +97,6 @@ export function planView(c, tab) {
   const f = (k, label, o = {}) => { const own = String(c.plan.v[k] ?? '').trim(), val = own || c.auto[k] || ''; const cls = own && c.auto[k] ? 'chg' : !val ? 'need' : '';
     return `<label class="pf ${o.wide ? 'w' : ''}"><span>${label}</span>${o.area ? `<textarea rows="${o.area}" data-pv="${k}" class="${cls}">${esc(val)}</textarea>` : `<input data-pv="${k}" class="${cls}" value="${esc(val)}" ${o.num ? 'inputmode="numeric"' : ''}>`}</label>`; };
   if (tab === 'staff') return `<h3>籌備委員</h3><div class="pfg">${STAFF.map(([k, l]) => f(k, l)).join('')}</div><h3>審判與裁判</h3><div class="pfg">${JURY.map(([k, l]) => f(k, l, { wide: k === 'jury' || k === 'refs' })).join('')}</div>`;
-  if (tab === 'time') return `<div class="pfg">${SCHED.map(([k, l]) => f(k, l)).join('')}</div>`;
   if (tab === 'money') {
     const inp = (a, i, k, v, ph = '') => `<input data-p${a}="${i}|${k}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" ${k === 'n' || k === 'u' ? '' : 'inputmode="numeric"'} class="${k === 'n' ? 'nm' : k === 'u' ? 'un' : 'nu'}">`;
     const pr = (g, i, l) => `<label class="pf"><span>${l}</span><input data-pprize="${g}|${i}" inputmode="numeric" value="${c.prize[g][i]}"></label>`;
@@ -106,7 +108,7 @@ export function planView(c, tab) {
       <h3>獎金</h3><div class="pfg p3">${pr('team', 0, '團體冠軍')}${pr('team', 1, '團體亞軍')}${pr('team', 2, '團體季軍')}${pr('ind', 0, '個人冠軍')}${pr('ind', 1, '個人亞軍')}${pr('ind', 2, '個人季軍')}</div>`;
   }
   const line = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`, dt = v => esc(roc(v, false)).split(BLANK).join('未填');
-  return `<div class="row"><h3>報名設定</h3><span class="spacer"></span><a class="btn ghost sm" href="../reg/admin.html">${icon('edit')}修改</a></div>
+  return `<div class="row"><h3>報名設定</h3><span class="spacer"></span><a class="btn ghost sm" href="../prep/">比賽日期</a><a class="btn ghost sm" href="../reg/admin.html">${icon('edit')}修改</a></div>
     <dl class="pfs">${line('名稱', esc(c.title))}${line('比賽', c.days.filter(Boolean).map(dt).join('、') || '未填')}${line('報名', `${dt(c.t.open)} 至 ${dt(c.t.close)}`)}${line('抽籤', dt(c.t.drawAt))}${line('帳號', c.demoBank ? '<b class="bad">未填</b>' : `${esc(c.bank.name)}（${esc(c.bank.code)}）${esc(c.bank.account)}`)}</dl>
     <h3>聯絡與匯款</h3><div class="pfg">${f('cname', '聯絡人')}${f('cphone', '聯絡電話')}${f('mail', '聯絡信箱')}${f('holder', '匯款戶名')}</div>
     <h3>單位與場地</h3><div class="pfg">${f('host', '主辦單位')}${f('org', '承辦單位')}${f('adv', '指導單位', { wide: true })}${f('venue', '比賽地點', { wide: true })}${f('drawAt', '抽籤地點', { wide: true })}${f('day1', '第一天組別')}${f('day2', '第二天組別')}${f('ball', '比賽用球')}${f('month', '企劃書月份', { num: true })}</div>

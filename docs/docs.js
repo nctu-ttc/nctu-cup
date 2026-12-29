@@ -4,11 +4,13 @@ import { getState, subscribe, useHold } from '../live/js/store.js';
 import { derive } from '../live/js/model.js';
 import { sysNav, staffHead, toast, esc, icon } from '../live/js/ui.js';
 import { FIREBASE, ROOT, REG_ROOT, ADMINS } from '../live/js/config.js';
-import { docsForms, docsClick, docsInput, docsAction, unitFees, applyDesk, useRemote, mergeStaff, cfg, usePrize } from '../live/js/docs.js';
+import { setSpec, docsForms, docsClick, docsInput, docsAction, unitFees, applyDesk, useRemote, mergeStaff, cfg, usePrize } from '../live/js/docs.js';
 import { rareListOf } from '../live/js/rare.js';
 import { signinWord } from '../live/js/units.js';
-import { timelineView, listRows } from './timeline.js';
+import { timelineView, listRows, setting, ALL, WAYS } from './timeline.js';
+import { todoList, rough, mdw, crewOf, crewForm, crewSeed, whoSelect } from '../prep/tasks.js';
 import { unitFromTeam, looseKey } from '../js/schools.js';
+import { defaultSettings } from '../reg/js/model.js';
 import { emptyPlan, resolve, missing, dateIssues, carry, planView } from './plan.js';
 
 const base = new URL('../', import.meta.url).href;
@@ -38,24 +40,36 @@ const N = Number(REG_ROOT.slice(1)), PLAN = `t${N}/desk/plan`;
 let plan = null, prev = null, settings = null, tab = 'base', view = 'time', busy = '', parkOpen = false;
 let prt = {}, prevPrt = {}, desk = {}; // 影印設定（這一屆、上一屆）、大會台的停車證與點單權限
 const cp = x => JSON.parse(JSON.stringify(x));
-const ctx = () => resolve(plan, settings);
-usePrize(() => (plan && ROOT === `t${N}` ? resolve(plan, settings).prize : null));
+let crewRaw = {}, todo = {}, prevTodo = {}, flt = { w: '', by: '', todo: false }; // 幹部名單（和交接同一份）、籌備時程、時間軸的篩選
+const crew = () => crewOf(crewRaw), names = r => crew().filter(x => x.r.startsWith(r)).map(x => x.n).filter(Boolean).join('、');
+const tasks = () => todoList({ ...defaultSettings(), ...(settings || {}) }, todo, prevTodo);
+/** 企劃書的籌備時程、籌備委員：跟著籌備時程頁與幹部名單 */
+const ctx = () => { const d = Object.fromEntries(tasks().map(t => [t.id, t.date])); return resolve(plan, settings, { crew: names, time: { s_book: rough(d.book), s_ann: rough(d.ann), s_apply: rough(d.apply), s_rule: rough(d.pubrule), s_result: mdw(d.result), s_report: mdw(d.report) } }); };
+/** 選的是人名時，也算進他擔任的職位 */
+const isBy = (v, who) => v === who || crew().some(x => (x.r === v && x.n.split(/[、,，\s]+/).includes(who)) || (x.r === who && x.n.split(/[、,，\s]+/).includes(v)));
+usePrize(() => (plan && ROOT === `t${N}` ? ctx().prize : null));
 const isEmpty = p => !Object.values(p.v || {}).some(Boolean) && !p.exp.some(x => x.p);
 // 填資料的分頁：前四個是文件資料，後兩個跟著大會台的籤表
-const TABS = [['base', '基本'], ['staff', '人員'], ['time', '時程'], ['money', '經費'], ['rc', '繳費證明'], ['ref', '裁判簽到']];
+const TABS = [['base', '基本'], ['staff', '人員'], ['who', '負責人'], ['money', '經費'], ['rc', '繳費證明'], ['ref', '裁判簽到']];
 function pageView(s) {
   const c = ctx(), miss = missing(c), D = derive(s), units = unitsOf(s), forms = docsForms(s, D, { units, synced });
-  const steps = [['填資料', '填一次，每份文件一起帶入'], ['下載', '照時間軸由上往下'], ['檢查', '印前核對，並和往年比較'], ['印好打勾', '大家都看得到進度']];
-  const top = `<div class="dtop"><div class="pills"><button class="${view === 'time' ? 'on' : ''}" data-dview="time">時間軸</button><button class="${view === 'fill' ? 'on' : ''}" data-dview="fill">填資料${miss.length ? `<span class="n">${miss.length}</span>` : ''}</button></div><span class="muted">${esc(c.ed)}</span></div>`;
+  const steps = [['填資料', '填一次，每份文件一起帶入'], ['下載', ''], ['檢查', '印前核對，並和往年比較'], ['印好打勾', '']];
+  const top = `<div class="dtop"><div class="pills"><button class="${view === 'time' ? 'on' : ''}" data-dview="time">時間軸</button><button class="${view === 'fill' ? 'on' : ''}" data-dview="fill">填資料${miss.length ? `<span class="n">${miss.length}</span>` : ''}</button></div><span class="edtag">${esc(c.ed)}</span></div>`;
   if (view === 'fill') {
-    const warn = dateIssues(c), own = tab !== 'rc' && tab !== 'ref', n = k => miss.filter(x => x.tab === k).length;
+    const warn = dateIssues(c), own = !['rc', 'ref'].includes(tab), n = k => miss.filter(x => x.tab === k).length;
     return `${top}<div class="dfill"><nav>${TABS.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-ptab="${k}">${l}${n(k) ? `<span class="n">${n(k)}</span>` : ''}</button>`).join('')}</nav><div class="docs pform">
-      ${own && isEmpty(plan) ? `<div class="row"><span class="spacer"></span><button class="btn ghost sm" data-pcarry>${icon('download')}帶入上屆</button></div>` : ''}${own && warn.length ? `<div class="alertbox">${warn.map(esc).join('<br>')}</div>` : ''}${own ? planView(c, tab) : forms[tab]}</div></div>`;
+      ${own && isEmpty(plan) ? `<div class="row"><span class="spacer"></span><button class="btn ghost sm" data-pcarry>${icon('download')}帶入上屆</button></div>` : ''}${own && warn.length ? `<div class="alertbox">${warn.map(esc).join('<br>')}</div>` : ''}${tab === 'who' ? whoView() : own ? planView(c, tab) : forms[tab]}</div></div>`;
   }
   const evs = ['男團', '女團', '社團', '男單', '女單', '男雙', '女雙'].filter(e => D.events.some(y => y.name === e)), draw = evs.length > 0, wait = '匯入籤表後產生';
   const ms = D.events.reduce((a, e) => a + e.matches.length, 0), teams = D.events.filter(e => e.team).reduce((a, e) => a + e.groups.reduce((b, g) => b + g.teams.filter(Boolean).length, 0), 0);
   const has = { book: ROOT === `t${N}` && draw, rcpt: !draw ? wait : forms.on ? true : { go: 'rc' }, sign: draw || wait, lu: teams ? true : wait, rare: draw || wait, slips: draw || wait, chart: draw || wait, time: ((s.sched || {}).slots || []).length ? true : '匯入時間表後產生', lots: D.events.some(e => e.team && e.final && e.final.size) || '決賽籤表規劃好後產生', ref: forms.refs ? true : { go: 'ref' } };
-  return `${top}<ol class="dsteps">${steps.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>${timelineView({ c, prt, prevPrt, pages: pagesOf(s, D, forms, ms, teams), has, miss: k => miss.filter(x => x.docs.includes(k)).length, busy, evs, parks: ROOT === `t${N}` ? Object.values(desk.parking || {}).reduce((a, x) => a + (Number(x) || 0), 0) : 0, parkOpen, other: draw && ROOT !== `t${N}` ? s.edition || '上一屆' : '' })}`;
+  const people = [...new Set(crew().flatMap(x => [x.r, ...x.n.split(/[、,，\s]+/)]).filter(Boolean))];
+  const bar = `<div class="dflt"><div class="pills">${[['', '全部'], ...WAYS.map(w => [w, w])].map(([k, l]) => `<button class="${flt.w === k ? 'on' : ''}" data-fw="${k}">${l}</button>`).join('')}</div>${people.length ? `<select data-fby aria-label="負責人"><option value="">全部負責人</option>${people.map(n => `<option ${n === flt.by ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<label><input type="checkbox" data-ftodo ${flt.todo ? 'checked' : ''}>未完成</label></div>`;
+  return `${top}<ol class="dsteps">${steps.map(([a, b]) => `<li><b>${a}</b>${b ? `<span>${b}</span>` : ''}</li>`).join('')}</ol>${bar}${timelineView({ c, flt: { ...flt, is: isBy }, who: (v, at) => whoSelect(crew(), v, at, '', esc), ruleDay: (tasks().find(t => t.id === 'pubrule') || {}).date, prt, prevPrt, pages: pagesOf(s, D, forms, ms, teams), has, miss: k => miss.filter(x => x.docs.includes(k)).length, busy, evs, parks: ROOT === `t${N}` ? Object.values(desk.parking || {}).reduce((a, x) => a + (Number(x) || 0), 0) : 0, parkOpen, other: draw && ROOT !== `t${N}` ? s.edition || '上一屆' : '' })}`;
+}
+/** 填資料的「負責人」：幹部名單，以及每份文件由誰負責（時間軸上也可以改） */
+function whoView() {
+  return `<h3>幹部</h3>${crewForm(crew(), esc, icon)}<h3>每份文件</h3><div class="wlist">${ALL.map(it => `<label><span>${esc(it.name)}${it.note ? `<i>${it.note}</i>` : ''}</span>${whoSelect(crew(), setting(it, prt, prevPrt).by, `data-pk="${it.id}|by"`, '', esc)}</label>`).join('')}</div>`;
 }
 /** 每份幾張 */
 function pagesOf(s, D, forms, ms, teams) {
@@ -67,13 +81,13 @@ import('./prints.js').then(m => { P = m; if (plan && gate.admin) render(); });
 
 /** 時間軸上的列印按鈕 */
 async function doPrint(k) {
+  const it = ALL.find(x => x.id === k), v = it ? setting(it, prt, prevPrt) : null, size = v && v.size; setSpec(v && it.sizes.length ? { color: v.color, size: v.size, native: k === 'chart' || k === 'time' } : null);
   const s = getState(), D = derive(s), ed = ctx().ed, old = { rcpt: 'rcpt', rare: 'rare', blank: 'blank', split: 'split', slips: 'slips', lots: 'lots', award: 'award', qr: 'qr', ref: 'refsign' }[k];
   if (old) { docsClick({ doc: old }, s, D, { units: unitsOf(s) }); return; }
   if (!P) P = await import('./prints.js');
-  const size = (listRows({ prt, prevPrt, pages: {} }).find(r => r.id === k) || {}).size;
   if (k === 'stu') P.studentCards(s, ed); else if (k === 'lu') await P.lineupSheets(D, desk.teamacl); else if (k === 'chart') P.charts(s, D, size); else if (k === 'time') P.timeSheet(s, size);
   else if (k === 'num') P.tableNumbers(s); else if (k === 'signw') P.signs(ed, '白'); else if (k === 'signy') P.signs(ed, '黃');
-  else if (k === 'list') { const u = unitsOf(s), f = docsForms(s, D, { units: u, synced }); P.printList(ed, listRows({ prt, prevPrt, pages: pagesOf(s, D, f, D.events.reduce((a, e) => a + e.matches.length, 0), D.events.filter(e => e.team).reduce((a, e) => a + e.groups.reduce((b, g) => b + g.teams.filter(Boolean).length, 0), 0)) })); } else if (k === 'sign') {
+  else if (k === 'list') { const u = unitsOf(s), f = docsForms(s, D, { units: u, synced }); P.printList(ed, listRows({ prt, prevPrt, flt: { ...flt, is: isBy }, pages: pagesOf(s, D, f, D.events.reduce((a, e) => a + e.matches.length, 0), D.events.filter(e => e.team).reduce((a, e) => a + e.groups.reduce((b, g) => b + g.teams.filter(Boolean).length, 0), 0)) })); } else if (k === 'sign') {
     await loadZip(); const a = document.createElement('a'); a.href = URL.createObjectURL(await signinWord({ ...s, parking: desk.parking || {}, receipt: desk.receipt || {} })); a.download = `${s.edition || ''}交大盃簽到單.docx`; document.body.append(a); a.click(); a.remove();
   }
 }
@@ -100,7 +114,8 @@ function savePlan(...keys) {
 }
 async function loadPlan() {
   const { db, database } = await sdk(), get = p => db.get(db.ref(database, p)).then(x => parse(x.val())).catch(() => null);
-  const [a, b, st, p1, p0] = await once(() => Promise.all([db.get(db.ref(database, PLAN)).then(x => parse(x.val())), get(`t${N - 1}/desk/plan`), get(`reg/${REG_ROOT}/settings`), get(`t${N}/desk/prt`), get(`t${N - 1}/desk/prt`)]));
+  const [a, b, st, p1, p0, cr, t1, t0] = await once(() => Promise.all([db.get(db.ref(database, PLAN)).then(x => parse(x.val())), get(`t${N - 1}/desk/plan`), get(`reg/${REG_ROOT}/settings`), get(`t${N}/desk/prt`), get(`t${N - 1}/desk/prt`), get(`handover/e${N}`), get(`t${N}/desk/todo`), get(`t${N - 1}/desk/todo`)]));
+  crewRaw = cr || {}; todo = t1 || {}; prevTodo = t0 || {};
   prt = p1 || {}; prevPrt = p0 || {};
   plan = { ...emptyPlan(), ...(a || {}) }; prev = b; settings = st;
 }
@@ -132,14 +147,21 @@ async function prevSchools() {
   plan.v.schools = [...m.values()].sort((a, b) => a.localeCompare(b, 'zh-Hant')).join('、'); savePlan('v.schools'); render(); toast(`${m.size} 校`);
 }
 const num = v => { const n = String(v).replace(/[^\d.]/g, ''); return n === '' ? '' : Number(n); };
+const crewSave = up => once(() => fb.db.update(fb.db.ref(fb.database, `handover/e${N}`), up)).catch(e => toast(`儲存失敗：${e.message}`));
 /** 文件資料的輸入框 */
 function planInput(t) {
   const d = t.dataset;
+  if (d.crew) { const [id, k] = d.crew.split('|'), v = t.value.trim(); if (k === 'r' && !v) return true; crewRaw[id] = { ...crewRaw[id], [k]: v }; crewSave({ [`${id}/${k}`]: v || null }); return true; }
+  if ('fby' in d) { flt.by = t.value; return true; }
+  if ('ftodo' in d) { flt.todo = t.checked; return true; }
   if (d.pk) { const [id, k] = d.pk.split('|'); if (k === 'ok' && t.checked && id !== 'park' && !(prt[id] || {}).chk) toast('還沒檢查，請核對內容並和往年比較'); savePrt(id, k, k === 'ok' || k === 'chk' ? t.checked : k === 'q' ? num(t.value) : t.value.trim()); return true; }
   if (d.pv) { const v = t.value.trim(); if (v && v !== ctx().auto[d.pv]) plan.v[d.pv] = v; else delete plan.v[d.pv]; savePlan(`v.${d.pv}`); } else if (d.pexp) { const [i, k] = d.pexp.split('|'); plan.exp[i][k] = k === 'n' || k === 'u' ? t.value.trim() : num(t.value); savePlan('exp'); } else if (d.pinc) { const [i, k] = d.pinc.split('|'); plan.inc[i][k] = num(t.value); savePlan('inc'); } else if (d.pprize) { const [g, i] = d.pprize.split('|'); plan.prize = cp(plan.prize); plan.prize[g][i] = num(t.value) || 0; savePlan('prize'); } else return false;
   return true;
 }
 function planClick(d) {
+  if ('fw' in d) { flt.w = d.fw; render(); return true; }
+  if ('crewadd' in d) { const up = crewSeed(crew()); Object.assign(crewRaw, up); crewSave(up); render(); return true; }
+  if (d.crewdel) { const x = crewRaw[d.crewdel]; if (x.n && !confirm(`刪除「${x.r}」？`)) return true; delete crewRaw[d.crewdel]; crewSave({ [d.crewdel]: null }); render(); return true; }
   if (d.dview) { view = d.dview; render(); scrollTo(0, 0); return true; }
   if (d.go) { view = 'fill'; tab = d.go; render(); scrollTo(0, 0); return true; }
   if (d.prt) { doPrint(d.prt).catch(e => toast(`失敗：${e.message}`)); return true; }
@@ -200,7 +222,7 @@ document.addEventListener('click', async ev => {
     else au.signOut(auth);
     return;
   }
-  const pt = ev.target.closest('[data-dview],[data-go],[data-prt],[data-parkopen],[data-ptab],[data-pneed],[data-pexpadd],[data-pexpdel],[data-pcarry],[data-pschools],[data-paper]');
+  const pt = ev.target.closest('[data-fw],[data-crewadd],[data-crewdel],[data-dview],[data-go],[data-prt],[data-parkopen],[data-ptab],[data-pneed],[data-pexpadd],[data-pexpdel],[data-pcarry],[data-pschools],[data-paper]');
   if (pt) { planClick(pt.dataset); return; }
   const t = ev.target.closest('[data-rcload],[data-shadd],[data-shdel],[data-rfparse],[data-rfdel],[data-rcall]'); if (!t) return;
   const s = getState(), d = t.dataset;
@@ -211,10 +233,10 @@ document.addEventListener('click', async ev => {
   if (docsAction(d)) render();
 });
 // 重畫後游標回到原本的格子（按 Tab 跳下一格時不會跑掉）
-const refocus = fn => { setTimeout(() => { const a = document.activeElement, k = a && ['pv', 'pexp', 'pinc', 'pprize', 'pk'].find(x => a.dataset && a.dataset[x]), v = k && a.dataset[k]; fn(); if (k) { const el = document.querySelector(`[data-${k}="${CSS.escape(v)}"]`); if (el) { el.focus({ preventScroll: true }); if (el.select) el.select(); } } }); };
+const refocus = fn => { setTimeout(() => { const a = document.activeElement, k = a && ['pv', 'pexp', 'pinc', 'pprize', 'pk', 'crew'].find(x => a.dataset && a.dataset[x]), v = k && a.dataset[k]; fn(); if (k) { const el = document.querySelector(`[data-${k}="${CSS.escape(v)}"]`); if (el) { el.focus({ preventScroll: true }); if (el.select) el.select(); } } }); };
 const onInput = ev => { if (planInput(ev.target)) { if (ev.type === 'change') refocus(render); return; } const r = docsInput(ev.target); if (r) render(); };
 document.addEventListener('change', onInput);
-document.addEventListener('input', ev => { if (!Object.keys(ev.target.dataset).some(k => /^p(v|exp|inc|prize|k)$/.test(k)) && ev.target.matches('input:not([type=checkbox]):not([type=number]), textarea:not([data-rfpaste])')) docsInput(ev.target); });
+document.addEventListener('input', ev => { if (!Object.keys(ev.target.dataset).some(k => /^(p(v|exp|inc|prize|k)|crew|fby|ftodo)$/.test(k)) && ev.target.matches('input:not([type=checkbox]):not([type=number]), textarea:not([data-rfpaste])')) docsInput(ev.target); });
 subscribe(() => { const a = document.activeElement; if (!a || !/INPUT|SELECT|TEXTAREA/.test(a.tagName)) render(); });
 render();
 // 登入狀態：管理員才顯示文件，並自動同步大會台的資料

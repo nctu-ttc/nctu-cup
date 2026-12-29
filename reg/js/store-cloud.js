@@ -5,7 +5,8 @@
 //   acl/報名id   誰能管理這筆報名（擁有者 o、共同管理 e）
 //   mine/信箱    每個帳號能管理哪些報名
 // 時間一律用資料庫的伺服器時間，報名先後無法從瀏覽器竄改。
-import { FIREBASE, ADMINS, REG_ROOT } from '../../live/js/config.js';
+import { FIREBASE, ADMINS, REG_ROOT, CUR_ED } from '../../live/js/config.js';
+import { metaWith } from '../../live/js/sync.js';
 import { defaultSettings, norm } from './model.js';
 
 const ED = `reg/${REG_ROOT}`;
@@ -207,4 +208,11 @@ export function update(fn) {
     alert(msg);
     throw err;
   });
+}
+
+/** 大會台和報名是同一屆時，把名稱、屆數、比賽日期也寫到大會台 */
+export async function syncLive(settings) {
+  if (REG_ROOT !== `r${CUR_ED}`) return;
+  const r = db.ref(database, `t${CUR_ED}/pub/meta`);
+  try { await use(async () => { const m = metaWith((await db.get(r)).val(), settings); if (m) await db.set(r, m); }); } catch (e) { /* 成績鎖定後不能改，維持原樣 */ }
 }

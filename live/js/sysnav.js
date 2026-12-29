@@ -2,7 +2,7 @@
 // 自己帶樣式，抽籤系統（另一份 CSS）也能直接用。
 const GROUPS = [
   ['比賽當天', [['desk', '大會台', 'live/desk.html'], ['live', '賽程', 'live/'], ['ref', '裁判紀錄區', 'live/ref.html'], ['checkin', '簽到處', 'live/checkin.html'], ['lost', '失物招領', 'lost/admin.html']]],
-  ['籌辦', [['regadmin', '報名管理', 'reg/admin.html'], ['draw', '抽籤系統', 'draw/'], ['docs', '文件', 'docs/'], ['venue', '場佈地圖', 'venue/'], ['manage', '場務管理', 'venue/manage.html'], ['handover', '交接', 'handover/'], ['guide', '功能總覽', 'guide/']]],
+  ['籌辦', [['prep', '籌備時程', 'prep/'], ['regadmin', '報名管理', 'reg/admin.html'], ['draw', '抽籤系統', 'draw/'], ['docs', '文件', 'docs/'], ['venue', '場佈地圖', 'venue/'], ['manage', '場務管理', 'venue/manage.html'], ['handover', '交接', 'handover/'], ['guide', '功能總覽', 'guide/']]],
 ];
 const CHEV = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 

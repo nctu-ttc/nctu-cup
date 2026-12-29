@@ -1,7 +1,8 @@
 // 報名管理：報名回覆、名額、候補遞補、繳費對帳、修改紀錄、設定（含常見問題）
 import { GROUPS, EVENTS, KIND, UNIT_WORD, STATUS_TEXT, PAY_TEXT, TL_LABEL, phase, quotaOf, waitRank, stOf, isCapped, timelineFrom, feeOf, payState, paidSum, leadOf, batchRegs, entryName, fmtMoney, fmtTime, fmtDT, fmtRange, noticeParts } from './model.js';
 import { sysNav } from '../../live/js/sysnav.js';
-import { getState, update, subscribe, resetDemo, DEMO, getUser, onUser, signIn, signOut, wipeRegs } from './store.js';
+import { getState, update, subscribe, resetDemo, DEMO, getUser, onUser, signIn, signOut, wipeRegs, syncLive } from './store.js';
+import { askSync, moveTl } from '../../live/js/sync.js';
 import '../../live/js/ui.js'; // 手機版的選單鈕
 import { esc, $, $$, icon, toast, header, demoBar } from './ui.js';
 
@@ -285,23 +286,42 @@ function histModal(s) {
 }
 /** 設定：改完一欄（離開欄位）就存那一欄。日期沒填完整、名稱清空時不存，避免官網日期或屆數消失 */
 let quiet = false; // 自己存的設定不重畫，免得打斷下一個欄位
-function saveField(el) {
+const D10 = v => { const m = String(v || '').match(/^(\d{4})-(\d\d)-(\d\d)(?:T(.{5}))?/); return m ? `${Number(m[1])}/${Number(m[2])}/${Number(m[3])}${m[4] ? ` ${m[4]}` : ''}` : v; };
+/** 這一欄屬於哪一類、改之前是什麼；不影響其他頁的欄位回傳 null */
+function syncOf(el, v) {
+  const s = getState().settings, d = el.dataset, lab = (el.closest('label') || { firstChild: {} }).firstChild.textContent || '';
+  if (d.tl) return ['tl', lab, D10((s.timeline || {})[d.tl]), D10(v)];
+  if (d.s === 'd0' || d.s === 'd1') return ['day', lab, D10(s.dates[d.s === 'd0' ? 0 : 1]), D10(v)];
+  if (['title', 'edition', 'sponsor'].includes(d.s)) return ['name', lab, s[d.s], v];
+  if (/^bank/.test(d.s || '')) return ['bank', lab, s.bank[{ bankName: 'name', bankCode: 'code', bankAcc: 'account' }[d.s]], v];
+  if (d.s === 'parkingPrice') return ['fee', lab, s.parkingPrice, v];
+  if (d.ev) { const [ev, k] = d.ev.split('|'), l = { quota: '上限', reserved: '主辦預留', fee: '報名費', min: '每隊最少人數', max: '每隊最多人數', nameMax: '隊名字數', perUnit: '每單位上限', perUnitOk: '每校正取' }[k]; return [k === 'fee' ? 'fee' : 'quota', `${ev}${l}`, s.events[ev][k] ?? '', Math.max(0, Number(v) || 0)]; }
+  return null;
+}
+async function saveField(el) {
   const v = el.value.trim(), d = el.dataset, badDate = x => !/^20\d\d-/.test(x);
   if ((d.tl || d.s === 'd0') && badDate(v)) return setStat('日期沒填完整，尚未儲存');
   if (d.s === 'd1' && v && badDate(v)) return;
   if (['title', 'edition', 'parkingPrice', 'payDays'].includes(d.s) && !v) return setStat('不能空白，尚未儲存');
+  // 改之前先列出會一起更新的地方；取消就還原
+  const y = syncOf(el, v), changed = y && String(y[2] ?? '') !== String(y[3] ?? ''), span = d.s === 'd0' ? Math.round((Date.parse(v) - Date.parse(getState().settings.dates[0])) / 864e5) || 0 : 0;
+  if (y && !changed) return;
+  const ans = y ? await askSync(y[0], [[y[1], y[2], y[3]]], span) : null;
+  if (y && !ans) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); render(); return; }
   quiet = true;
   const done = update(n => {
     const s = n.settings;
     if (d.tl) s.timeline = { ...s.timeline, [d.tl]: v };
     else if (d.ev) { const [ev, k] = d.ev.split('|'); s.events[ev][k] = Math.max(0, Number(v) || 0); }
-    else if (d.s === 'd0' || d.s === 'd1') { s.dates = [...s.dates]; s.dates[d.s === 'd0' ? 0 : 1] = v; }
+    else if (d.s === 'd0' || d.s === 'd1') { s.dates = [...s.dates]; s.dates[d.s === 'd0' ? 0 : 1] = v; if (d.s === 'd0' && span && s.dates[1]) s.dates[1] = moveTl({ x: s.dates[1] }, span).x; if (ans && ans.move) s.timeline = moveTl(s.timeline, span); }
     else if (/^bank/.test(d.s)) s.bank = { ...s.bank, [{ bankName: 'name', bankCode: 'code', bankAcc: 'account' }[d.s]]: v };
     else if (d.s === 'parkingPrice') s.parkingPrice = Number(v) || 0;
     else if (d.s === 'payDays') s.payDays = Number(v) || 3;
     else s[d.s] = v;
   });
   quiet = false;
+  if (d.s === 'd0' && span) render();
+  if (y && (y[0] === 'day' || y[0] === 'name')) syncLive(getState().settings);
   Promise.resolve(done).then(() => { const t = new Date(); setStat(`已自動儲存 ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`); }, () => setStat('儲存失敗'));
 }
 function setStat(t) { const el = $('#setstat'); if (el) el.textContent = t; toast(t); }
@@ -368,7 +388,7 @@ document.addEventListener('click', ev => {
   else if (d.failall) openMail(failMail(st, d.failall));
   else if (d.pmail) { const [rid, eid] = d.pmail.split('|'); const r = st.regs[rid]; openMail(promoteMail(st, r, r.entries.find(e => e.id === eid))); }
   else if ('hist' in d) { showHist = !showHist; render(); }
-  else if ('autotl' in d) { const tl = timelineFrom($('[data-s="d0"]').value); if (!tl) { toast('請先填比賽第一天'); return; } if (!confirm('依比賽第一天重新計算全部期程？目前填的期程會被取代。')) return; update(n => { n.settings.timeline = tl; }); render(); toast('已依比賽日期推算並儲存'); }
+  else if ('autotl' in d) { const tl = timelineFrom($('[data-s="d0"]').value); if (!tl) { toast('請先填比賽第一天'); return; } if (!confirm('依比賽第一天重新計算全部期程？目前填的期程會被取代，官網、報名頁、籌備時程、文件也會一起更新。')) return; update(n => { n.settings.timeline = tl; }); render(); toast('已依比賽日期推算並儲存'); }
   else if ('archive' in d) { if (!confirm('把目前的名額、費用、期程存成今年的往年紀錄？')) return; update(n => { const s = n.settings; const rec = { edition: s.edition, year: Number((s.dates[0] || '').slice(0, 4)) || 0, dates: s.dates.slice(), events: JSON.parse(JSON.stringify(s.events)), parkingPrice: s.parkingPrice, timeline: { ...s.timeline }, notes: [] }; s.history = (s.history || []).filter(h => h.edition !== s.edition).concat(rec); }); toast('已存到往年紀錄'); }
   else if (d.usehist) { const h = (st.settings.history || []).find(x => x.edition === d.usehist); if (h && confirm(`套用${h.edition}的名額、費用與各項目限制，期程依今年比賽第一天推算？`)) { update(n => { EVENTS.forEach(ev => { if (h.events[ev]) n.settings.events[ev] = { ...h.events[ev] }; }); if (h.parkingPrice) n.settings.parkingPrice = h.parkingPrice; const tl = timelineFrom(n.settings.dates[0]); if (tl) n.settings.timeline = tl; }); showHist = false; render(); toast('已套用，期程依今年比賽第一天推算'); } }
   else if ('qadd' in d) { readQa(); qaDraft.push({ id: Math.random().toString(36).slice(2, 8), q: '', a: '' }); qaTyping = true; drawQa(); }

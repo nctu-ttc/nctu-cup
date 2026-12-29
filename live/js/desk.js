@@ -17,6 +17,10 @@ import { bracketSvg } from './tree.js';
 import { normalizeTeamName, unitFromTeam, looseKey } from '../../js/schools.js';
 import { trackGameEdits, glogAdd, glogHtml, setGameBy } from './glog.js';
 import { initPad, sigImage, bigPad } from './sigpad.js';
+import { FIREBASE, REG_ROOT, CUR_ED, VIEW_ED } from './config.js';
+import { metaWith } from './sync.js';
+/** 大會台和報名系統是同一屆 */
+const SAME_REG = !LOCAL && !VIEW_ED && REG_ROOT === `r${CUR_ED}`;
 
 let tab = 'ctrl';
 let curEv = null;
@@ -1492,7 +1496,8 @@ function viewSetup(s) {
   // 依照準備順序編號；做完的步驟收起來顯示打勾，點標題可以再打開
   const t = s.dates || [], [aclN, aclAll] = aclDone(s);
   const steps = [
-    ['賽事', !!(s.title && s.edition && t[0]), `${esc(s.edition || '')} ${esc(t.filter(Boolean).join('、'))}`, `<div class="row">
+    ['賽事', !!(s.title && s.edition && t[0]), `${esc(s.edition || '')} ${esc(t.filter(Boolean).join('、'))}`, SAME_REG ? `<div class="row"><b>${esc(s.title)}</b><b>${esc(s.edition)}</b><b>${esc(t.filter(Boolean).join('、'))}</b><a class="btn ghost sm" href="../prep/" target="_blank" rel="noopener">${icon('edit')}修改日期</a>
+      <label>球桌數 <input type="number" min="2" max="60" data-set="tables" value="${s.tables}" style="width:80px"></label></div>` : `<div class="row">
       <label>名稱 <input type="text" data-set="title" value="${esc(s.title)}" style="width:120px"></label>
       <label>屆數 <input type="text" data-set="edition" value="${esc(s.edition)}" style="width:120px"></label>
       <label>球桌數 <input type="number" min="2" max="60" data-set="tables" value="${s.tables}" style="width:80px"></label>
@@ -2353,7 +2358,18 @@ subscribe((s, local) => {
     if (local || inModal) refreshScore(); else drawModal();
   }
 });
-onAuth(a => { if (a.error && (a.isAdmin || !a.cloud)) toast(a.error); if (a.isAdmin && lockOn == null) loadLock(); bgRender(); });
+/** 大會台打開時，名稱、屆數、日期和報名設定不同就換上報名設定的（只存一份，不用兩邊填） */
+let regDone = false;
+async function pullReg() {
+  if (!SAME_REG || regDone || !auth.isAdmin || !auth.loaded) return; regDone = true;
+  try {
+    const v = await fetch(`${FIREBASE.databaseURL}/reg/${REG_ROOT}/settings.json`).then(r => r.json()), r = typeof v === 'string' ? JSON.parse(v) : v; if (!r) return;
+    const s = getState(), m = metaWith({ title: s.title, edition: s.edition, dates: s.dates, annTitle: s.annTitle }, r); if (!m || lockOn) return;
+    update(st => { Object.assign(st, JSON.parse(m)); }); toast('賽事資料已依報名設定更新');
+  } catch (e) { /* 讀不到就維持原樣 */ }
+}
+subscribe(() => pullReg());
+onAuth(a => { pullReg(); if (a.error && (a.isAdmin || !a.cloud)) toast(a.error); if (a.isAdmin && lockOn == null) loadLock(); bgRender(); });
 setInterval(() => { const a = document.activeElement; if (!modal && !(a && /INPUT|SELECT/.test(a.tagName))) bgRender(); }, 30000);
 setInterval(noticePop, 15000);
 setInterval(() => { if (D) watchPendCheck(); }, 30000);

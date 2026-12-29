@@ -992,7 +992,8 @@ details.annmore2 > div { position: absolute; left: 0; bottom: calc(100% + 4px); 
 .tline .tk { width: 19px; height: 19px; margin: 0; accent-color: #14407f; }
 .tline .tn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .tline .ok .tn b { color: var(--muted); font-weight: 500; }
 .tline .ts { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.tline .pp { padding: 0 6px; border: 1px solid var(--line); font-size: 12px; line-height: 20px; } .tline .pp.y { background: #ffe27a; border-color: #f2b90c; }
+.tline .ts { gap: 5px; } .tline .ts select { appearance: none; padding: 3px 6px; text-align: center; cursor: pointer; }
+.tline .tr select.pp.c1 { background: #ffe27a; } .tline .tr select.pp.c2 { background: #cfe3ff; } .tline .tr select.pp.c3 { background: #cdeecf; } .tline .tr select.pp.c4 { background: #ffd9e3; }
 .tline .tp { font-size: 14px; color: var(--muted); }
 .tline .tr :is(input:not(.tk), select) { box-sizing: border-box; font: inherit; font-size: 14px; padding: 4px 6px; border: 1px solid transparent; background: #f3f6fb; }
 .tline .tr :is(input:not(.tk), select):is(:hover, :focus) { border-color: #14407f; background: #fff; }
@@ -1019,3 +1020,8 @@ details.annmore2 > div { position: absolute; left: 0; bottom: calc(100% + 4px); 
   .dfill { grid-template-columns: minmax(0, 1fr); gap: 18px; } .dfill nav { position: static; grid-template-columns: repeat(3, minmax(0, 1fr)); } .dfill nav button { padding: 10px 6px; text-align: center; } .dfill nav .n { margin-left: 4px; }
 }
 .pform :is(input:not([type]), input[type=number], textarea) { box-sizing: border-box; font: inherit; padding: 5px 8px; border: 1px solid var(--line); }
+.dflt { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; } .dflt select { padding: 6px 8px; font: inherit; border: 1px solid var(--line); background: #fff; } .dflt label { display: flex; align-items: center; gap: 6px; }
+.dsteps { align-items: center; } .dsteps li { min-height: 28px; align-content: center !important; }
+.crew { display: grid; gap: 8px; max-width: 620px; } .crew > div { display: grid; grid-template-columns: 110px minmax(0, 1fr) 40px; gap: 8px; align-items: center; } .crew > div:last-child { display: block; } .crew input { box-sizing: border-box; width: 100%; font: inherit; padding: 7px 9px; border: 1px solid var(--line); }
+.wlist { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; } .wlist label { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); } .wlist span { flex: 1; } .wlist i { font-style: normal; font-size: 12px; color: var(--muted); margin-left: 8px; } .wlist select { width: 130px; font: inherit; font-size: 14px; padding: 5px 7px; border: 1px solid var(--line); background: #fff; }
+@media (max-width: 620px) { .wlist { grid-template-columns: minmax(0, 1fr); } }

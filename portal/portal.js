@@ -5,6 +5,8 @@ import { toCn } from '../js/util.js';
 import { esc, icon, toast, sysNav, staffHead } from '../live/js/ui.js';
 import { mergeHistory } from '../live/js/history.js';
 import { newsInit, newsPanel, newsClick, newsToggle, newsInput, newsFile } from './news.js';
+import { todoList, nextUp, when, mdw, crewOf, roleNames } from '../prep/tasks.js';
+import { defaultSettings } from '../reg/js/model.js';
 import { siteInit, sitePanel, trafficPanel, siteToggle, siteClick, siteInput } from './siteadmin.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -39,11 +41,23 @@ au.onAuthStateChanged(auth, async user => {
   }
   if (st.base) db.goOnline(database);
   if (st.admin) loadMsgs();
+  if (st.admin) loadNext();
   if (st.base) moveNames().catch(err => toast(`裁判姓名移轉失敗：${/permission/i.test(err.message) ? '資料庫規則尚未更新' : err.message}`));
   if (st.base) off = db.onValue(db.ref(database, 'admins'), s => { st.list = s.val() || {}; render(); }, err => { st.error = /permission/i.test(err.message) ? '無法讀取管理員名單：資料庫規則尚未更新。請把 live/database.rules.json 的內容貼到 Firebase 的 Realtime Database 規則並發布。' : err.message; render(); });
   render();
 });
 
+/** 籌備時程的前三件：進來就知道接下來要做什麼 */
+let nx = null;
+async function loadNext() {
+  const n = Number(REG_ROOT.slice(1)), get = p => db.get(db.ref(database, p)).then(x => x.val());
+  if (!st.base) db.goOnline(database);
+  try {
+    const [s, a, b, c] = await Promise.all([get(`reg/${REG_ROOT}/settings`), get(`t${n}/desk/todo`), get(`t${n - 1}/desk/todo`), get(`handover/e${n}`)]);
+    const r = { ...defaultSettings(), ...(typeof s === 'string' ? JSON.parse(s) : s || {}) }; nx = { ed: r.edition, list: nextUp(todoList(r, a || {}, b || {})), crew: crewOf(c) }; render();
+  } catch (e) { /* 讀不到就不顯示 */ } finally { if (!st.base) db.goOffline(database); }
+}
+const nextPanel = () => (!nx ? '' : `<div class="pnext"><div class="pnh"><h2>接下來</h2><span class="edtag">${esc(nx.ed)}</span><span class="spacer"></span><a class="btn ghost sm" href="${base}prep/">籌備時程</a></div><div>${nx.list.map(t => { const w = when(t.date); return `<a href="${base}prep/#${t.id}"><span class="${w.late ? 'late' : w.soon ? 'soon' : ''}">${mdw(t.date)}　${w.t}</span><b>${esc(t.name)}</b><i>${esc(t.by || roleNames(nx.crew, t.role))}</i></a>`; }).join('')}</div></div>`);
 const fmtDate = ts => { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 /** 連結卡片；need：'admin' 要管理員登入（鎖頭）、'pass' 要裁判密碼（鑰匙） */
 const NEED = { admin: ['lock', '需管理員登入'], pass: ['key', '需裁判密碼'] };
@@ -67,7 +81,7 @@ function render() {
   }
   const tabs = ATABS.map(([k, t]) => `<button class="${atab === k ? 'on' : ''}" data-atab="${k}">${t}${k === 'msg' && unread() ? `<span class="tbadge">${unread()}</span>` : ''}</button>`).join('');
   let body = '';
-  if (atab === 'prep') body = `
+  if (atab === 'prep') body = `${nextPanel()}
     <p class="legend small muted"><span>${icon('lock')}需管理員登入</span><span>${icon('key')}需裁判密碼</span></p>
     <div class="sys">
       <div class="panel wide"><span class="when">開放報名到截止</span><h2>報名</h2>

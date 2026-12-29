@@ -13,3 +13,5 @@ export const onUser = fn => (impl.onUser ? impl.onUser(fn) : fn(getUser()));
 export const signIn = () => impl.signIn && impl.signIn();
 export const signOut = () => impl.signOut && impl.signOut();
 export const wipeRegs = () => (impl.wipeRegs ? impl.wipeRegs() : Promise.resolve());
+/** 比賽日期、名稱、屆數改了，大會台也一起換（示範模式不用） */
+export const syncLive = s => (impl.syncLive ? impl.syncLive(s) : Promise.resolve());
