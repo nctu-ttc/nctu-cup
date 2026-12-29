@@ -8,7 +8,7 @@ import { setSpec, docsForms, docsClick, docsInput, docsAction, unitFees, applyDe
 import { rareListOf } from '../live/js/rare.js';
 import { signinWord } from '../live/js/units.js';
 import { timelineView, listRows, setting, ALL, WAYS } from './timeline.js';
-import { todoList, rough, mdw, crewOf, crewForm, crewSeed, whoSelect } from '../prep/tasks.js';
+import { todoList, rough, mdw, crewOf, crewForm, crewSeed, crewInit, whoSelect } from '../prep/tasks.js';
 import { unitFromTeam, looseKey } from '../js/schools.js';
 import { defaultSettings } from '../reg/js/model.js';
 import { emptyPlan, resolve, missing, dateIssues, carry, planView } from './plan.js';
@@ -114,8 +114,8 @@ function savePlan(...keys) {
 }
 async function loadPlan() {
   const { db, database } = await sdk(), get = p => db.get(db.ref(database, p)).then(x => parse(x.val())).catch(() => null);
-  const [a, b, st, p1, p0, cr, t1, t0] = await once(() => Promise.all([db.get(db.ref(database, PLAN)).then(x => parse(x.val())), get(`t${N - 1}/desk/plan`), get(`reg/${REG_ROOT}/settings`), get(`t${N}/desk/prt`), get(`t${N - 1}/desk/prt`), get(`handover/e${N}`), get(`t${N}/desk/todo`), get(`t${N - 1}/desk/todo`)]));
-  crewRaw = cr || {}; todo = t1 || {}; prevTodo = t0 || {};
+  const [a, b, st, p1, p0, cr, t1, t0] = await once(() => Promise.all([db.get(db.ref(database, PLAN)).then(x => parse(x.val())), get(`t${N - 1}/desk/plan`), get(`reg/${REG_ROOT}/settings`), get(`t${N}/desk/prt`), get(`t${N - 1}/desk/prt`), db.get(db.ref(database, `handover/e${N}`)).then(x => x.val() || {}, () => null), get(`t${N}/desk/todo`), get(`t${N - 1}/desk/todo`)]));
+  crewRaw = crewInit(cr, cr && (up => crewSave(up))); todo = t1 || {}; prevTodo = t0 || {};
   prt = p1 || {}; prevPrt = p0 || {};
   plan = { ...emptyPlan(), ...(a || {}) }; prev = b; settings = st;
 }

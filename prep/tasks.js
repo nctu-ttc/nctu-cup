@@ -101,6 +101,12 @@ export function whoSelect(crew, val, attr, role, esc) {
 }
 /** 幹部名單的填寫區；欄位用 data-crew="id|r" 或 "id|n" */
 export const crewForm = (crew, esc, icon) => `<div class="crew">${crew.map(x => `<div><input data-crew="${esc(x.id)}|r" value="${esc(x.r)}" maxlength="20" aria-label="職位"><input data-crew="${esc(x.id)}|n" value="${esc(x.n)}" maxlength="80" placeholder="姓名，多位用、分開" aria-label="姓名">${x.t ? '<span></span>' : `<button class="btn ghost sm" data-crewdel="${esc(x.id)}" aria-label="刪除" title="刪除">${icon('close')}</button>`}</div>`).join('')}
-  <div><button class="btn ghost sm" data-crewadd>${icon('plus')}${crew.length ? '職位' : '載入常用職位'}</button></div></div>`;
+  <div><button class="btn ghost sm" data-crewadd>${icon('plus')}職位</button></div></div>`;
+/** 名單是空的就先放常用職位，負責人選單一開始就能選；write 收到要補寫的路徑（只寫職位與順序，不動姓名） */
+export const crewInit = (raw, write) => {
+  if (crewOf(raw).length) return raw;
+  const up = {}, out = {}; ROLES.forEach((r, i) => { const id = `r${i + 1}`; out[id] = { ...(raw || {})[id], r, o: i + 1 }; up[`${id}/r`] = r; up[`${id}/o`] = i + 1; });
+  if (write) write(up); return out;
+};
 /** 新增職位要寫進資料庫的內容 */
 export const crewSeed = crew => (crew.length ? { [`r${Date.now().toString(36)}`]: { r: '新職位', o: Math.max(...crew.map(x => x.o)) + 1 } } : Object.fromEntries(ROLES.map((r, i) => [`r${i + 1}`, { r, o: i + 1 }])));

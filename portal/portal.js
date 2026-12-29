@@ -57,7 +57,7 @@ async function loadNext() {
     const r = { ...defaultSettings(), ...(typeof s === 'string' ? JSON.parse(s) : s || {}) }; nx = { ed: r.edition, list: nextUp(todoList(r, a || {}, b || {})), crew: crewOf(c) }; render();
   } catch (e) { /* 讀不到就不顯示 */ } finally { if (!st.base) db.goOffline(database); }
 }
-const nextPanel = () => (!nx ? '' : `<div class="pnext"><div class="pnh"><h2>接下來</h2><span class="edtag">${esc(nx.ed)}</span><span class="spacer"></span><a class="btn ghost sm" href="${base}prep/">籌備時程</a></div><div>${nx.list.map(t => { const w = when(t.date); return `<a href="${base}prep/#${t.id}"><span class="${w.late ? 'late' : w.soon ? 'soon' : ''}">${mdw(t.date)}　${w.t}</span><b>${esc(t.name)}</b><i>${esc(t.by || roleNames(nx.crew, t.role))}</i></a>`; }).join('')}</div></div>`);
+const nextPanel = () => (!nx ? '' : `<div class="pnext"><div class="pnh"><h2>接下來</h2><span class="edtag">${esc(nx.ed)}</span><span class="spacer"></span><a class="btn ghost sm" href="${base}prep/">籌備時程</a></div><div>${nx.list.map(t => { const w = when(t.date); return `<a href="${base}prep/#${t.id}" class="${w.late ? 'over' : ''}"><span class="${w.late ? 'late' : w.soon ? 'soon' : ''}">${mdw(t.date)}　${w.t}</span><b>${esc(t.name)}</b><i>${esc(t.by || roleNames(nx.crew, t.role))}</i></a>`; }).join('')}</div></div>`);
 const fmtDate = ts => { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 /** 連結卡片；need：'admin' 要管理員登入（鎖頭）、'pass' 要裁判密碼（鑰匙） */
 const NEED = { admin: ['lock', '需管理員登入'], pass: ['key', '需裁判密碼'] };
@@ -103,13 +103,14 @@ function render() {
           <li>產生點單 Word 與 PDF</li>
           <li>估算並下載賽程時間表 Excel</li>
           <li>猛將資料庫可查詢歷屆名次</li>
+          <li>籌備時程：每件事何時做、誰負責、做完沒</li>
           <li>文件：QR code、生僻字表、小紙條、繳費證明、簽到表</li>
           <li>場佈地圖：立體場地、圍布與桌距</li>
           <li>場務管理：物品分配、教練借還提醒、給下一屆的備註</li>
           <li>交接：設定本屆幹部，幹部撰寫交接，查看歷屆交接</li>
         </ul>
         <p class="small muted">抽籤系統資料只存在使用中的電腦，換電腦前請先在系統內儲存專案檔。</p>
-        <div class="links">${link('抽籤系統', URLS.draw, false, 'admin')}${link('文件', base + 'docs/', false, 'admin')}${link('場佈地圖', base + 'venue/')}${link('場務管理', base + 'venue/manage.html', false, 'admin')}${link('交接', base + 'handover/', false, 'admin')}</div></div>
+        <div class="links">${link('籌備時程', base + 'prep/', false, 'admin')}${link('抽籤系統', URLS.draw, false, 'admin')}${link('文件', base + 'docs/', false, 'admin')}${link('場佈地圖', base + 'venue/')}${link('場務管理', base + 'venue/manage.html', false, 'admin')}${link('交接', base + 'handover/', false, 'admin')}</div></div>
 
       <div class="panel"><span class="when">比賽當日</span><h2>當日賽務系統</h2>
         <ul>

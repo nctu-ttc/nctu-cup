@@ -66,6 +66,6 @@ export function timelineView(x) {
   const vis = st.map(s => s.items.some(hit));
   const cnt = s => s.items.filter(i => setting(i, x.prt, x.prevPrt).ok).length;
   const now = st.findIndex(s => cnt(s) < s.items.length);
-  return `<div class="tline">${st.map((s, i) => { const n = cnt(s), all = n === s.items.length, late = !all && s.due && s.due <= today, due = md(s.due); return !vis[i] ? '' : `<section class="tst ${all ? 'done' : i === now ? 'now' : ''}"><span class="dot">${all ? icon('check') : i + 1}</span>
-    <header><h2>${s.t}</h2>${due !== BLANK ? `<span class="due ${late ? 'late' : ''}">${due}前</span>` : ''}<span class="spacer"></span>${s.tool || ''}<span class="cnt">${n} / ${s.items.length}</span></header>${s.html}</section>`; }).join('') || '<p class="muted">沒有符合的文件。</p>'}</div>`;
+  return `<div class="tline">${st.map((s, i) => { const n = cnt(s), all = n === s.items.length, late = !all && s.due && s.due < today, due = md(s.due); return !vis[i] ? '' : `<section class="tst ${all ? 'done' : i === now ? 'now' : ''}"><span class="dot">${all ? icon('check') : i + 1}</span>
+    <header><h2>${s.t}</h2>${due !== BLANK ? `<span class="due ${late ? 'late' : ''}">${due}前${late ? '　已超過預定時程' : ''}</span>` : ''}<span class="spacer"></span>${s.tool || ''}<span class="cnt">${n} / ${s.items.length}</span></header>${s.html}</section>`; }).join('') || '<p class="muted">沒有符合的文件。</p>'}</div>`;
 }

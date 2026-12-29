@@ -4,7 +4,7 @@ import { FIREBASE, ADMINS, CUR_ED, REG_ROOT } from '../live/js/config.js';
 import { esc, icon, toast, sysNav, staffHead } from '../live/js/ui.js';
 import { defaultSettings, TL_LABEL } from '../reg/js/model.js';
 import { askSync, moveTl, metaWith } from '../live/js/sync.js';
-import { PHASES, LINKS, todoList, nextUp, when, mdw, day, ymd, shift, diff, today, crewOf, crewForm, crewSeed, whoSelect, roleNames } from './tasks.js';
+import { PHASES, LINKS, todoList, nextUp, when, mdw, day, ymd, shift, diff, today, crewOf, crewForm, crewSeed, crewInit, whoSelect, roleNames } from './tasks.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/', base = new URL('../', import.meta.url).href;
 const N = Number(REG_ROOT.slice(1)), ROOT = `t${N}/desk/todo`, CREW = `handover/e${N}`;
@@ -23,7 +23,7 @@ const fail = e => toast(/permission/i.test(e.message || '') ? '無法儲存：�
 
 async function load() {
   const [s, a, b, c] = await once(() => Promise.all([get(`reg/${REG_ROOT}/settings`), get(ROOT), get(`t${N - 1}/desk/todo`).catch(() => null), get(CREW)]));
-  settings = { ...defaultSettings(), ...(parse(s) || {}) }; raw = a || {}; prev = b || {}; crewRaw = c || {}; st.data = true; st.err = '';
+  settings = { ...defaultSettings(), ...(parse(s) || {}) }; raw = a || {}; prev = b || {}; crewRaw = crewInit(c || {}, up => once(() => db.update(db.ref(database, CREW), up)).catch(() => {})); st.data = true; st.err = '';
 }
 au.onAuthStateChanged(auth, async u => {
   st.ready = true; st.user = u ? u.email : null; st.admin = !!u && ADMINS.includes(u.email);
@@ -47,7 +47,7 @@ function render() {
   const names = [...new Set(c.flatMap(x => x.n.split(/[、,，\s]+/)).filter(Boolean))], d = settings.dates || [];
   const views = [['list', '清單'], ['cal', '月曆'], ['crew', '幹部']];
   $('#main').innerHTML = `<div class="phd"><span class="edtag">${esc(settings.edition)}</span><div class="pd"><b>${mdw(d[0])}${d[1] ? `、${mdw(d[1])}` : ''}</b><span class="muted">${(n => (n > 0 ? `還有 ${n} 天` : n >= -1 ? '比賽中' : '已結束'))(diff(d[0], today()))}</span></div><button class="btn ghost sm" data-setday>${icon('edit')}比賽日期</button></div>
-    <div class="pnext"><h2>接下來</h2><div>${nextUp(all.filter(mine)).map(t => { const w = when(t.date); return `<button data-jump="${t.id}"><span class="${w.late ? 'late' : w.soon ? 'soon' : ''}">${mdw(t.date)}　${w.t}</span><b>${esc(t.name)}</b><i>${esc(t.by || roleNames(c, t.role))}</i></button>`; }).join('') || '<p class="muted">都完成了。</p>'}</div></div>
+    <div class="pnext"><h2>接下來</h2><div>${nextUp(all.filter(mine)).map(t => { const w = when(t.date); return `<button data-jump="${t.id}" class="${w.late ? 'over' : ''}"><span class="${w.late ? 'late' : w.soon ? 'soon' : ''}">${mdw(t.date)}　${w.t}</span><b>${esc(t.name)}</b><i>${esc(t.by || roleNames(c, t.role))}</i></button>`; }).join('') || '<p class="muted">都完成了。</p>'}</div></div>
     <div class="pbar"><div class="pills">${views.map(([k, l]) => `<button class="${st.view === k ? 'on' : ''}" data-view="${k}">${l}</button>`).join('')}</div><span class="spacer"></span>
       ${st.view === 'crew' ? '' : `<select data-who aria-label="負責人"><option value="">全部負責人</option>${[...c.map(x => x.r), ...names].map(n => `<option ${n === st.who ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><label class="ptg"><input type="checkbox" data-todo ${st.todo ? 'checked' : ''}>未完成</label><button class="btn ghost sm" data-add>${icon('plus')}事項</button>`}</div>
     ${st.view === 'crew' ? `<p class="muted small">和「交接」是同一份名單。</p>${crewForm(c, esc, icon)}` : st.view === 'cal' ? calView(list) : listView(all, list, c)}`;
@@ -64,14 +64,14 @@ function listView(all, list, c) {
 }
 function row(t, c) {
   const w = t.date ? when(t.date) : {}, op = st.open === t.id, k = f => `data-td="${esc(t.id)}|${f}"`, L = LINKS[t.link];
-  return `<div class="ptr ${t.ok ? 'ok' : ''}" id="t-${esc(t.id)}"><input type="checkbox" class="tk" ${k('ok')} ${t.ok ? 'checked' : ''} aria-label="完成">
+  return `<div class="ptr ${t.ok ? 'ok' : w.late ? 'over' : ''}" id="t-${esc(t.id)}"><input type="checkbox" class="tk" ${k('ok')} ${t.ok ? 'checked' : ''} aria-label="完成">
     <span class="pdt ${t.ok ? '' : w.late ? 'late' : w.soon ? 'soon' : ''}">${mdw(t.date)}${t.time ? `<i>${t.time}</i>` : ''}</span>
-    <button class="pnm" data-open="${esc(t.id)}" aria-expanded="${op}"><b>${esc(t.name)}</b>${icon(op ? 'chevup' : 'chevdown')}</button>
+    <button class="pnm" data-open="${esc(t.id)}" aria-expanded="${op}"><b>${esc(t.name)}</b>${!t.ok && w.late ? '<em>已超過預定時程</em>' : ''}${icon(op ? 'chevup' : 'chevdown')}</button>
     ${whoSelect(c, t.by, `${k('by')} aria-label="負責人"`, t.role, esc)}
     <span class="plk">${L ? `<a href="${base}${L[1]}" target="_blank" rel="noopener">${L[0]}</a>` : ''}</span></div>
     ${op ? `<div class="pmore">${t.linked ? `<p>日期取自報名設定的「${TL_LABEL[t.tl]}」 <button class="btn ghost sm" data-settl="${t.tl}">${icon('edit')}修改</button></p>` : `<label>日期<input type="date" ${k('off')} value="${t.date}"></label>`}
       <label>檢查人${whoSelect(c, t.chk, k('chk'), '', esc)}</label><label class="w">事項<input ${k('name')} value="${esc(t.name)}" maxlength="80"></label><label class="w">說明<textarea ${k('note')} rows="${Math.min(8, Math.max(2, t.note.split('\n').length + 1))}">${esc(t.note)}</textarea></label>
-      <div class="w"><button class="btn ghost sm" data-del="${esc(t.id)}">${icon('close')}刪除</button></div></div>` : t.note ? `<p class="pnote">${esc(t.note).replace(/\n/g, '<br>')}</p>` : ''}`;
+      <div class="w"><button class="btn ghost sm" data-del="${esc(t.id)}">${icon('close')}刪除</button></div></div>` : t.note && !t.ok ? `<p class="pnote ${w.late ? 'over' : ''}">${esc(t.note).replace(/\n/g, '<br>')}</p>` : ''}`;
 }
 /** 月曆：從第一件事的月份排到比賽後一個月，賽後很久的（封存）不放 */
 function calView(list) {
