@@ -45,7 +45,7 @@ const isEmpty = p => !Object.values(p.v || {}).some(Boolean) && !p.exp.some(x =>
 const TABS = [['base', '基本'], ['staff', '人員'], ['time', '時程'], ['money', '經費'], ['rc', '繳費證明'], ['ref', '裁判簽到']];
 function pageView(s) {
   const c = ctx(), miss = missing(c), D = derive(s), units = unitsOf(s), forms = docsForms(s, D, { units, synced });
-  const steps = [['填資料', '填一次，每份文件一起帶入'], ['下載或列印', '照時間軸由上往下'], ['打勾', '印好的打勾，大家都看得到']];
+  const steps = [['填資料', '填一次，每份文件一起帶入'], ['下載', '照時間軸由上往下'], ['檢查', '印前核對，並和往年比較'], ['印好打勾', '大家都看得到進度']];
   const top = `<div class="dtop"><div class="pills"><button class="${view === 'time' ? 'on' : ''}" data-dview="time">時間軸</button><button class="${view === 'fill' ? 'on' : ''}" data-dview="fill">填資料${miss.length ? `<span class="n">${miss.length}</span>` : ''}</button></div><span class="muted">${esc(c.ed)}</span></div>`;
   if (view === 'fill') {
     const warn = dateIssues(c), own = tab !== 'rc' && tab !== 'ref', n = k => miss.filter(x => x.tab === k).length;
@@ -135,7 +135,7 @@ const num = v => { const n = String(v).replace(/[^\d.]/g, ''); return n === '' ?
 /** 文件資料的輸入框 */
 function planInput(t) {
   const d = t.dataset;
-  if (d.pk) { const [id, k] = d.pk.split('|'); savePrt(id, k, k === 'ok' ? t.checked : k === 'q' ? num(t.value) : t.value.trim()); return true; }
+  if (d.pk) { const [id, k] = d.pk.split('|'); if (k === 'ok' && t.checked && id !== 'park' && !(prt[id] || {}).chk) toast('還沒檢查，請核對內容並和往年比較'); savePrt(id, k, k === 'ok' || k === 'chk' ? t.checked : k === 'q' ? num(t.value) : t.value.trim()); return true; }
   if (d.pv) { const v = t.value.trim(); if (v && v !== ctx().auto[d.pv]) plan.v[d.pv] = v; else delete plan.v[d.pv]; savePlan(`v.${d.pv}`); } else if (d.pexp) { const [i, k] = d.pexp.split('|'); plan.exp[i][k] = k === 'n' || k === 'u' ? t.value.trim() : num(t.value); savePlan('exp'); } else if (d.pinc) { const [i, k] = d.pinc.split('|'); plan.inc[i][k] = num(t.value); savePlan('inc'); } else if (d.pprize) { const [g, i] = d.pprize.split('|'); plan.prize = cp(plan.prize); plan.prize[g][i] = num(t.value) || 0; savePlan('prize'); } else return false;
   return true;
 }

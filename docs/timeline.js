@@ -1,4 +1,4 @@
-// 文件時間軸：籌備期 → 賽前一週 → 至少賽前一天。每份文件列出印刷規格、份數、影印方式、負責人，印好打勾。
+// 文件時間軸：籌備期 → 賽前一週 → 至少賽前一天。每份文件列出印刷規格、份數、影印方式、負責人；印前檢查並和往年比較，檢查完、印好分別打勾。
 // 份數與影印方式的預設值照第十三屆的影印清單；改過的存在 {第 N 屆}/desk/prt/{id}。
 import { esc, icon } from '../live/js/ui.js';
 import { md } from './plan.js';
@@ -18,7 +18,7 @@ export const DAY = [
 ];
 const WAYS = ['影印店', '教練', '自己印'];
 /** 一份文件目前的設定：這一屆改過的 → 上一屆的份數與影印方式 → 預設 */
-export const setting = (it, prt, prev) => { const a = prt[it.id] || {}, b = prev[it.id] || {}; return { q: a.q ?? b.q ?? it.q ?? '', w: a.w ?? b.w ?? it.w ?? '', size: a.size ?? b.size ?? it.sizes[0] ?? '', by: a.by || '', ok: !!a.ok }; };
+export const setting = (it, prt, prev) => { const a = prt[it.id] || {}, b = prev[it.id] || {}; return { q: a.q ?? b.q ?? it.q ?? '', w: a.w ?? b.w ?? it.w ?? '', size: a.size ?? b.size ?? it.sizes[0] ?? '', by: a.by || '', chk: !!a.chk, ok: !!a.ok }; };
 /** 影印清單的列 */
 export const listRows = x => [['秩序冊', [WEEK[0]]], ...DAY].flatMap(([g, l]) => l.map(it => ({ ...it, grp: g, ...setting(it, x.prt, x.prevPrt), pages: x.pages[it.id] })));
 
@@ -38,7 +38,7 @@ export function timelineView(x) {
   };
   const row = it => {
     const v = setting(it, x.prt, x.prevPrt), f = (k, h) => `data-pk="${it.id}|${k}" aria-label="${esc(it.name)}${h}"`, p = !!it.sizes.length, pg = x.pages[it.id];
-    return `<div class="tr ${v.ok ? 'ok' : ''} ${p ? '' : 'np'}"><input type="checkbox" class="tk" ${f('ok', '完成')} ${v.ok ? 'checked' : ''}>
+    return `<div class="tr ${v.ok ? 'ok' : ''} ${p ? '' : 'np'}"><div class="tks">${it.id === 'park' ? '<span></span>' : `<label><input type="checkbox" class="tk" ${f('chk', '檢查')} ${v.chk ? 'checked' : ''}><span>檢查</span></label>`}<label><input type="checkbox" class="tk" ${f('ok', '完成')} ${v.ok ? 'checked' : ''}><span>完成</span></label></div>
       <div class="tn"><b>${esc(it.name)}</b>${it.note ? `<span class="muted small">${it.note}</span>` : ''}${it.id === 'slips' && x.evs.length ? `<select id="docev" aria-label="項目"><option value="">全部</option>${x.evs.map(e => `<option>${e}</option>`).join('')}</select>` : ''}${it.id === 'park' && x.parks ? `<span class="muted small">報名登記 ${x.parks} 張</span>` : ''}</div>
       <div class="ts">${p ? `<span>${it.color}</span>${it.sizes.length > 1 ? `<select ${f('size', '紙張大小')}>${it.sizes.map(z => `<option ${z === v.size ? 'selected' : ''}>${z}</option>`).join('')}</select>` : `<span>${it.sizes[0]}</span>`}<span class="pp ${it.paper === '黃' ? 'y' : ''}">${it.paper}紙</span>` : ''}</div>
       <div class="tp">${p && pg ? `${pg} 張` : ''}</div>
@@ -47,10 +47,11 @@ export function timelineView(x) {
       <div class="tb"><input ${f('by', '負責人')} value="${esc(v.by)}" placeholder="負責人"></div>
       <div class="ta">${act(it)}</div></div>`;
   };
-  const headr = '<div class="tr th" aria-hidden="true"><span></span><span>文件</span><span>規格</span><span>每份</span><span>份數</span><span>影印</span><span>負責人</span><span></span></div>';
+  const headr = '<div class="tr th" aria-hidden="true"><div class="tks"><span>檢查</span><span>完成</span></div><span>文件</span><span>規格</span><span>每份</span><span>份數</span><span>影印</span><span>負責人</span><span></span></div>';
+  const headp = headr.replace(/<span>(規格|每份|份數|影印)<\/span>/g, '<span></span>');
   const park = x.parkOpen ? `<ol class="tpark"><li>至少 3 個工作天前，以社團名義向駐警隊申請，表格在駐警隊網站下載。</li><li>附上核簽過的活動申請單，單位主管簽章找課外組。</li><li>使用日期填兩天，張數多估一些。</li><li>選「逕付帳款」，申請當天不用繳費。</li><li>先問清楚未使用的車證何時之前可以退。賽後帶剩下的車證去退還並繳費。</li></ol>` : '';
   const st = [
-    { t: '籌備期', due: String(x.c.t.open || '').slice(0, 10), items: PREP, html: PREP.map(row).join('') },
+    { t: '籌備期', due: String(x.c.t.open || '').slice(0, 10), items: PREP, html: headp + PREP.map(row).join('') },
     { t: '賽前一週', due: before(7), items: WEEK, html: headr + WEEK.map(row).join('') + park },
     { t: '至少賽前一天', due: before(1), items: DAY.flatMap(g => g[1]), tool: `<button class="btn ghost sm" data-prt="list">${icon('print')}影印清單</button>`,
       html: `${x.other ? `<div class="alertbox">大會台目前是${esc(x.other)}，印出來會是${esc(x.other)}的資料</div>` : ''}${headr}${DAY.map(([g, l]) => `<h3>${g}</h3>${l.map(row).join('')}`).join('')}` },
