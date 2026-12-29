@@ -1,4 +1,4 @@
-// 文件頁：賽前要準備的文件一次在這裡列印
+// 文件頁：各種要列印的文件，以及繳費證明、裁判簽到表的填寫畫面（頁面本身在 docs/）
 // 即時賽程 QR code 海報、生僻字表、空白球桌圖、場次與拆桌小紙條、決賽籤、領獎簽收表、繳費證明、裁判簽到表
 import { esc, icon, toast } from './ui.js';
 import { perCol } from './ui.js';
@@ -11,62 +11,45 @@ const CSS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link hr
 const BASE_STYLE = `* { box-sizing: border-box; } body { margin: 0; font-family: 'Noto Sans TC', sans-serif; color: #14233b; background: #fff; } :root { --blue: #1e4b8f; --yellow: #f2c230; --line: #c9d3e3; }`;
 
 /** 開新分頁並叫出列印（可另存 PDF） */
-function openPrint(title, style, body) {
+export function openPrint(title, style, body) {
   const html = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${esc(title)}</title>${CSS}<style>${BASE_STYLE}${style}</style></head><body>${body}
     <script src="${base}js/print.js" data-auto="300"><\/script></body></html>`;
   window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank');
 }
 
 /** 列印檔名：黑白A4_1_第十三屆_獲獎隊伍簽收表_橫式（色彩、大小、張數、屆數、名稱） */
-const fname = (s, color, size, n, name, land) => `${color}${size}_${n}_${s.edition || ''}_${name}${land ? '_橫式' : ''}`;
-const fullTitle = s => String(s.annTitle || '').replace(/成績公告$/, '').trim() || `${s.edition || ''}${s.title || '交大盃'}`;
+export const fname = (s, color, size, n, name, land) => `${color}${size}_${n}_${s.edition || ''}_${name}${land ? '_橫式' : ''}`;
+export const fullTitle = s => String(s.annTitle || '').replace(/成績公告$/, '').trim() || `${s.edition || ''}${s.title || '交大盃'}`;
 
-const loadScript = src => new Promise((ok, no) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error('載入失敗')); document.head.append(el); });
+export const loadScript = src => new Promise((ok, no) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error('載入失敗')); document.head.append(el); });
 
 // ---------------- 畫面 ----------------
-export function docsView(s, D, extra = {}) {
-  const evs = EVENT_ORDER.filter(ev => D.events.some(e => e.name === ev));
+/** 填資料頁的兩塊：繳費證明、裁判簽到表 */
+export function docsForms(s, D, extra = {}) {
   const c = cfg();
-  const item = (ic, title, btn) => `<div class="docrow">${icon(ic)}<b>${title}</b><span class="spacer"></span>${btn}</div>`;
-  const pr = k => `<button class="btn sm pbtn" title="列印" aria-label="列印" data-doc="${k}">${icon('print')}</button>`;
-  const hasLots = D.events.some(e => e.team && e.final && e.final.size);
-  // 全部都要事先列印，不分組；電腦上排成兩欄
-  const list = `<div class="panel docs dlist dgrid">
-    ${item('external', '即時賽程 QR code', pr('qr'))}
-    ${item('speaker', '廣播用生僻字表', pr('rare'))}
-    ${item('tables', '空白球桌圖', pr('blank'))}
-    ${item('clipboard', '場次小紙條', `<select id="docev">${evs.map(ev => `<option value="${ev}">${ev}</option>`).join('')}<option value="">全部</option></select><button class="btn sm pbtn" title="列印" aria-label="列印" data-doc="slips" ${evs.length ? '' : 'disabled'}>${icon('print')}</button>`)}
-    ${item('link', '拆桌小紙條', pr('split'))}
-    ${item('shuffle', '決賽籤', hasLots ? pr('lots') : '<span class="small muted">決賽籤表規劃好後產生</span>')}
-    ${item('trophy', '領獎簽收表', pr('award'))}</div>`;
   // 繳費證明：依籤表算各單位的項目與金額；停車證、抬頭可以手動改，或由大會台資料帶入
   const units = extra.units || [];
   const on = units.filter(u => (c.rc[u.unit] || {}).on).length;
   // 只列要開繳費證明的單位；其他單位按「加入其他單位」才展開
   const shown = sec.rcAll ? units : units.filter(u => (c.rc[u.unit] || {}).on);
-  const head = (k, title, sum, btns) => `<div class="row"><div class="row phead" data-docsec="${k}" role="button" tabindex="0" aria-expanded="${!!sec[k]}" style="flex:1;gap:8px"><h2 style="margin:0">${title}</h2><span class="small muted">${sum}</span>${icon(sec[k] ? 'chevup' : 'chevdown')}</div>${btns}</div>`;
-  const rc = `<div class="panel docs">${head('rc', '繳費證明', '', `${extra.synced ? '' : `<button class="btn ghost sm" data-rcload>${icon('download')}登入並帶入大會台資料</button>`}<button class="btn sm pbtn" title="列印" aria-label="列印" data-doc="rcpt" ${on ? '' : 'disabled'}>${icon('print')}</button>`)}${sec.rc ? `
+  const rc = `${extra.synced ? '' : `<button class="btn ghost sm" data-rcload>${icon('download')}帶入大會台資料</button>`}
     <div class="row small" style="gap:10px;margin:8px 0;flex-wrap:wrap">${[['team', '團體'], ['single', '單打'], ['double', '雙打'], ['park', '停車證']].map(([k, l]) => `<label>${l} <input type="number" min="0" data-fee="${k}" value="${c.fee[k]}" style="width:70px"></label>`).join('')}
       <label style="flex:1;min-width:260px">活動名稱 <input data-rcname value="${esc(c.eventName || `${fullTitle(s)}全國大專校院桌球錦標賽`)}" style="width:100%"></label></div>
     <div class="small" style="margin:0 0 8px;padding:6px 10px;background:#fff6d6;border-left:4px solid var(--yellow);border-radius:6px">報名費依籤表計算，例外（男單只繳正取、退費等）請直接改「報名費」，列印前請核對</div>
     ${units.length ? `${shown.length ? `<div style="overflow-x:auto"><table class="list small"><thead><tr><th></th><th>單位</th><th>抬頭</th><th>項目</th><th>報名費</th><th>停車證</th><th>總金額</th></tr></thead><tbody>
       ${shown.map(u => { const r = c.rc[u.unit] || {}; return `<tr><td><input type="checkbox" data-rcon="${esc(u.unit)}" ${r.on ? 'checked' : ''}></td><td class="nowrap">${esc(u.unit)}</td><td><input data-rchead="${esc(u.unit)}" value="${esc(r.head || '')}" placeholder="${esc(u.unit)}" style="width:150px"></td>
         <td>${EVENT_ORDER.filter(ev => u.evs.has(ev)).map(ev => `${ev}${u.evs.get(ev) > 1 ? `×${u.evs.get(ev)}` : ''}`).join('、')}</td><td><input type="number" min="0" data-rcamt="${esc(u.unit)}" value="${r.amt != null && r.amt !== '' ? Number(r.amt) : ''}" placeholder="${u.amount}" class="${r.amt != null && r.amt !== '' ? 'chg' : ''}" style="width:76px"></td><td><input type="number" min="0" data-rcpark="${esc(u.unit)}" value="${Number(r.park) || 0}" style="width:56px"></td><td class="nowrap">${(r.amt != null && r.amt !== '' ? Number(r.amt) : u.amount) + (Number(r.park) || 0) * c.fee.park}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
-      <button class="btn ghost sm" data-rcall style="margin-top:8px">${icon(sec.rcAll ? 'chevup' : 'plus')}${sec.rcAll ? '只看要開的單位' : '加入其他單位'}</button>` : '<p class="small muted">尚未匯入籤表。</p>'}` : ''}</div>`;
+      <button class="btn ghost sm" data-rcall style="margin-top:8px">${icon(sec.rcAll ? 'chevup' : 'plus')}${sec.rcAll ? '只看要開的單位' : '加入其他單位'}</button>` : '<p class="small muted">尚未匯入籤表。</p>'}`;
   // 裁判簽到表：班次與名單
   const dn = (s.dates || []).length || 2;
-  const ref = `<div class="panel docs">${head('ref', '裁判簽到表', '', `<button class="btn sm pbtn" title="列印" aria-label="列印" data-doc="refsign" ${c.refs.some(r => r.name) ? '' : 'disabled'}>${icon('print')}</button>`)}${sec.ref ? `
-    <h3>班次</h3><table class="list small"><thead><tr><th>日期</th><th>時段</th><th>每位</th><th></th></tr></thead><tbody>
-      ${c.shifts.map((x, i) => `<tr><td><select data-shday="${i}">${Array.from({ length: dn }, (_, d) => `<option value="${d}" ${x.day === d ? 'selected' : ''}>${esc(dayText(s, d))}</option>`).join('')}</select></td><td><input data-sht="${i}" value="${esc(x.t)}" style="width:110px"></td><td><input type="number" min="0" data-shpay="${i}" value="${x.pay}" style="width:70px"> 元</td><td><button class="btn ghost sm px" data-shdel="${i}" aria-label="刪除" title="刪除">${icon('close')}</button></td></tr>`).join('')}
-      <tr><td colspan="4"><button class="btn ghost sm" data-shadd>${icon('plus')}班次</button></td></tr></tbody></table>
+  const ref = `
+    <h3>班次</h3><div style="overflow-x:auto"><table class="list small"><thead><tr><th>日期</th><th>時段</th><th>每位（元）</th><th></th></tr></thead><tbody>
+      ${c.shifts.map((x, i) => `<tr><td><select data-shday="${i}">${Array.from({ length: dn }, (_, d) => `<option value="${d}" ${x.day === d ? 'selected' : ''}>${esc(dayText(s, d))}</option>`).join('')}</select></td><td><input data-sht="${i}" value="${esc(x.t)}" style="width:110px"></td><td><input type="number" min="0" data-shpay="${i}" value="${x.pay}" style="width:70px"></td><td><button class="btn ghost sm px" data-shdel="${i}" aria-label="刪除" title="刪除">${icon('close')}</button></td></tr>`).join('')}
+      <tr><td colspan="4"><button class="btn ghost sm" data-shadd>${icon('plus')}班次</button></td></tr></tbody></table></div>
     <h3>名單</h3><div class="pastebox"><textarea data-rfpaste rows="2" placeholder="王小明 李大華 陳一"></textarea><button class="btn sm" data-rfparse>解析</button></div>
-    ${c.refs.length ? `<table class="list small"><thead><tr><th>系名</th><th>姓名</th>${c.shifts.map(x => `<th>${esc(dateShort(s, x.day))}<br><span class="muted">${esc(x.t)}</span></th>`).join('')}<th>電話</th><th></th></tr></thead><tbody>
-      ${c.refs.map((r, i) => `<tr><td><input data-rfdept="${i}" value="${esc(r.dept || '')}" style="width:60px"></td><td><input data-rfname="${i}" value="${esc(r.name)}" style="width:90px"></td>${c.shifts.map((_, j) => `<td style="text-align:center"><input type="checkbox" data-rfon="${i}|${j}" ${(r.on || []).includes(j) ? 'checked' : ''}></td>`).join('')}<td><input data-rfphone="${i}" value="${esc(r.phone || '')}" inputmode="tel" style="width:110px"></td><td><button class="btn ghost sm px" data-rfdel="${i}" aria-label="刪除" title="刪除">${icon('close')}</button></td></tr>`).join('')}</tbody></table>` : ''}` : ''}</div>`;
-  // 依時間分類：籌備期、賽前一週、比賽當天
-  const grp = (t, html) => `<h2 class="docgrp">${t}</h2>${html}`;
-  const p = extra.paper;
-  if (!p) return list + rc + ref;
-  return grp('籌備期', p.prep) + grp('賽前一週', p.week + ref + rc) + grp('比賽當天', list);
+    ${c.refs.length ? `<div style="overflow-x:auto"><table class="list small"><thead><tr><th>系名</th><th>姓名</th>${c.shifts.map(x => `<th>${esc(dateShort(s, x.day))}<br><span class="muted">${esc(x.t)}</span></th>`).join('')}<th>電話</th><th></th></tr></thead><tbody>
+      ${c.refs.map((r, i) => `<tr><td><input data-rfdept="${i}" value="${esc(r.dept || '')}" style="width:60px"></td><td><input data-rfname="${i}" value="${esc(r.name)}" style="width:90px"></td>${c.shifts.map((_, j) => `<td style="text-align:center"><input type="checkbox" data-rfon="${i}|${j}" ${(r.on || []).includes(j) ? 'checked' : ''}></td>`).join('')}<td><input data-rfphone="${i}" value="${esc(r.phone || '')}" inputmode="tel" style="width:110px"></td><td><button class="btn ghost sm px" data-rfdel="${i}" aria-label="刪除" title="刪除">${icon('close')}</button></td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  return { rc, ref, on, refs: c.refs.filter(r => r.name).length };
 }
 
 /** 文件頁的輸入框：改了就存到這台電腦；回傳 true 表示要重畫 */
@@ -90,7 +73,6 @@ export function docsInput(t) {
 }
 /** 文件頁的按鈕（不含列印）；回傳 true 表示有處理 */
 export function docsAction(d) {
-  if (d.docsec) { sec[d.docsec] = !sec[d.docsec]; return true; }
   if ('rcall' in d) { sec.rcAll = !sec.rcAll; return true; }
   const c = cfg();
   if ('shadd' in d) c.shifts.push({ day: 1, t: '', pay: 0 });
@@ -226,7 +208,7 @@ export function mergeStaff(staff, org) {
 }
 
 const WD = '日一二三四五六';
-const sec = { rc: false, ref: false, rcAll: false }; // 文件頁：哪些區塊展開
+const sec = { rcAll: false }; // 繳費證明：是否列出全部單位
 /** 12/5(六) */
 const dateShort = (s, i) => { const d = (s.dates || [])[i]; if (!d) return `第${'一二三'[i] || i + 1}天`; const x = new Date(`${d}T00:00`); return `${x.getMonth() + 1}/${x.getDate()}(${WD[x.getDay()]})`; };
 const dayText = (s, i) => { const d = (s.dates || [])[i]; if (!d) return `第${'一二三'[i] || i + 1}天`; const x = new Date(`${d}T00:00`); return `第${'一二三'[i] || i + 1}天 ${x.getMonth() + 1}/${x.getDate()}(${WD[x.getDay()]})`; };

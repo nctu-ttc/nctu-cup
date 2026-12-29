@@ -123,13 +123,13 @@ export function rules(c) {
 }
 
 // ---------------- 秩序冊 ----------------
-const LABEL = { 男團: '大專男子團體', 女團: '大專女子團體', 社團: '社會團體組', 男單: '大專男子單打', 男雙: '大專男子雙打', 女單: '大專女子單打', 女雙: '大專女子雙打' };
+export const LABEL = { 男團: '大專男子團體', 女團: '大專女子團體', 社團: '社會團體組', 男單: '大專男子單打', 男雙: '大專男子雙打', 女單: '大專女子單打', 女雙: '大專女子雙打' };
 const KAI = '"標楷體","DFKai-SB","BiauKai","Kaiti TC","Noto Serif TC",serif';
 
 /** 單淘汰籤表圖：從 root 這一場往下畫；stop 裡的場次當成葉子，寫「○○勝」 */
-function drawTree(byNum, root, leafText, stop, sub) {
+export function drawTree(byNum, root, leafText, stop, S = 2) {
   const leaves = [], pos = new Map(); let depth = 0;
-  const S = 2, W = 720 * S, H = 1000 * S, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const W = 720 * S, H = 1000 * S, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   (function count(m, d) { depth = Math.max(depth, d); m.src.forEach((s, i) => { const k = s.ref != null ? byNum.get(s.ref) : null; if (k && !stop.has(k.num)) count(k, d + 1); else leaves.push(k ? { t: [`${k.label}勝`] } : { t: leafText(i ? m.B : m.A, s.pos) }); }); })(root, 1);
   const g = cv.getContext('2d'), n = leaves.length, rh = Math.min((H - 60 * S) / n, 76 * S), fs = Math.min(17 * S, rh * 0.62), top = 20 * S;
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineWidth = 1.4 * S; g.textBaseline = 'middle';
@@ -146,7 +146,6 @@ function drawTree(byNum, root, leafText, stop, sub) {
     pos.set(m.num, { x, y }); return { x, y, d };
   };
   const r = place(root); line(r.x, r.y, r.x + Math.min(step, 60 * S), r.y);
-  void sub;
   const h = Math.ceil(top + rh * n + 10 * S), out = document.createElement('canvas'); out.width = W; out.height = h; out.getContext('2d').drawImage(cv, 0, 0);
   return { cv: out, w: W, h };
 }
@@ -280,15 +279,18 @@ function rrTable(g) {
   ], { h: 360, sz: 20 });
 }
 
-/** 時間表：每天一張；跨時段的格子合併 */
-function timeTables(slots, dates) {
-  const WD = '日一二三四五六', NAME = { 男團: '男團', 女團: '女團', 社團: '社會組' };
+/** 時間表的格子：每天一份 { title, evs, rows: [{ t, cells: [null | { t, span, cont }] }] }；跨時段的格子 span 大於 1，後面幾列是 cont */
+export function timeGrid(slots, dates) {
+  const WD = '日一二三四五六', NAME = { 社團: '社會組' };
   const range = x => (x.draw ? '決賽抽籤' : x.f ? (x.from === x.to ? `決${x.from}` : `決${x.from}-${x.to}`) : x.from === x.to ? toCn(x.from) : `${toCn(x.from)}~${toCn(x.to)}`);
   return [...new Set(slots.map(x => x.d))].sort().map(d => {
     const L = slots.filter(x => x.d === d), evs = ['男單', '女單', '男雙', '女雙', '男團', '女團', '社團'].filter(ev => L.some(x => x.ev === ev));
     const cut = [...new Set(L.flatMap(x => [x.s, x.e]))].sort(), day = dates[d - 1] ? new Date(`${dates[d - 1]}T00:00`) : null;
-    const rows = cut.slice(0, -1).map((a, i) => ({ a, e: cut[i + 1] })), w = Math.floor(7400 / evs.length);
-    return para(run(day ? `${day.getMonth() + 1} 月 ${day.getDate()} 日（${WD[day.getDay()]}）` : `第${toCn(d)}天`, { sz: 26, b: true }), { before: 200, after: 80 })
-      + table([1600, ...evs.map(() => w)], [['時間', ...evs.map(ev => NAME[ev] || ev)], ...rows.map(r => [`${r.a}-${r.e}`, ...evs.map(ev => { const x = L.find(y => y.ev === ev && y.s <= r.a && y.e > r.a); if (!x) return ''; const many = x.e > r.e; return x.s === r.a ? { t: range(x), vm: many ? 'restart' : undefined } : { t: '', vm: 'cont' }; })])], { h: 380, sz: 20, head: 1 });
-  }).join('');
+    const rows = cut.slice(0, -1).map((a, i) => ({ a, e: cut[i + 1] }));
+    return { title: day ? `${day.getMonth() + 1} 月 ${day.getDate()} 日（${WD[day.getDay()]}）` : `第${toCn(d)}天`, evs, names: evs.map(ev => NAME[ev] || ev),
+      rows: rows.map(r => ({ t: `${r.a}-${r.e}`, cells: evs.map(ev => { const x = L.find(y => y.ev === ev && y.s <= r.a && y.e > r.a); if (!x) return null; return x.s === r.a ? { t: range(x), span: rows.filter(q => q.a >= x.s && q.a < x.e).length } : { t: '', cont: true }; }) })) };
+  });
 }
+/** 秩序冊用的時間表 */
+const timeTables = (slots, dates) => timeGrid(slots, dates).map(g => para(run(g.title, { sz: 26, b: true }), { before: 200, after: 80 })
+  + table([1600, ...g.evs.map(() => Math.floor(7400 / g.evs.length))], [['時間', ...g.names], ...g.rows.map(r => [r.t, ...r.cells.map(x => (!x ? '' : x.cont ? { t: '', vm: 'cont' } : { t: x.t, vm: x.span > 1 ? 'restart' : undefined }))])], { h: 380, sz: 20, head: 1 })).join('');

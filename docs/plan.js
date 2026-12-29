@@ -90,17 +90,15 @@ export function carry(prev) {
 }
 
 // ---------------- 填寫畫面 ----------------
-export const TABS = [['base', '基本'], ['staff', '人員'], ['time', '時程'], ['money', '經費']];
 export function planView(c, tab) {
   const f = (k, label, o = {}) => { const own = String(c.plan.v[k] ?? '').trim(), val = own || c.auto[k] || ''; const cls = own && c.auto[k] ? 'chg' : !val ? 'need' : '';
     return `<label class="pf ${o.wide ? 'w' : ''}"><span>${label}</span>${o.area ? `<textarea rows="${o.area}" data-pv="${k}" class="${cls}">${esc(val)}</textarea>` : `<input data-pv="${k}" class="${cls}" value="${esc(val)}" ${o.num ? 'inputmode="numeric"' : ''}>`}</label>`; };
-  const pills = `<div class="pills pftabs">${TABS.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-ptab="${k}">${l}</button>`).join('')}</div>`;
-  if (tab === 'staff') return `${pills}<h3>籌備委員</h3><div class="pfg">${STAFF.map(([k, l]) => f(k, l)).join('')}</div><h3>審判與裁判</h3><div class="pfg">${JURY.map(([k, l]) => f(k, l, { wide: k === 'jury' || k === 'refs' })).join('')}</div>`;
-  if (tab === 'time') return `${pills}<div class="pfg">${SCHED.map(([k, l]) => f(k, l)).join('')}</div>`;
+  if (tab === 'staff') return `<h3>籌備委員</h3><div class="pfg">${STAFF.map(([k, l]) => f(k, l)).join('')}</div><h3>審判與裁判</h3><div class="pfg">${JURY.map(([k, l]) => f(k, l, { wide: k === 'jury' || k === 'refs' })).join('')}</div>`;
+  if (tab === 'time') return `<div class="pfg">${SCHED.map(([k, l]) => f(k, l)).join('')}</div>`;
   if (tab === 'money') {
     const inp = (a, i, k, v, ph = '') => `<input data-p${a}="${i}|${k}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" ${k === 'n' || k === 'u' ? '' : 'inputmode="numeric"'} class="${k === 'n' ? 'nm' : k === 'u' ? 'un' : 'nu'}">`;
     const pr = (g, i, l) => `<label class="pf"><span>${l}</span><input data-pprize="${g}|${i}" inputmode="numeric" value="${c.prize[g][i]}"></label>`;
-    return `${pills}<h3>支出</h3><div class="tscroll"><table class="list small pfm"><thead><tr><th>項目</th><th>單價</th><th>數量</th><th>天數</th><th>單位</th><th>小計</th><th></th></tr></thead><tbody>
+    return `<h3>支出</h3><div class="tscroll"><table class="list small pfm"><thead><tr><th>項目</th><th>單價</th><th>數量</th><th>天數</th><th>單位</th><th>小計</th><th></th></tr></thead><tbody>
       ${c.exp.map((x, i) => (x.auto ? `<tr><td>${esc(x.n)}</td><td colspan="4"></td><td class="r">${money(x.sum)}</td><td></td></tr>` : `<tr><td>${inp('exp', i, 'n', x.n)}</td><td>${inp('exp', i, 'p', x.p)}</td><td>${inp('exp', i, 'q', x.q)}</td><td>${inp('exp', i, 'd', x.d)}</td><td>${inp('exp', i, 'u', x.u)}</td><td class="r">${money(x.sum)}</td><td><button class="btn ghost sm px" data-pexpdel="${i}" aria-label="刪除" title="刪除">${icon('close')}</button></td></tr>`)).join('')}
       <tr><td><button class="btn ghost sm" data-pexpadd>${icon('plus')}項目</button></td><td colspan="4" class="r"><b>總和</b></td><td class="r"><b>${money(c.expSum)}</b></td><td></td></tr></tbody></table></div>
       <h3>收入</h3><div class="tscroll"><table class="list small pfm"><thead><tr><th>項目</th><th>單價</th><th>數量</th><th>小計</th></tr></thead><tbody>${c.inc.map((x, i) => `<tr><td>${esc(x.n)}</td><td class="r">${money(x.p)}</td><td>${inp('inc', i, 'q', x.q)}</td><td class="r">${money(x.sum)}</td></tr>`).join('')}
@@ -108,7 +106,7 @@ export function planView(c, tab) {
       <h3>獎金</h3><div class="pfg p3">${pr('team', 0, '團體冠軍')}${pr('team', 1, '團體亞軍')}${pr('team', 2, '團體季軍')}${pr('ind', 0, '個人冠軍')}${pr('ind', 1, '個人亞軍')}${pr('ind', 2, '個人季軍')}</div>`;
   }
   const line = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`, dt = v => esc(roc(v, false)).split(BLANK).join('未填');
-  return `${pills}<div class="row"><h3>報名設定</h3><span class="spacer"></span><a class="btn ghost sm" href="../reg/admin.html">${icon('edit')}修改</a></div>
+  return `<div class="row"><h3>報名設定</h3><span class="spacer"></span><a class="btn ghost sm" href="../reg/admin.html">${icon('edit')}修改</a></div>
     <dl class="pfs">${line('名稱', esc(c.title))}${line('比賽', c.days.filter(Boolean).map(dt).join('、') || '未填')}${line('報名', `${dt(c.t.open)} 至 ${dt(c.t.close)}`)}${line('抽籤', dt(c.t.drawAt))}${line('帳號', c.demoBank ? '<b class="bad">未填</b>' : `${esc(c.bank.name)}（${esc(c.bank.code)}）${esc(c.bank.account)}`)}</dl>
     <h3>聯絡與匯款</h3><div class="pfg">${f('cname', '聯絡人')}${f('cphone', '聯絡電話')}${f('mail', '聯絡信箱')}${f('holder', '匯款戶名')}</div>
     <h3>單位與場地</h3><div class="pfg">${f('host', '主辦單位')}${f('org', '承辦單位')}${f('adv', '指導單位', { wide: true })}${f('venue', '比賽地點', { wide: true })}${f('drawAt', '抽籤地點', { wide: true })}${f('day1', '第一天組別')}${f('day2', '第二天組別')}${f('ball', '比賽用球')}${f('month', '企劃書月份', { num: true })}</div>

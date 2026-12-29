@@ -4,7 +4,10 @@ import { getState, subscribe, useHold } from '../live/js/store.js';
 import { derive } from '../live/js/model.js';
 import { sysNav, staffHead, toast, esc, icon } from '../live/js/ui.js';
 import { FIREBASE, ROOT, REG_ROOT, ADMINS } from '../live/js/config.js';
-import { docsView, docsClick, docsInput, docsAction, unitFees, applyDesk, useRemote, mergeStaff, cfg, usePrize } from '../live/js/docs.js';
+import { docsForms, docsClick, docsInput, docsAction, unitFees, applyDesk, useRemote, mergeStaff, cfg, usePrize } from '../live/js/docs.js';
+import { rareListOf } from '../live/js/rare.js';
+import { signinWord } from '../live/js/units.js';
+import { timelineView, listRows } from './timeline.js';
 import { unitFromTeam, looseKey } from '../js/schools.js';
 import { emptyPlan, resolve, missing, dateIssues, carry, planView } from './plan.js';
 
@@ -24,7 +27,7 @@ function render() {
   }
   if (!plan) { $('#main').innerHTML = '<div class="panel"><p class="muted">讀取中。</p></div>'; return; }
   const ev = ($('#docev') || {}).value, y = scrollY;
-  $('#main').innerHTML = docsView(s, derive(s), { units: unitsOf(s), synced, paper: paperView(s) });
+  $('#main').innerHTML = pageView(s);
   if (ev && $('#docev')) $('#docev').value = ev;
   scrollTo(0, y);
 }
@@ -32,32 +35,76 @@ function render() {
 // ---------------- 企劃書、競賽規程、秩序冊 ----------------
 // 這一屆的編號跟著報名系統（企劃書、規程在報名前就要做，那時大會台還停在上一屆）
 const N = Number(REG_ROOT.slice(1)), PLAN = `t${N}/desk/plan`;
-let plan = null, prev = null, settings = null, tab = 'base', open = false, busy = '';
+let plan = null, prev = null, settings = null, tab = 'base', view = 'time', busy = '', parkOpen = false;
+let prt = {}, prevPrt = {}, desk = {}; // 影印設定（這一屆、上一屆）、大會台的停車證與點單權限
 const cp = x => JSON.parse(JSON.stringify(x));
 const ctx = () => resolve(plan, settings);
 usePrize(() => (plan && ROOT === `t${N}` ? resolve(plan, settings).prize : null));
 const isEmpty = p => !Object.values(p.v || {}).some(Boolean) && !p.exp.some(x => x.p);
-function paperView(s) {
-  const c = ctx(), miss = missing(c), warn = dateIssues(c), ready = ROOT === `t${N}` && s.events.length > 0;
-  const n = k => miss.filter(x => x.docs.includes(k)).length;
-  const row = (k, ic, title, ok = true) => `<div class="docrow">${icon(ic)}<b>${title}</b><span class="spacer"></span>${!ok ? '<span class="small muted">匯入籤表後產生</span>' : `${n(k) ? `<button class="needn" data-pneed="${k}">尚缺 ${n(k)} 項</button>` : ''}<button class="btn sm" data-paper="${k}" ${busy ? 'disabled' : ''}>${icon('download')}${busy === k ? '產生中' : 'Word'}</button>`}</div>`;
-  const form = `<div class="panel docs"><div class="row"><div class="row phead" data-pform role="button" tabindex="0" aria-expanded="${open}" style="flex:1;gap:8px"><h2 style="margin:0">文件資料</h2><span class="small muted">${esc(c.ed)}</span>${icon(open ? 'chevup' : 'chevdown')}</div>${isEmpty(plan) ? `<button class="btn ghost sm" data-pcarry>${icon('download')}帶入上屆</button>` : ''}</div>
-    ${open ? `${warn.length ? `<div class="alertbox" style="margin:8px 0">${warn.map(esc).join('<br>')}</div>` : ''}<div class="pform">${planView(c, tab)}</div>` : ''}</div>`;
-  return { prep: `${form}<div class="panel docs dlist">${row('p', 'clipboard', '企劃書')}${row('r', 'list', '競賽規程')}</div>`, week: `<div class="panel docs dlist">${row('b', 'book', '秩序冊', ready)}</div>` };
+// 填資料的分頁：前四個是文件資料，後兩個跟著大會台的籤表
+const TABS = [['base', '基本'], ['staff', '人員'], ['time', '時程'], ['money', '經費'], ['rc', '繳費證明'], ['ref', '裁判簽到']];
+function pageView(s) {
+  const c = ctx(), miss = missing(c), D = derive(s), units = unitsOf(s), forms = docsForms(s, D, { units, synced });
+  const steps = [['填資料', '填一次，每份文件一起帶入'], ['下載或列印', '照時間軸由上往下'], ['打勾', '印好的打勾，大家都看得到']];
+  const top = `<div class="dtop"><div class="pills"><button class="${view === 'time' ? 'on' : ''}" data-dview="time">時間軸</button><button class="${view === 'fill' ? 'on' : ''}" data-dview="fill">填資料${miss.length ? `<span class="n">${miss.length}</span>` : ''}</button></div><span class="muted">${esc(c.ed)}</span></div>`;
+  if (view === 'fill') {
+    const warn = dateIssues(c), own = tab !== 'rc' && tab !== 'ref', n = k => miss.filter(x => x.tab === k).length;
+    return `${top}<div class="dfill"><nav>${TABS.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-ptab="${k}">${l}${n(k) ? `<span class="n">${n(k)}</span>` : ''}</button>`).join('')}</nav><div class="docs pform">
+      ${own && isEmpty(plan) ? `<div class="row"><span class="spacer"></span><button class="btn ghost sm" data-pcarry>${icon('download')}帶入上屆</button></div>` : ''}${own && warn.length ? `<div class="alertbox">${warn.map(esc).join('<br>')}</div>` : ''}${own ? planView(c, tab) : forms[tab]}</div></div>`;
+  }
+  const evs = ['男團', '女團', '社團', '男單', '女單', '男雙', '女雙'].filter(e => D.events.some(y => y.name === e)), draw = evs.length > 0, wait = '匯入籤表後產生';
+  const ms = D.events.reduce((a, e) => a + e.matches.length, 0), teams = D.events.filter(e => e.team).reduce((a, e) => a + e.groups.reduce((b, g) => b + g.teams.filter(Boolean).length, 0), 0);
+  const has = { book: ROOT === `t${N}` && draw, rcpt: !draw ? wait : forms.on ? true : { go: 'rc' }, sign: draw || wait, lu: teams ? true : wait, rare: draw || wait, slips: draw || wait, chart: draw || wait, time: ((s.sched || {}).slots || []).length ? true : '匯入時間表後產生', lots: D.events.some(e => e.team && e.final && e.final.size) || '決賽籤表規劃好後產生', ref: forms.refs ? true : { go: 'ref' } };
+  return `${top}<ol class="dsteps">${steps.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>${timelineView({ c, prt, prevPrt, pages: pagesOf(s, D, forms, ms, teams), has, miss: k => miss.filter(x => x.docs.includes(k)).length, busy, evs, parks: ROOT === `t${N}` ? Object.values(desk.parking || {}).reduce((a, x) => a + (Number(x) || 0), 0) : 0, parkOpen, other: draw && ROOT !== `t${N}` ? s.edition || '上一屆' : '' })}`;
 }
-let planT = null, planBad = false;
-function savePlan() {
+/** 每份幾張 */
+function pagesOf(s, D, forms, ms, teams) {
+  const up = (n, k) => (n ? Math.max(1, Math.ceil(n / k)) : 0);
+  return { rcpt: up(forms.on, 6), stu: 1, lu: teams, rare: D.events.length ? Math.max(1, up(rareListOf(D).length, 25)) : 0, blank: 1, split: 1, slips: up(ms, 32), lots: 1, award: 1, qr: 1, chart: P ? P.chartPages(D, false).length : 0, time: 1, num: s.tables || 24, signw: P ? P.signCount('白') : 0, signy: P ? P.signCount('黃') : 0, ref: 1 };
+}
+let P = null; // prints.js：第一次畫面出來後才載入
+import('./prints.js').then(m => { P = m; if (plan && gate.admin) render(); });
+
+/** 時間軸上的列印按鈕 */
+async function doPrint(k) {
+  const s = getState(), D = derive(s), ed = ctx().ed, old = { rcpt: 'rcpt', rare: 'rare', blank: 'blank', split: 'split', slips: 'slips', lots: 'lots', award: 'award', qr: 'qr', ref: 'refsign' }[k];
+  if (old) { docsClick({ doc: old }, s, D, { units: unitsOf(s) }); return; }
+  if (!P) P = await import('./prints.js');
+  const size = (listRows({ prt, prevPrt, pages: {} }).find(r => r.id === k) || {}).size;
+  if (k === 'stu') P.studentCards(s, ed); else if (k === 'lu') await P.lineupSheets(D, desk.teamacl); else if (k === 'chart') P.charts(s, D, size); else if (k === 'time') P.timeSheet(s, size);
+  else if (k === 'num') P.tableNumbers(s); else if (k === 'signw') P.signs(ed, '白'); else if (k === 'signy') P.signs(ed, '黃');
+  else if (k === 'list') { const u = unitsOf(s), f = docsForms(s, D, { units: u, synced }); P.printList(ed, listRows({ prt, prevPrt, pages: pagesOf(s, D, f, D.events.reduce((a, e) => a + e.matches.length, 0), D.events.filter(e => e.team).reduce((a, e) => a + e.groups.reduce((b, g) => b + g.teams.filter(Boolean).length, 0), 0)) })); } else if (k === 'sign') {
+    await loadZip(); const a = document.createElement('a'); a.href = URL.createObjectURL(await signinWord({ ...s, parking: desk.parking || {}, receipt: desk.receipt || {} })); a.download = `${s.edition || ''}交大盃簽到單.docx`; document.body.append(a); a.click(); a.remove();
+  }
+}
+/** 份數、影印方式、負責人、打勾：一次只寫一份文件，幾個人同時改也不會互相蓋掉 */
+function savePrt(id, k, v) {
+  const before = prt[id]; prt[id] = { ...(before || {}), [k]: v };
+  once(() => fb.db.set(fb.db.ref(fb.database, `t${N}/desk/prt/${id}/${k}`), v)).catch(err => { prt[id] = before; if (!before) delete prt[id]; render(); toast(/permission/i.test(err.message || '') ? '無法儲存：沒有權限' : `儲存失敗：${err.message}`); });
+}
+
+// 文件資料只寫自己改過的欄位：先讀最新的，再把改過的放上去
+let planT = null, planBad = false; const dirty = new Set();
+const put = (to, from, keys) => { keys.forEach(k => { if (k === '*') Object.assign(to, cp(from)); else if (k.startsWith('v.')) { const f = k.slice(2); if (from.v[f] == null) delete to.v[f]; else to.v[f] = from.v[f]; } else to[k] = cp(from[k]); }); return to; };
+function savePlan(...keys) {
   // 沒讀到原本的資料就不能存，否則會蓋掉別人填好的內容
   if (planBad) { toast('沒有讀到文件資料，請重新整理'); return; }
-  clearTimeout(planT);
-  planT = setTimeout(() => once(() => fb.db.set(fb.db.ref(fb.database, PLAN), JSON.stringify(plan))).catch(err => toast(/permission/i.test(err.message || '') ? '無法儲存：沒有權限' : `儲存失敗：${err.message}`)), 700);
+  keys.forEach(k => dirty.add(k)); clearTimeout(planT);
+  planT = setTimeout(async () => {
+    const mine = [...dirty]; dirty.clear();
+    try {
+      const next = await once(async () => { const r = fb.db.ref(fb.database, PLAN), cur = parse((await fb.db.get(r)).val()); const n = put({ ...emptyPlan(), ...(cur || {}) }, plan, mine); await fb.db.set(r, JSON.stringify(n)); return n; });
+      plan = put(cp(next), plan, dirty);
+    } catch (err) { mine.forEach(k => dirty.add(k)); toast(/permission/i.test(err.message || '') ? '無法儲存：沒有權限' : `儲存失敗：${err.message}`); }
+  }, 700);
 }
 async function loadPlan() {
   const { db, database } = await sdk(), get = p => db.get(db.ref(database, p)).then(x => parse(x.val())).catch(() => null);
-  const [a, b, st] = await once(() => Promise.all([db.get(db.ref(database, PLAN)).then(x => parse(x.val())), get(`t${N - 1}/desk/plan`), get(`reg/${REG_ROOT}/settings`)]));
+  const [a, b, st, p1, p0] = await once(() => Promise.all([db.get(db.ref(database, PLAN)).then(x => parse(x.val())), get(`t${N - 1}/desk/plan`), get(`reg/${REG_ROOT}/settings`), get(`t${N}/desk/prt`), get(`t${N - 1}/desk/prt`)]));
+  prt = p1 || {}; prevPrt = p0 || {};
   plan = { ...emptyPlan(), ...(a || {}) }; prev = b; settings = st;
 }
-const useCarry = p => { if (!p || !p.v || !Array.isArray(p.exp)) { toast('這不是文件資料檔'); return; } plan = carry(p); open = true; savePlan(); render(); toast('已帶入'); };
+const useCarry = p => { if (!p || !p.v || !Array.isArray(p.exp)) { toast('這不是文件資料檔'); return; } plan = carry(p); view = 'fill'; tab = 'base'; savePlan('*'); render(); toast('已帶入'); };
 const pickCarry = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.hidden = true; document.body.append(i); i.onchange = async () => { i.remove(); try { useCarry(JSON.parse(await i.files[0].text())); } catch (e) { toast('讀不到這個檔案'); } }; i.click(); };
 const loadZip = () => (globalThis.JSZip ? Promise.resolve() : new Promise((ok, no) => { const el = document.createElement('script'); el.src = `${base}vendor/jszip-3.10.1.min.js`; el.onload = ok; el.onerror = () => no(new Error('載入失敗')); document.head.append(el); }));
 async function exportPaper(k) {
@@ -82,18 +129,29 @@ async function prevSchools() {
   const m = new Map(), add = u => { if (u) m.set(looseKey(u), m.get(looseKey(u)) || u); };
   evs.filter(e => e.name !== '社團').forEach(e => (e.groups ? e.groups.flatMap(g => g.teams || []).filter(Boolean).forEach(t => add(unitFromTeam(t))) : Object.values(e.byPos || {}).forEach(x => { if (x && x.name) add(String(x.school || '').split(/[\/／]/)[0]); })));
   if (!m.size) { toast('上屆沒有籤表'); return; }
-  plan.v.schools = [...m.values()].sort((a, b) => a.localeCompare(b, 'zh-Hant')).join('、'); savePlan(); render(); toast(`${m.size} 校`);
+  plan.v.schools = [...m.values()].sort((a, b) => a.localeCompare(b, 'zh-Hant')).join('、'); savePlan('v.schools'); render(); toast(`${m.size} 校`);
 }
 const num = v => { const n = String(v).replace(/[^\d.]/g, ''); return n === '' ? '' : Number(n); };
 /** 文件資料的輸入框 */
 function planInput(t) {
   const d = t.dataset;
-  if (d.pv) { const v = t.value.trim(); if (v && v !== ctx().auto[d.pv]) plan.v[d.pv] = v; else delete plan.v[d.pv]; } else if (d.pexp) { const [i, k] = d.pexp.split('|'); plan.exp[i][k] = k === 'n' || k === 'u' ? t.value.trim() : num(t.value); } else if (d.pinc) { const [i, k] = d.pinc.split('|'); plan.inc[i][k] = num(t.value); } else if (d.pprize) { const [g, i] = d.pprize.split('|'); plan.prize = cp(plan.prize); plan.prize[g][i] = num(t.value) || 0; } else return false;
-  savePlan(); return true;
+  if (d.pk) { const [id, k] = d.pk.split('|'); savePrt(id, k, k === 'ok' ? t.checked : k === 'q' ? num(t.value) : t.value.trim()); return true; }
+  if (d.pv) { const v = t.value.trim(); if (v && v !== ctx().auto[d.pv]) plan.v[d.pv] = v; else delete plan.v[d.pv]; savePlan(`v.${d.pv}`); } else if (d.pexp) { const [i, k] = d.pexp.split('|'); plan.exp[i][k] = k === 'n' || k === 'u' ? t.value.trim() : num(t.value); savePlan('exp'); } else if (d.pinc) { const [i, k] = d.pinc.split('|'); plan.inc[i][k] = num(t.value); savePlan('inc'); } else if (d.pprize) { const [g, i] = d.pprize.split('|'); plan.prize = cp(plan.prize); plan.prize[g][i] = num(t.value) || 0; savePlan('prize'); } else return false;
+  return true;
 }
 function planClick(d) {
-  if ('pform' in d) open = !open; else if (d.ptab) tab = d.ptab;
-  else if (d.pneed) { const x = missing(ctx()).find(y => y.docs.includes(d.pneed)); open = true; if (x) tab = x.tab; render(); const el = document.querySelector('.pform .need, .pform .nu:placeholder-shown') || $('.pform'); el.scrollIntoView({ block: 'center' }); if (el.focus) el.focus({ preventScroll: true }); return true; } else if ('pexpadd' in d) { plan.exp.push({ n: '', u: '', p: '', q: '', d: '' }); savePlan(); } else if (d.pexpdel) { plan.exp.splice(Number(d.pexpdel), 1); savePlan(); } else if ('pcarry' in d) { if (prev) useCarry(prev); else pickCarry(); return true; } else if ('pschools' in d) { prevSchools().catch(e => toast(`失敗：${e.message}`)); return true; } else if (d.paper) { exportPaper(d.paper); return true; } else return false;
+  if (d.dview) { view = d.dview; render(); scrollTo(0, 0); return true; }
+  if (d.go) { view = 'fill'; tab = d.go; render(); scrollTo(0, 0); return true; }
+  if (d.prt) { doPrint(d.prt).catch(e => toast(`失敗：${e.message}`)); return true; }
+  if (d.pneed) {
+    const x = missing(ctx()).find(y => y.docs.includes(d.pneed)); view = 'fill'; if (x) tab = x.tab; render();
+    const el = document.querySelector('.pform .need') || $('.pform'); el.scrollIntoView({ block: 'center' }); if (el.focus) el.focus({ preventScroll: true }); return true;
+  }
+  if ('pcarry' in d) { if (prev) useCarry(prev); else pickCarry(); return true; }
+  if ('pschools' in d) { prevSchools().catch(e => toast(`失敗：${e.message}`)); return true; }
+  if (d.paper) { exportPaper(d.paper); return true; }
+  if ('parkopen' in d) parkOpen = !parkOpen; else if (d.ptab) tab = d.ptab;
+  else if ('pexpadd' in d) { plan.exp.push({ n: '', u: '', p: '', q: '', d: '' }); savePlan('exp'); } else if (d.pexpdel) { plan.exp.splice(Number(d.pexpdel), 1); savePlan('exp'); } else return false;
   render(); return true;
 }
 
@@ -115,9 +173,10 @@ const saver = c => { clearTimeout(saveTimer); saveTimer = setTimeout(() => once(
 async function sync(s) {
   const { db, database } = await sdk();
   const get = p => db.get(db.ref(database, `${ROOT}/${p}`)).then(x => parse(x.val()));
-  const [parking, receipt, staff, org, docs, hev, hsched] = await once(() => Promise.all(['parking', 'desk/receipt', 'desk/staff', 'desk/staffOrg', 'desk/docs', 'desk/events', 'desk/sched'].map(p => (p === 'desk/events' || p === 'desk/sched' ? db.get(db.ref(database, `${ROOT}/${p}`)).then(x => x.val()) : get(p)))));
+  const [parking, receipt, staff, org, docs, teamacl, hev, hsched] = await once(() => Promise.all(['parking', 'desk/receipt', 'desk/staff', 'desk/staffOrg', 'desk/docs', 'teamacl', 'desk/events', 'desk/sched'].map(p => (p === 'desk/events' || p === 'desk/sched' ? db.get(db.ref(database, `${ROOT}/${p}`)).then(x => x.val()) : get(p)))));
   // 賽程還沒公開時，籤表與時間表只在管理員區
   if (hev != null || hsched != null) { useHold(hev, hsched); s = getState(); }
+  desk = { parking, receipt, teamacl };
   useRemote(docs, saver);
   const n = applyDesk(unitsOf(s), parking || {}, receipt || {}, looseKey);
   const m = mergeStaff(staff || [], org || {});
@@ -141,11 +200,10 @@ document.addEventListener('click', async ev => {
     else au.signOut(auth);
     return;
   }
-  const pt = ev.target.closest('[data-pform],[data-ptab],[data-pneed],[data-pexpadd],[data-pexpdel],[data-pcarry],[data-pschools],[data-paper]');
+  const pt = ev.target.closest('[data-dview],[data-go],[data-prt],[data-parkopen],[data-ptab],[data-pneed],[data-pexpadd],[data-pexpdel],[data-pcarry],[data-pschools],[data-paper]');
   if (pt) { planClick(pt.dataset); return; }
-  const t = ev.target.closest('[data-doc],[data-rcload],[data-shadd],[data-shdel],[data-rfparse],[data-rfdel],[data-docsec],[data-rcall]'); if (!t) return;
+  const t = ev.target.closest('[data-rcload],[data-shadd],[data-shdel],[data-rfparse],[data-rfdel],[data-rcall]'); if (!t) return;
   const s = getState(), d = t.dataset;
-  if (d.doc) { docsClick(d, s, derive(s), { units: unitsOf(s) }); return; }
   if ('rcload' in d) {
     try { await login(s, false); } catch (err) { toast(/permission/i.test(err.message || '') ? '這個帳號沒有管理員權限' : `帶入失敗：${err.message}`); }
     return;
@@ -153,10 +211,10 @@ document.addEventListener('click', async ev => {
   if (docsAction(d)) render();
 });
 // 重畫後游標回到原本的格子（按 Tab 跳下一格時不會跑掉）
-const refocus = fn => { setTimeout(() => { const a = document.activeElement, k = a && ['pv', 'pexp', 'pinc', 'pprize'].find(x => a.dataset && a.dataset[x]), v = k && a.dataset[k]; fn(); if (k) { const el = document.querySelector(`[data-${k}="${CSS.escape(v)}"]`); if (el) { el.focus({ preventScroll: true }); if (el.select) el.select(); } } }); };
+const refocus = fn => { setTimeout(() => { const a = document.activeElement, k = a && ['pv', 'pexp', 'pinc', 'pprize', 'pk'].find(x => a.dataset && a.dataset[x]), v = k && a.dataset[k]; fn(); if (k) { const el = document.querySelector(`[data-${k}="${CSS.escape(v)}"]`); if (el) { el.focus({ preventScroll: true }); if (el.select) el.select(); } } }); };
 const onInput = ev => { if (planInput(ev.target)) { if (ev.type === 'change') refocus(render); return; } const r = docsInput(ev.target); if (r) render(); };
 document.addEventListener('change', onInput);
-document.addEventListener('input', ev => { if (!Object.keys(ev.target.dataset).some(k => /^p(v|exp|inc|prize)$/.test(k)) && ev.target.matches('input:not([type=checkbox]):not([type=number]), textarea:not([data-rfpaste])')) docsInput(ev.target); });
+document.addEventListener('input', ev => { if (!Object.keys(ev.target.dataset).some(k => /^p(v|exp|inc|prize|k)$/.test(k)) && ev.target.matches('input:not([type=checkbox]):not([type=number]), textarea:not([data-rfpaste])')) docsInput(ev.target); });
 subscribe(() => { const a = document.activeElement; if (!a || !/INPUT|SELECT|TEXTAREA/.test(a.tagName)) render(); });
 render();
 // 登入狀態：管理員才顯示文件，並自動同步大會台的資料
